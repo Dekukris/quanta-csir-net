@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quanta • CSIR-NET Physical Science Companion</title>
+<meta name="theme-color" content="#0b0e1a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Ψ</div>
+    <div class="logo-text">
+      <span class="logo-name">Quanta</span>
+      <span class="logo-sub">CSIR-NET Physics</span>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-view="home"><span class="nav-ico">◈</span> Dashboard</button>
+    <button class="nav-btn" data-view="study"><span class="nav-ico">📚</span> Study Hub</button>
+    <button class="nav-btn" data-view="practice"><span class="nav-ico">✍️</span> Practice Arena</button>
+    <button class="nav-btn" data-view="flash"><span class="nav-ico">🃏</span> Flashcards</button>
+    <button class="nav-btn" data-view="tracker"><span class="nav-ico">🎯</span> Tracker</button>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="streak-chip" id="streakChip">🔥 <b id="streakCount">0</b> day streak</div>
+    <button class="theme-toggle" id="themeToggle">🌙 Theme</button>
+  </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="main" id="main">
+
+  <!-- ── DASHBOARD ── -->
+  <section class="view active" id="view-home">
+    <header class="view-head">
+      <div>
+        <h1 id="greeting">Hello, Aspirant! 👋</h1>
+        <p class="muted" id="todayLine"></p>
+      </div>
+    </header>
+
+    <div class="dash-grid">
+      <div class="card dash-countdown">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120" class="ring">
+            <circle cx="60" cy="60" r="52" class="ring-bg"/>
+            <circle cx="60" cy="60" r="52" class="ring-fg" id="dashRing"/>
+          </svg>
+          <div class="ring-center">
+            <b id="dashDays">—</b>
+            <span>days left</span>
+          </div>
+        </div>
+        <div class="dash-countdown-info">
+          <h3>Exam Countdown</h3>
+          <p class="muted" id="dashExamDate">Set your exam date in the Tracker</p>
+          <div class="mini-bar"><div class="mini-bar-fill" id="dashCoverBar"></div></div>
+          <p class="muted small" id="dashCoverText">Syllabus coverage: 0%</p>
+        </div>
+      </div>
+
+      <div class="card dash-quote">
+        <span class="dash-quote-mark">“</span>
+        <p id="dashQuote"></p>
+        <span class="muted small" id="dashQuoteBy"></span>
+      </div>
+
+      <div class="card dash-stat" data-goto="practice">
+        <span class="dash-stat-ico">🧪</span>
+        <b id="dashTests">0</b>
+        <span>Mock tests taken</span>
+        <span class="dash-stat-sub" id="dashBest">Best: —</span>
+      </div>
+
+      <div class="card dash-stat" data-goto="flash">
+        <span class="dash-stat-ico">🃏</span>
+        <b id="dashCards">0</b>
+        <span>Flashcards mastered</span>
+        <span class="dash-stat-sub" id="dashCardsTotal"></span>
+      </div>
+
+      <div class="card dash-next">
+        <h3>⚡ Quick Actions</h3>
+        <div class="quick-actions">
+          <button class="btn btn-grad" data-goto="practice" data-tab="test">Take Weekly Mock</button>
+          <button class="btn btn-soft" data-goto="study">Continue Studying</button>
+          <button class="btn btn-soft" data-goto="flash">Revise Formulas</button>
+          <button class="btn btn-soft" data-goto="tracker" data-tab="routine">Today's Routine</button>
+        </div>
+      </div>
+
+      <div class="card dash-weak">
+        <h3>📉 Focus Areas</h3>
+        <div id="dashWeak" class="weak-list"><p class="muted small">Take a mock test to discover your weak units.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── STUDY HUB (Part 1) ── -->
+  <section class="view" id="view-study">
+    <header class="view-head">
+      <div>
+        <h1>📚 Study Hub</h1>
+        <p class="muted">Unit-wise theory, formulas, concepts &amp; graphs — the complete CSIR-NET syllabus.</p>
+      </div>
+      <input type="search" id="studySearch" class="search" placeholder="Search formulas &amp; concepts…">
+    </header>
+    <div id="unitGrid" class="unit-grid"></div>
+    <div id="unitDetail" class="unit-detail hidden"></div>
+  </section>
+
+  <!-- ── PRACTICE ARENA (Part 2) ── -->
+  <section class="view" id="view-practice">
+    <header class="view-head">
+      <div>
+        <h1>✍️ Practice Arena</h1>
+        <p class="muted">Previous-year style questions &amp; full-length weekly mock tests.</p>
+      </div>
+    </header>
+
+    <div class="tabs" id="practiceTabs">
+      <button class="tab active" data-tab="pyq">📄 PYQ Bank</button>
+      <button class="tab" data-tab="test">⏱️ Weekly Mock Test</button>
+    </div>
+
+    <!-- PYQ BANK -->
+    <div class="tab-pane active" id="pane-pyq">
+      <div class="filter-row">
+        <select id="pyqYear" class="select"></select>
+        <select id="pyqUnit" class="select"></select>
+        <select id="pyqSec" class="select">
+          <option value="all">All Sections</option>
+          <option value="A">Part A — Aptitude</option>
+          <option value="B">Part B — Core</option>
+          <option value="C">Part C — Advanced</option>
+        </select>
+        <span class="muted small" id="pyqCount"></span>
+      </div>
+      <p class="disclaimer">ℹ️ Questions are modelled on actual CSIR-NET previous-year patterns (2021–2025) for practice purposes.</p>
+      <div id="pyqList" class="pyq-list"></div>
+    </div>
+
+    <!-- WEEKLY TEST -->
+    <div class="tab-pane" id="pane-test">
+      <div id="testLobby" class="test-lobby">
+        <div class="card test-card">
+          <h2>🗓️ This Week's Mock Test</h2>
+          <p class="muted" id="weekLabel"></p>
+          <div class="test-specs">
+            <div class="spec"><b>3 hrs</b><span>Duration</span></div>
+            <div class="spec"><b>75 Qs</b><span>20A + 25B + 30C</span></div>
+            <div class="spec"><b>200</b><span>Max Marks</span></div>
+            <div class="spec"><b>–25%</b><span>Negative Marking</span></div>
+          </div>
+          <ul class="test-rules">
+            <li>Part A: attempt best 15 of 20 (2 marks, −0.5)</li>
+            <li>Part B: attempt best 20 of 25 (3.5 marks, −0.875)</li>
+            <li>Part C: attempt best 20 of 30 (5 marks, −1.25)</li>
+            <li>A fresh paper is generated every week — same format as the real CSIR-NET exam.</li>
+          </ul>
+          <div class="test-start-row">
+            <input type="text" id="testName" class="input" placeholder="Enter your name to begin…" maxlength="30">
+            <button class="btn btn-grad" id="startTestBtn">Start Test ▶</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>📊 Past Attempts</h3>
+          <div id="testHistory"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FLASHCARDS (Part 3) ── -->
+  <section class="view" id="view-flash">
+    <header class="view-head">
+      <div>
+        <h1>🃏 Formula Flashcards</h1>
+        <p class="muted">Flip, recall, master. Cards you mark as "known" are tracked forever.</p>
+      </div>
+      <select id="flashUnit" class="select"></select>
+    </header>
+
+    <div class="flash-stage">
+      <div class="flash-progress"><div id="flashBar"></div></div>
+      <p class="muted small" id="flashMeta"></p>
+      <div class="flashcard" id="flashcard">
+        <div class="flash-face flash-front">
+          <span class="flash-tag" id="flashTagF"></span>
+          <p id="flashFront"></p>
+          <span class="flash-hint">tap to flip</span>
+        </div>
+        <div class="flash-face flash-back">
+          <span class="flash-tag" id="flashTagB"></span>
+          <p id="flashBack"></p>
+        </div>
+      </div>
+      <div class="flash-controls">
+        <button class="btn btn-soft" id="flashPrev">← Prev</button>
+        <button class="btn btn-no" id="flashDont">✗ Still learning</button>
+        <button class="btn btn-yes" id="flashKnow">✓ I know this</button>
+        <button class="btn btn-soft" id="flashNext">Next →</button>
+      </div>
+      <button class="btn btn-ghost" id="flashShuffle">🔀 Shuffle deck</button>
+    </div>
+  </section>
+
+  <!-- ── TRACKER (Part 4) ── -->
+  <section class="view" id="view-tracker">
+    <header class="view-head">
+      <div>
+        <h1>🎯 Tracker</h1>
+        <p class="muted">Countdown &amp; coverage · adaptive routine · motivation &amp; tricks.</p>
+      </div>
+    </header>
+
+    <div class="tabs" id="trackerTabs">
+      <button class="tab active" data-tab="progress">⏳ Countdown &amp; Coverage</button>
+      <button class="tab" data-tab="routine">🤖 AI Routine</button>
+      <button class="tab" data-tab="motivate">💡 Motivation &amp; Tricks</button>
+    </div>
+
+    <!-- countdown + coverage -->
+    <div class="tab-pane active" id="pane-progress">
+      <div class="track-top">
+        <div class="card countdown-card">
+          <h3>⏳ Exam Countdown</h3>
+          <label class="muted small">Exam date:
+            <input type="date" id="examDate" class="input input-date">
+          </label>
+          <div class="count-big" id="countBig">—</div>
+          <div class="count-sub" id="countSub"></div>
+        </div>
+        <div class="card coverage-card">
+          <h3>📈 Syllabus Coverage</h3>
+          <div class="cover-ring-wrap">
+            <svg viewBox="0 0 120 120" class="ring">
+              <circle cx="60" cy="60" r="52" class="ring-bg"/>
+              <circle cx="60" cy="60" r="52" class="ring-fg" id="coverRing"/>
+            </svg>
+            <div class="ring-center"><b id="coverPct">0%</b><span>covered</span></div>
+          </div>
+          <p class="muted small center">Tick topics below as you complete them.</p>
+        </div>
+      </div>
+      <div id="coverageList" class="coverage-list"></div>
+    </div>
+
+    <!-- routine -->
+    <div class="tab-pane" id="pane-routine">
+      <div class="card routine-setup">
+        <h3>🤖 Smart Routine Maker</h3>
+        <p class="muted small">Answer three things — the planner builds a weekly schedule that automatically adapts to your mock-test performance and syllabus coverage.</p>
+        <div class="routine-inputs">
+          <label>Study hours / day
+            <input type="number" id="rHours" class="input" min="2" max="14" value="6">
+          </label>
+          <label>Self-assessed weak units
+            <div id="rWeak" class="weak-picker"></div>
+          </label>
+        </div>
+        <button class="btn btn-grad" id="genRoutine">✨ Generate / Update Routine</button>
+        <p class="muted small" id="routineNote"></p>
+      </div>
+      <div id="routineOut"></div>
+    </div>
+
+    <!-- motivation -->
+    <div class="tab-pane" id="pane-motivate">
+      <div class="card quote-hero">
+        <span class="dash-quote-mark">“</span>
+        <p id="bigQuote"></p>
+        <span class="muted" id="bigQuoteBy"></span>
+        <button class="btn btn-soft" id="newQuote">↻ Another one</button>
+      </div>
+      <h3 class="section-title">⚡ Shortcut Tricks &amp; Exam Hacks</h3>
+      <div id="trickList" class="trick-grid"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════ TEST OVERLAY ══════════ -->
+<div class="test-overlay hidden" id="testOverlay">
+  <header class="test-topbar">
+    <div class="test-who"><b id="tCandidate"></b><span class="muted small" id="tPaper"></span></div>
+    <div class="test-timer" id="tTimer">03:00:00</div>
+    <button class="btn btn-danger" id="tSubmit">Submit Test</button>
+  </header>
+  <div class="test-body">
+    <div class="test-qarea">
+      <div class="test-secrow" id="tSections"></div>
+      <div class="test-question card" id="tQuestion"></div>
+      <div class="test-navrow">
+        <button class="btn btn-soft" id="tPrevQ">← Previous</button>
+        <button class="btn btn-ghost" id="tMark">🚩 Mark for review</button>
+        <button class="btn btn-ghost" id="tClear">Clear response</button>
+        <button class="btn btn-soft" id="tNextQ">Save &amp; Next →</button>
+      </div>
+    </div>
+    <aside class="test-palette">
+      <h4>Question Palette</h4>
+      <div class="palette-legend">
+        <span><i class="pal pal-ans"></i>Answered</span>
+        <span><i class="pal pal-mark"></i>Marked</span>
+        <span><i class="pal pal-seen"></i>Seen</span>
+        <span><i class="pal"></i>Not visited</span>
+      </div>
+      <div id="tPalette"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══════════ RESULT OVERLAY ══════════ -->
+<div class="test-overlay hidden" id="resultOverlay">
+  <div class="result-wrap" id="resultWrap"></div>
+</div>
+
+<script src="js/data-theory.js"></script>
+<script src="js/data-questions.js"></script>
+<script src="js/data-misc.js"></script>
+<script src="js/app.js"></script>
+<script src="js/test.js"></script>
+<script src="js/tracker.js"></script>
+<script>
+/* PWA: register service worker (https/localhost only — silently skipped for file://) */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

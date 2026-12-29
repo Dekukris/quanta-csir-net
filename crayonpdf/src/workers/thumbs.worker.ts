@@ -1,11 +1,14 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { Size } from '../lib/edit';
 import { openPdf, renderPage } from '../lib/processors/pdfToImages';
 import { createRenderEnv } from './pdfjsEnv';
 import { serveRpc } from './rpc';
 
 export type ThumbRequest =
   | { type: 'open'; doc: string; file: File }
-  | { type: 'page'; doc: string; index: number }
+  | { type: 'page'; doc: string; index: number; longSide?: number }
+  /** The page's size in points, as it's shown. */
+  | { type: 'size'; doc: string; index: number }
   | { type: 'close'; doc: string };
 export interface OpenedPdf {
   pageCount: number;
@@ -33,7 +36,8 @@ async function handle(request: ThumbRequest): Promise<unknown> {
   }
   const page = await doc.getPage(request.index + 1);
   const { width, height } = page.getViewport({ scale: 1 });
-  const jpeg = await renderPage(page, LONG_SIDE / Math.max(width, height), 0.8, env);
+  if (request.type === 'size') return { width, height } satisfies Size;
+  const jpeg = await renderPage(page, (request.longSide ?? LONG_SIDE) / Math.max(width, height), 0.8, env);
   return new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
 }
 

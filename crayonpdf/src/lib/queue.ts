@@ -1,6 +1,6 @@
 import { AppError, toAppError, toErrorShape } from './errors';
 import type { JobFiles } from './db';
-import { isFinished, isServerKind, MAX_ATTEMPTS, planPrune, type JobMeta } from './history';
+import { isFinished, isServerKind, KEEP_DAYS, MAX_ATTEMPTS, planPrune, type JobMeta } from './history';
 import { runJob } from './jobs';
 import { discard } from './serverJobs';
 import { createStore } from './store';
@@ -77,6 +77,9 @@ export function labelFor(payload: JobMap[JobKind]): string {
   return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0]!;
 }
 
+/** What's written to disk. A password is only ever kept in memory. */
+const toSave = (payload: JobMap[JobKind]) => ('password' in payload ? { ...payload, password: undefined } : payload);
+
 /** Add one job per payload. Returns their ids. */
 export function enqueue<K extends JobKind>(kind: K, payloads: JobMap[K][]): string[] {
   const now = Date.now();
@@ -90,7 +93,7 @@ export function enqueue<K extends JobKind>(kind: K, payloads: JobMap[K][]): stri
     void claim(job.id);
     void save((db) => db.transaction('rw', db.jobs, db.files, async () => {
       await db.jobs.put(toMeta(job));
-      await db.files.put({ id: job.id, payload: payloads[i]! });
+      await db.files.put({ id: job.id, payload: toSave(payloads[i]!) });
     }));
   });
   queue.set([...queue.get(), ...jobs]);
@@ -221,6 +224,7 @@ export function restoreQueue() {
         back.push({ ...failed, done: 1, step: '' });
       } else back.push({ ...job, status: 'waiting', done: 0, step: 'Waiting' });
     }
+    await db.drafts.filter((d) => d.savedAt < Date.now() - KEEP_DAYS * 86_400_000).delete();
     queue.set([...back, ...queue.get()]);
     prune();
     pump();

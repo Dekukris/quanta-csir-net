@@ -157,7 +157,7 @@ test.describe('Problems with files', () => {
     await expect(page.getByRole('alert')).toContainText('“corrupt.pdf” is damaged');
     await page.getByRole('button', { name: 'Remove corrupt.pdf' }).click();
     await page.getByTestId('file-input').setInputFiles(fixturePath('locked.pdf'));
-    await expect(page.getByRole('alert')).toContainText('save a copy without the password');
+    await expect(page.getByRole('alert')).toContainText('Remove the password with Unlock PDF first');
   });
 
   test('a file over the limit is refused before any work starts', async ({ page }) => {

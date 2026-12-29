@@ -1,6 +1,7 @@
 export type ErrorCode =
   | 'too-large'
   | 'locked'
+  | 'password'
   | 'unsupported'
   | 'corrupt'
   | 'empty'
@@ -34,8 +35,14 @@ export const errors = {
     new AppError(
       'locked',
       `${label(name)} is password-protected.`,
-      'Open it in your PDF reader, save a copy without the password, then add that copy here.',
+      name && !/\.pdf$/i.test(name)
+        ? 'Open it in the app that made it, save a copy without the password, then add that copy here.'
+        : 'Remove the password with Unlock PDF first, then add the unlocked copy here.',
     ),
+  wrongPassword: (name?: string) =>
+    new AppError('password', `That password doesn’t open ${name ? `“${name}”` : 'this file'}.`, 'Check capital letters and spaces, then type it again. If you don’t know it, ask whoever sent you the file.'),
+  notLocked: (name?: string) =>
+    new AppError('unsupported', `${label(name)} isn’t locked.`, 'There’s nothing to remove. You can use it in any tool as it is.'),
   corrupt: (name?: string) =>
     new AppError(
       'corrupt',

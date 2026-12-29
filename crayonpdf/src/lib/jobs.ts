@@ -15,6 +15,7 @@ const createWorker: Record<Exclude<JobKind, ServerKind>, () => Worker> = {
   imagesToPdf: pdfWorker,
   resize: pdfWorker,
   scan: pdfWorker,
+  edit: pdfWorker,
   pdfToImages: () =>
     new Worker(new URL('../workers/render.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() }),
   zip: () => new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' }),

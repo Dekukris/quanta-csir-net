@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PLANNED, READY } from '../../src/tools/registry';
+import { READY } from '../../src/tools/registry';
 
 // axe can't judge text over gradients and glass, so the worst cases are worked out here from the real tokens.
 const css = readFileSync(new URL('../../src/styles/index.css', import.meta.url), 'utf8');
@@ -49,7 +49,7 @@ describe.each([['light', ':root'], ['dark', "[data-theme='dark']"]])('%s theme',
     expect(contrast(t['control-line']!, t.solid!)).toBeGreaterThanOrEqual(3);
   });
   it.runIf(theme === 'light')('tool icon lines are at least 3:1', () => {
-    for (const tool of [...READY, ...PLANNED]) {
+    for (const tool of READY) {
       const c = tool.color.match(/[\da-f]{2}/g)!.map((h) => parseInt(h, 16));
       for (const s of surfaces) expect(contrast([...c, 1] as Rgba, s), tool.id).toBeGreaterThanOrEqual(3);
     }

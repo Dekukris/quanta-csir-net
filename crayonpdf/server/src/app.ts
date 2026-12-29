@@ -27,6 +27,15 @@ const querystring = {
   },
 };
 
+/** Sent as a header rather than in the address, which proxies write to their logs. Base64, so any alphabet works. */
+function readPassword(header: string | string[] | undefined): string | undefined {
+  if (header === undefined) return undefined;
+  const password = Buffer.from(String(header), 'base64').toString('utf8');
+  // qpdf reads one line. No PDF password is longer than 127 bytes.
+  if (!password || Buffer.byteLength(password) > 127 || /[\0\r\n]/.test(password)) throw new Refused(400, 'bad-password');
+  return password;
+}
+
 export async function buildApp(config: Config, { convert: converter = convert, log = true }: { convert?: Converter; log?: boolean } = {}) {
   const app = Fastify({
     // Request logs would record job ids, which work like passwords. Jobs are logged without them instead.
@@ -65,10 +74,11 @@ export async function buildApp(config: Config, { convert: converter = convert, l
     '/api/jobs/:id',
     { schema: { params, querystring }, config: { rateLimit: { max: config.rateLimit, timeWindow: 60_000 } } },
     async (request) => {
-      if (!canConvert(request.query)) throw new Refused(400, 'unsupported');
+      const conversion = { ...request.query, password: readPassword(request.headers['x-pdf-password']) };
+      if (!canConvert(conversion)) throw new Refused(400, 'unsupported');
       const length = Number(request.headers['content-length']);
       if (!request.body || !(length > 0)) throw new Refused(411, 'length-needed');
-      return jobs.add(request.params.id, { ...request.query }, request.body as Readable, length);
+      return jobs.add(request.params.id, conversion, request.body as Readable, length);
     },
   );
   app.get<{ Params: { id: string } }>('/api/jobs/:id', { schema: { params } }, async (request) =>

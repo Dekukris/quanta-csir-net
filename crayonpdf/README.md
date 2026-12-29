@@ -1,8 +1,8 @@
 # CrayonPDF
 
-PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded, except by the two Office converters, which use the small server in `server/`.
+PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded, except by the two Office converters and Unlock PDF, which use the small server in `server/`.
 
-**Status: Phases 1, 2, 3 and 5 of 5.** Phase 4 (Edit PDF and Unlock PDF) was skipped for now. Working now: Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
+**Status: all five phases are done.** Working now: Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -12,11 +12,11 @@ PDF and image tools that run in the browser. Files are processed on the user's d
 docker compose up --build      # then open http://localhost:8080
 ```
 
-One container serves the app and converts Office files. The first build takes a few minutes; the image is about 1.2 GB, mostly LibreOffice and fonts.
+One container serves the app, converts Office files and unlocks PDFs. The first build takes a few minutes; the image is about 1.2 GB, mostly LibreOffice and fonts.
 
 ### For development
 
-Needs Node 22.18 or newer. The Office converters also need `libreoffice` and `qpdf` installed, or the Docker container running on port 8080.
+Needs Node 22.18 or newer. The Office converters and Unlock PDF also need `libreoffice` and `qpdf` installed, or the Docker container running on port 8080.
 
 ```sh
 npm install
@@ -26,7 +26,7 @@ npm run build      # type-check, then build to dist/
 npm run preview    # serve dist/
 ```
 
-`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. The Office converters then need a server too: see [Conversion server](#conversion-server).
+`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. The Office converters and Unlock PDF then need a server too: see [Conversion server](#conversion-server).
 
 ## Test it
 
@@ -47,6 +47,8 @@ Playwright reuses anything already running on ports 4173 (app) and 4174 (convers
 |---|---|
 | `src/lib/processors/` | The actual PDF and image work. No DOM and no React, so Vitest runs it directly. |
 | `src/workers/` | Thin Web Worker wrappers around the processors. |
+| `src/lib/edit.ts` | What can be placed on a page, and the geometry shared by the screen and the saved file. |
+| `src/components/edit/` | The Edit PDF screen. |
 | `src/lib/pwa.ts` | Offline use, installing, and switching to a new version. The service worker itself is set up in `vite.config.ts`. |
 | `src/lib/notify.ts` | The pop-up when a job finishes, and browser notifications. |
 | `src/lib/config.ts` | Settings read from `config.json` while the app runs. |
@@ -90,6 +92,8 @@ Fastify, with LibreOffice for conversions and qpdf to check and repair PDFs firs
 
 **App and server on different addresses.** Build the app with `VITE_SERVER_URL=https://convert.example.com/api/ npm run build`, and start the server with `ALLOWED_ORIGINS=https://app.example.com`.
 
+**Passwords.** Unlock PDF sends the password in a request header (`X-PDF-Password`), so it stays out of addresses and access logs. The server keeps it in memory until the job ends and hands it to qpdf on standard input. Don't set your reverse proxy to log request headers, and don't offer this tool without HTTPS.
+
 ## Changing things without a release
 
 Edit `config.json` on the web server (`public/config.json` with Docker Compose). Open apps pick it up within 15 minutes. Anything missing or misspelled falls back to normal.
@@ -125,14 +129,20 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 
 - Notifications only arrive while the app is open in some tab or window. On iPhone and iPad they need the app to be installed first.
 - The first visit downloads about 6 MB in the background so that every tool works offline.
-
+- Edit PDF adds to pages. It can't change or erase what's already on them, and a filled box only covers: the text underneath stays in the file.
+- Text you add is set in Helvetica. Letters it lacks, such as Hindi, are saved as a sharp picture that can't be searched or copied.
+- Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. One draft is kept, for up to 7 days, in the browser it was made in.
+- Drawing on a page with fillable fields flattens the whole form. Removing a page also flattens forms and drops bookmarks, because the rest is copied into a new file to leave nothing of the removed page behind. Turning and moving pages keeps both.
+- A signature is a drawing or picture on the page, not a certified digital signature.
+- Unlock PDF needs the server and a password that opens the file. A PDF that opens freely but restricts editing needs its owner's password. Files locked with a certificate instead of a password aren't supported.
+- If the page is refreshed before a locked file reaches the server, the password has to be typed again, because it's never saved.
 - PDF to Office is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
 - Office to PDF can look different when a document uses fonts the server doesn't have. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
 - Office conversions show no size estimate beforehand, because that would mean converting the file first.
 - Pictures an Office file only links to, rather than contains, are left out.
 - A server restart loses the jobs on it. Browsers notice and send their files again.
 
-- Password-protected PDFs are refused with an explanation. Merge and Split also refuse files that open freely but carry editing restrictions. Unlock arrives in Phase 4.
+- Password-protected PDFs are refused with an explanation. Merge and Split also refuse files that open freely but carry editing restrictions. Unlock PDF removes the password first.
 - Merging or splitting flattens fillable forms: values stay visible but can't be edited. Digital signatures stop being valid, as with any edit.
 - Bookmarks, layers and links that use named destinations are not carried over. Hidden layers may become visible. Ordinary page-to-page links are kept when both pages are.
 - If a PDF shares one resource list between all its pages, a split file can still contain fonts or images from pages that were left out.

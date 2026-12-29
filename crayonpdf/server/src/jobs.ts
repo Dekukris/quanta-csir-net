@@ -171,6 +171,7 @@ export class Jobs {
       job.bytes = 0;
       if (job.error === 'failed') this.#log({ msg: 'conversion failed', detail: String(error).replaceAll(job.id, '…').slice(0, 500) });
     }
+    job.password = undefined;
     // The original has done its job. Don't keep it for the rest of the hour.
     await rm(input, { force: true });
     this.#log({ msg: 'job', from: job.from, to: job.to, status: job.status, error: job.error, ms: Date.now() - started });

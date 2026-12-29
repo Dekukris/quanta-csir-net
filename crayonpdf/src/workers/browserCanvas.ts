@@ -1,5 +1,19 @@
 import { AppError } from '../lib/errors';
-import type { DecodedImage, ImageCodec } from '../lib/processors/codec';
+import { BASELINE, FONT, LINE_HEIGHT, TEXT_MARGIN, type DrawText } from '../lib/edit';
+import { safeScale, scaled, type DecodedImage, type ImageCodec } from '../lib/processors/codec';
+
+/** Draws text with the device's own fonts, for alphabets that PDF's built-in font lacks. */
+export const drawText: DrawText = async ({ lines, size, color, w, h }) => {
+  const margin = size * TEXT_MARGIN;
+  const scale = safeScale(w + 2 * margin, h + 2 * margin, 300 / 72);
+  const canvas = new OffscreenCanvas(...scaled(w + 2 * margin, h + 2 * margin, scale));
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(scale, scale);
+  ctx.font = `${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  lines.forEach((line, i) => ctx.fillText(line, margin, margin + size * (BASELINE + i * LINE_HEIGHT)));
+  return new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+};
 
 export async function canvasToJpeg(canvas: OffscreenCanvas, quality: number): Promise<Uint8Array> {
   const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });

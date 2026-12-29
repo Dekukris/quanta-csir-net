@@ -6,7 +6,7 @@ import { config } from './lib/config';
 import { isKind, type FileKind } from './lib/files';
 import { plural } from './lib/format';
 import { tray, useStore } from './lib/store';
-import { matches, PLANNED, READY } from './tools/registry';
+import { matches, READY } from './tools/registry';
 
 export default function Home() {
   const [query, setQuery] = useState('');
@@ -17,7 +17,6 @@ export default function Home() {
   const usable = (accepts: FileKind) => files.length === 0 || files.some((f) => isKind(f, accepts));
   const { pausedTools } = useStore(config);
   const ready = READY.filter((t) => !pausedTools.includes(t.id) && matches(t, query) && usable(t.accepts));
-  const planned = files.length ? [] : PLANNED.filter((t) => matches(t, query));
   const unsupported = files.length > 0 && !READY.some((t) => usable(t.accepts));
 
   const loadSample = async () => {
@@ -82,21 +81,7 @@ export default function Home() {
         </nav>
       )}
 
-      {planned.length > 0 && (
-        <section aria-labelledby="planned">
-          <h2 id="planned" className="text-xl font-bold">Not ready yet</h2>
-          <ul className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-            {planned.map((tool) => (
-              <li key={tool.id} className="flex items-center gap-3 py-1.5">
-                <ToolIcon tool={tool} className="size-10 shrink-0" />
-                <span><span className="font-medium">{tool.name}</span> <span className="block text-sm text-muted">{tool.blurb}</span></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {ready.length + planned.length === 0 && !unsupported && (
+      {ready.length === 0 && !unsupported && (
         <p role="status" className="text-lg">No tool matches “{query}”. Try “merge”, “split” or “photo”.</p>
       )}
       <DropOverlay show={over} text="Drop, then pick a tool" />

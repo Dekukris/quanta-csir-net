@@ -123,6 +123,28 @@ describe('server jobs', () => {
     expect((await begin(job.id).done).outputs).toHaveLength(1);
   });
 
+  it('sends a password outside the address, and after a refresh manages without it or asks again', async () => {
+    const seen: (string | undefined)[] = [];
+    await startServer((input, out, job, limits) => (seen.push(job.password), echo(input, out, job, limits)));
+    const headers: Record<string, string>[] = [];
+    const run = (password: string | undefined, id = crypto.randomUUID()) => runServerJob('unlock', { file: new File(['hello'], 'Bank.pdf'), password }, {
+      id, signal: new AbortController().signal, delay: 15, onProgress: () => {},
+      upload: async (url, file, signal, _progress, extra) => {
+        headers.push(extra);
+        const response = await fetch(url, { method: 'PUT', body: await file.arrayBuffer(), signal, headers: { 'Content-Type': 'application/octet-stream', ...extra } });
+        expect(String(url)).not.toMatch(/cr%C3|crayon-pass/);
+        return { status: response.status, body: await response.json() };
+      },
+    });
+    expect((await run('crayon-pass-नमस्ते')).outputs[0]!.name).toBe('Bank-unlocked.pdf');
+    expect(seen).toEqual(['crayon-pass-नमस्ते']);
+    await expect(run(undefined)).rejects.toMatchObject({ code: 'password', message: 'The password for “Bank.pdf” is needed again.' });
+    // Already on the server when the page was refreshed: no password needed.
+    const id = crypto.randomUUID();
+    await fetch(`http://127.0.0.1:${port}/api/jobs/${id}?from=pdf&to=pdf`, { method: 'PUT', body: 'hello', headers: { 'Content-Type': 'application/octet-stream', ...headers[0] } });
+    expect((await run(undefined, id)).outputs).toHaveLength(1);
+  });
+
   it('waits its turn when the server is full', async () => {
     await startServer(stuck, { maxJobs: 1 });
     const first = begin();

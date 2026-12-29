@@ -11,10 +11,12 @@ export interface Conversion {
   from: Format;
   to: Format;
   quality: Quality;
+  /** For unlocking only. Held in memory while the job runs, and never logged. */
+  password?: string;
 }
 
 /** Codes only: the app turns these into words, so all the wording lives in one place. */
-export type FailCode = 'locked' | 'corrupt' | 'unsupported' | 'too-slow' | 'failed';
+export type FailCode = 'locked' | 'wrong-password' | 'not-locked' | 'corrupt' | 'unsupported' | 'too-slow' | 'failed';
 export class ConvertError extends Error {
   readonly code: FailCode;
   constructor(code: FailCode, detail = '') {
@@ -23,8 +25,9 @@ export class ConvertError extends Error {
   }
 }
 
-export const canConvert = ({ from, to }: Pick<Conversion, 'from' | 'to'>) =>
-  from === 'pdf' ? to === 'docx' || to === 'pptx' : to === 'pdf';
+/** PDF to PDF means unlocking, which always takes a password. */
+export const canConvert = ({ from, to, password }: Omit<Conversion, 'quality'>) =>
+  from !== 'pdf' ? to === 'pdf' : to === 'docx' || to === 'pptx' || (to === 'pdf' && !!password);
 
 export type Converter = (input: string, dir: string, job: Conversion, limits: { signal: AbortSignal; timeoutMs: number }) => Promise<string>;
 
@@ -37,8 +40,9 @@ const PICTURES: Record<Quality, { dpi: number; jpeg: number } | null> = {
 };
 
 /** Convert `input` and return the path of the result. */
-export const convert: Converter = async (input, dir, { from, to, quality }, limits) => {
+export const convert: Converter = async (input, dir, { from, to, quality, password }, limits) => {
   await checkContents(input, from);
+  if (from === 'pdf' && to === 'pdf') return unlock(input, dir, password ?? '', limits);
   let source = input;
   const filters: string[] = [];
   if (from === 'pdf') {
@@ -110,13 +114,31 @@ async function preparePdf(input: string, dir: string, limits: Parameters<Convert
   return target;
 }
 
-export function run(command: string, args: string[], { signal, timeoutMs }: { signal: AbortSignal; timeoutMs: number }) {
+/**
+ * Remove a PDF's password and restrictions, given a password that opens it. It's tried exactly as typed, once.
+ * A file that opens freely but restricts editing needs its owner's password: qpdf could strip those limits
+ * without one, and this must not.
+ */
+async function unlock(input: string, dir: string, password: string, limits: Parameters<Converter>[3]): Promise<string> {
+  if (!password) throw new ConvertError('wrong-password');
+  // Handed over on standard input, because other programs can see command lines.
+  const qpdf = (...args: string[]) => run('qpdf', ['--password-file=-', ...args], { ...limits, input: `${password}\n` });
+  const { exit } = await qpdf('--requires-password', input);
+  if (exit === 0) throw new ConvertError('wrong-password');
+  const result = join(dir, 'unlocked.pdf');
+  const { exit: failed, output } = await qpdf('--decrypt', '--warning-exit-0', input, result);
+  if (failed) throw new ConvertError('corrupt', output);
+  if (exit !== 3) throw new ConvertError('not-locked');
+  return result;
+}
+
+export function run(command: string, args: string[], { signal, timeoutMs, input }: { signal: AbortSignal; timeoutMs: number; input?: string }) {
   return new Promise<{ exit: number | null; output: string }>((resolve, reject) => {
     signal.throwIfAborted();
     // Its own process group, because soffice is a script that starts the real program.
     const child = spawn(command, args, {
       detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
       env: { PATH: process.env.PATH, HOME: '/tmp', LANG: 'C.UTF-8' },
     });
     let output = '';
@@ -124,6 +146,8 @@ export function run(command: string, args: string[], { signal, timeoutMs }: { si
     const collect = (chunk: Buffer) => {
       if (output.length < 4000) output += chunk;
     };
+    child.stdin.on('error', () => {}); // it may finish without reading
+    child.stdin.end(input);
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
     const kill = () => {

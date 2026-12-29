@@ -1,3 +1,5 @@
+import type { EditPage } from './edit';
+
 export interface OutputFile {
   name: string;
   blob: Blob;
@@ -81,8 +83,11 @@ export interface JobMap {
   pdfToImages: { file: File; options: PdfToImagesOptions };
   officeToPdf: { file: File; quality: Quality };
   pdfToOffice: { file: File; format: OfficeFormat };
+  /** The password is missing after a refresh, because it's never saved. */
+  unlock: { file: File; password?: string };
+  edit: { file: File; pages: EditPage[]; quality: Quality };
   zip: { files: OutputFile[]; name: string };
 }
 export type JobKind = keyof JobMap;
 /** Jobs that need the conversion server. Everything else happens in the browser. */
-export type ServerKind = 'officeToPdf' | 'pdfToOffice';
+export type ServerKind = 'officeToPdf' | 'pdfToOffice' | 'unlock';

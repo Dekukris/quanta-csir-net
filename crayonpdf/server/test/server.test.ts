@@ -37,8 +37,8 @@ async function start(change: Partial<Config> = {}, convert?: Converter) {
   running.push({ close: () => app.close(), dir });
   const url = await app.listen({ port: 0, host: '127.0.0.1' });
   const id = crypto.randomUUID();
-  const send = (body: Uint8Array | string, query = 'from=docx&to=pdf', jobId = id) =>
-    fetch(`${url}/api/jobs/${jobId}?${query}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: body as BodyInit });
+  const send = (body: Uint8Array | string, query = 'from=docx&to=pdf', jobId = id, headers = {}) =>
+    fetch(`${url}/api/jobs/${jobId}?${query}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', ...headers }, body: body as BodyInit });
   const view = async (jobId = id) => (await fetch(`${url}/api/jobs/${jobId}`)).json() as Promise<{ status?: string; error?: string; ahead?: number }>;
   const settled = async (jobId = id) => {
     let now = await view(jobId);
@@ -207,6 +207,72 @@ it('a program that takes too long is stopped, along with anything it started', a
   await expect(going).rejects.toMatchObject(new ConvertError('too-slow'));
   await new Promise((r) => setTimeout(r, 1200));
   expect(existsSync(marker)).toBe(false);
+});
+
+const passwordHeader = (password: string) => ({ 'X-PDF-Password': Buffer.from(password).toString('base64') });
+
+it('hands the password to the job and never to the log', async () => {
+  const lines: string[] = [];
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation((line) => (lines.push(String(line)), true));
+  const dir = await mkdtemp(join(tmpdir(), 'crayon-test-'));
+  const seen = vi.fn();
+  const { app, jobs } = await buildApp({ ...defaults, dataDir: dir }, { convert: async (_i, _d, { password }) => {
+    seen(password);
+    throw new Error('qpdf broke');
+  } });
+  const id = crypto.randomUUID();
+  const url = `/api/jobs/${id}?from=pdf&to=pdf`;
+  const put = (headers: object) => app.inject({ method: 'PUT', url, headers: { 'Content-Type': 'application/octet-stream', ...headers }, payload: Buffer.from('x') });
+  for (const bad of ['', 'two\nlines', 'x'.repeat(128)]) expect((await put(passwordHeader(bad))).statusCode).toBe(400);
+  expect((await put(passwordHeader('s3cret-पास'))).statusCode).toBe(200);
+  await vi.waitFor(() => expect(jobs.view(id)?.status).toBe('failed'));
+  await app.close();
+  write.mockRestore();
+  await rm(dir, { recursive: true });
+  expect(seen).toHaveBeenCalledExactlyOnceWith('s3cret-पास');
+  expect(lines.join('')).toContain('qpdf broke');
+  expect(lines.join('')).not.toMatch(/s3cret|czNjcmV0/);
+});
+
+describe.runIf(has('qpdf'))('unlocking with qpdf', () => {
+  const lock = async (user: string, owner: string, bits = '256') => {
+    const dir = await mkdtemp(join(tmpdir(), 'crayon-lock-'));
+    const path = join(dir, 'locked.pdf');
+    execFileSync('qpdf', ['--encrypt', user, owner, bits, '--modify=none', '--', new URL('../../tests/fixtures/letter.pdf', import.meta.url).pathname, path]);
+    const bytes = readFileSync(path);
+    await rm(dir, { recursive: true });
+    return bytes;
+  };
+  const unlock = async (bytes: Uint8Array, password: string) => {
+    const s = await start();
+    expect((await s.send(bytes, 'from=pdf&to=pdf', s.id, passwordHeader(password))).status).toBe(200);
+    return { ...(await s.settled()), bytes: await s.result() };
+  };
+  const isOpen = async (bytes: Uint8Array) => {
+    expect(Buffer.from(bytes).includes('/Encrypt')).toBe(false);
+    expect(await pageTexts(new Blob([bytes as Uint8Array<ArrayBuffer>]))).toEqual(['LETTER-PAGE-1', 'LETTER-PAGE-2']);
+  };
+
+  it('takes off a password it is given, whatever the alphabet or age', async () => {
+    for (const [bytes, password] of [[fixture('locked.pdf'), 'crayon'], [await lock('पासवर्ड', 'boss'), 'पासवर्ड'], [await lock(' two words ', 'boss'), ' two words '], [await lock('open', 'boss'), 'boss']] as const) {
+      const result = await unlock(bytes, password);
+      expect(result.status).toBe('done');
+      await isOpen(result.bytes);
+    }
+  });
+
+  it('refuses a wrong password, even for a file that opens freely and only restricts editing', async () => {
+    expect(await unlock(fixture('locked.pdf'), 'Crayon')).toMatchObject({ status: 'failed', error: 'wrong-password' });
+    const restricted = await lock('', 'boss');
+    expect(await unlock(restricted, 'guess')).toMatchObject({ status: 'failed', error: 'wrong-password' });
+    await isOpen((await unlock(restricted, 'boss')).bytes);
+  });
+
+  it('says when there is nothing to unlock, or nothing to read', async () => {
+    expect(await unlock(fixture('letter.pdf'), 'x')).toMatchObject({ error: 'not-locked' });
+    expect(await unlock(fixture('corrupt.pdf'), 'x')).toMatchObject({ error: 'corrupt' });
+    expect(await unlock(fixture('photo.jpg'), 'x')).toMatchObject({ error: 'unsupported' });
+  });
 });
 
 // The real thing. Skipped where LibreOffice and qpdf aren't installed; the Docker image has both.

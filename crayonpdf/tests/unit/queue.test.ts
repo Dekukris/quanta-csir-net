@@ -128,6 +128,16 @@ describe('queue', () => {
     expect(reports).toEqual(['a done, b failed', 'c done']);
   });
 
+  it('never writes a password to disk', async () => {
+    const page = await newPage(() => new Promise(() => {}));
+    const [id] = page.enqueue('unlock', [{ ...payload('a'), password: 's3cret' }]);
+    const { db } = await import('../../src/lib/db');
+    await until(async () => await db.files.get(id!));
+    const saved = (await db.files.get(id!))!.payload;
+    expect(saved).toHaveProperty('file');
+    expect(Object.values(saved!)).not.toContain('s3cret');
+  });
+
   it('forgets a cancelled job and moves on to the next', async () => {
     const page = await newPage((p, o, s) => (p.file.name === 'a' ? hangs(p, o, s) : works(p, o, s)));
     const [a] = page.enqueue('compress', [payload('a'), payload('b')]);

@@ -5,7 +5,7 @@ import { Thumbnailer } from './thumbs';
 export interface PdfItem {
   id: string;
   file: File;
-  /** null while the file is being opened. */
+  /** null while the file is being opened, and 0 when only a password would tell. */
   pageCount: number | null;
   error: AppError | null;
   /** Zero-based pages the user has taken out. */
@@ -13,7 +13,7 @@ export interface PdfItem {
 }
 
 /** The PDFs on a tool screen, opened in the background so problems show up before the user presses go. */
-export function usePdfFiles({ allowRestricted = false } = {}) {
+export function usePdfFiles({ allowRestricted = false, wantLocked = false } = {}) {
   const [items, setItems] = useState<PdfItem[]>([]);
   const [thumbs] = useState(() => new Thumbnailer());
   const open = useRef(new Set<string>());
@@ -47,14 +47,18 @@ export function usePdfFiles({ allowRestricted = false } = {}) {
         thumbs.open(id, file).then(
           ({ pageCount, restricted }) => {
             open.current.add(id);
+            if (wantLocked) return patch(restricted ? { pageCount } : { error: errors.notLocked(file.name) });
             // pdf-lib can't rewrite encrypted files, even ones that open without a password.
             patch(restricted && !allowRestricted ? { error: errors.locked(file.name) } : { pageCount });
           },
-          (error) => patch({ error: withName(toAppError(error), file) }),
+          (error) => {
+            const known = withName(toAppError(error), file);
+            patch(wantLocked && known.code === 'locked' ? { pageCount: 0 } : { error: known });
+          },
         );
       }
     },
-    [thumbs, allowRestricted],
+    [thumbs, allowRestricted, wantLocked],
   );
   return { items, setItems, add, thumbs };
 }

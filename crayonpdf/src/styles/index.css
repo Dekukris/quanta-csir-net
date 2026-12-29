@@ -166,3 +166,6 @@ dialog::backdrop { background: rgb(12 16 34 / 0.45); backdrop-filter: blur(4px);
   .liquid:active:not(:disabled) { transform: none; }
 }
 @media (forced-colors: active) { .glass, .liquid { border: 1px solid CanvasText; } }
+
+/* Edit PDF: the focus ring, drawn on the page rather than around it. */
+.item:focus-visible .ring { stroke: #1d4fc4; stroke-width: 3; stroke-dasharray: none; }

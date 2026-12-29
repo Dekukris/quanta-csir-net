@@ -1,5 +1,11 @@
 # What's new
 
+## 0.5.0 - 2026-12-29
+
+- Edit PDFs: add text, highlight, draw, shapes and your signature. Turn, move and remove pages.
+- Edits are saved on your device as you go, so you can close the tab and carry on later.
+- Unlock PDFs when you know the password.
+
 ## 0.4.0 - 2026-12-29
 
 - CrayonPDF now works offline. Install it from your browser and use it like any other app.

@@ -84,11 +84,18 @@ export const READY: ReadyTool[] = [
     icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 15l3-3 3 3M12 12v6',
     Component: lazy(() => import('./PdfToOfficeTool')),
   },
-];
-
-export const PLANNED: Tool[] = [
-  { id: 'edit', name: 'Edit PDF', blurb: 'Write, draw, sign and rearrange', keywords: 'annotate text highlight signature rotate delete reorder', color: '#a16207', icon: 'M4 20l1-4.500L16 4.500l3.5 3.500L8.5 19zM13.5 7l3.5 3.5' },
-  { id: 'unlock', name: 'Unlock PDF', blurb: 'Remove a password you know', keywords: 'password security restriction', color: '#475569', icon: 'M6 11h12v9H6zM8.5 11V7.500A3.5 3.5 0 0 1 15 5.700M12 15v2' },
+  {
+    id: 'edit', name: 'Edit PDF', blurb: 'Write, draw, sign and rearrange',
+    keywords: 'annotate text highlight signature sign rotate delete reorder pages fill shapes arrow', color: '#a16207', accepts: 'pdf',
+    icon: 'M4 20l1-4.500L16 4.500l3.5 3.500L8.5 19zM13.5 7l3.5 3.5',
+    Component: lazy(() => import('./EditTool')),
+  },
+  {
+    id: 'unlock', name: 'Unlock PDF', blurb: 'Remove a password you know',
+    keywords: 'password security restriction decrypt protected', color: '#475569', accepts: 'pdf', server: true,
+    icon: 'M6 11h12v9H6zM8.5 11V7.500A3.5 3.5 0 0 1 15 5.700M12 15v2',
+    Component: lazy(() => import('./UnlockTool')),
+  },
 ];
 
 export const matches = (tool: Tool, query: string) => {

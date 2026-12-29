@@ -58,6 +58,20 @@ function destinationOf(annot: PDFDict): PDFArray | undefined {
   return undefined;
 }
 
+/** Turn fillable fields into plain page content. Returns true if there were any. */
+export function flattenForm(doc: PDFDocument): boolean {
+  let hadForm = false;
+  try {
+    if (doc.catalog.has(name('AcroForm')) && doc.getForm().getFields().length > 0) {
+      hadForm = true;
+      doc.getForm().flatten({ updateFieldAppearances: false });
+    }
+  } catch {
+    // A broken form must not stop the job; the fields' own appearances are still copied.
+  }
+  return hadForm;
+}
+
 /**
  * Get a source document ready for `copyPagesInto`.
  *
@@ -69,16 +83,7 @@ function destinationOf(annot: PDFDict): PDFArray | undefined {
  * Returns true if the file had fillable fields, which are flattened so their values stay visible.
  */
 export function prepareSource(doc: PDFDocument): boolean {
-  let hadForm = false;
-  try {
-    if (doc.catalog.has(name('AcroForm')) && doc.getForm().getFields().length > 0) {
-      hadForm = true;
-      doc.getForm().flatten({ updateFieldAppearances: false });
-    }
-  } catch {
-    // A broken form must not stop the job; the fields' own appearances are still copied.
-  }
-
+  const hadForm = flattenForm(doc);
   const pages = doc.getPages();
   const indexByRef = new Map<PDFRef, number>(pages.map((p, i) => [p.ref, i]));
   for (const page of pages) {

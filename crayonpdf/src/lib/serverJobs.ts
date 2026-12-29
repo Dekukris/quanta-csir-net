@@ -4,7 +4,7 @@ import { findServer, serverUrl } from './server';
 import type { JobMap, JobResult, ServerKind } from './types';
 
 type Progress = (done: number | null, label: string) => void;
-type Upload = (url: URL, file: File, signal: AbortSignal, onProgress: (done: number) => void) => Promise<Answer>;
+type Upload = (url: URL, file: File, signal: AbortSignal, onProgress: (done: number) => void, headers: Record<string, string>) => Promise<Answer>;
 interface Answer {
   status: number;
   body: { status?: string; ahead?: number; error?: string } | null;
@@ -51,9 +51,29 @@ export async function runServerJob(
   }
 }
 
+interface Plan {
+  file: File;
+  query: Record<string, string>;
+  name: string;
+  type: string;
+  /** Shown while the server works. */
+  doing?: string;
+  /** Asked for only when the file has to be sent. */
+  headers?: () => Record<string, string>;
+}
 /** The file's name stays on this device. The server only needs to know what kind of file it is. */
-function plan(kind: ServerKind, payload: JobMap[ServerKind]): { file: File; query: Record<string, string>; name: string; type: string } {
+function plan(kind: ServerKind, payload: JobMap[ServerKind]): Plan {
   const { file } = payload;
+  if (kind === 'unlock') {
+    const { password } = payload as JobMap['unlock'];
+    return {
+      file, query: { from: 'pdf', to: 'pdf' }, name: `${baseName(file.name)}-unlocked.pdf`, type: 'application/pdf', doing: 'Unlocking',
+      headers: () => {
+        if (!password) throw new AppError('password', `The password for “${file.name}” is needed again.`, 'It’s never saved, so a refresh forgets it. Open Unlock PDF, then add the file and password again.');
+        return { 'X-PDF-Password': btoa(String.fromCharCode(...new TextEncoder().encode(password))) };
+      },
+    };
+  }
   if (kind === 'pdfToOffice') {
     const { format } = payload as JobMap['pdfToOffice'];
     return { file, query: { from: 'pdf', to: format }, name: `${baseName(file.name)}.${format}`, type: TYPES[format] };
@@ -66,9 +86,10 @@ const TYPES = {
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };
 
-async function attempt(id: string, { file, query, name, type }: ReturnType<typeof plan>, signal: AbortSignal, onProgress: Progress, upload: Upload, delay: number): Promise<JobResult> {
+async function attempt(id: string, { file, query, name, type, doing = 'Converting', headers = () => ({}) }: Plan, signal: AbortSignal, onProgress: Progress, upload: Upload, delay: number): Promise<JobResult> {
   let now = await ask(jobUrl(id), signal);
   if (now.body?.status === 'gone') {
+    const extra = headers();
     // Make sure it really is our server before sending anyone's file to it.
     const server = await findServer(signal);
     if (!server) throw new NotNow(UNREACHABLE);
@@ -76,7 +97,7 @@ async function attempt(id: string, { file, query, name, type }: ReturnType<typeo
     onProgress(0, 'Sending the file');
     const url = jobUrl(id);
     url.search = new URLSearchParams(query).toString();
-    now = await upload(url, file, signal, (done) => onProgress(done * 0.5, 'Sending the file'));
+    now = await upload(url, file, signal, (done) => onProgress(done * 0.5, 'Sending the file'), extra);
     if (now.status === 413) throw tooLarge(file, 'the server’s limit');
   }
   for (;;) {
@@ -89,7 +110,7 @@ async function attempt(id: string, { file, query, name, type }: ReturnType<typeo
       await discard(id); // so that trying again really does start again
       throw explain(error, file.name);
     }
-    onProgress(null, status === 'waiting' ? (ahead ? `${ahead} ahead of you on the server` : 'Next in line on the server') : 'Converting');
+    onProgress(null, status === 'waiting' ? (ahead ? `${ahead} ahead of you on the server` : 'Next in line on the server') : doing);
     await pause(delay, signal);
     now = await ask(jobUrl(id), signal);
     // Its hour ran out, or the server restarted. Start over with our own copy of the file.
@@ -119,13 +140,14 @@ const ask = (url: URL, signal: AbortSignal) =>
   });
 
 /** XMLHttpRequest, because fetch can't report how much has been sent. */
-const sendFile: Upload = (url, file, signal, onProgress) =>
+const sendFile: Upload = (url, file, signal, onProgress, headers) =>
   new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     const stop = () => request.abort();
     signal.addEventListener('abort', stop);
     request.open('PUT', url);
     request.setRequestHeader('Content-Type', 'application/octet-stream');
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     request.onloadend = () => {
       signal.removeEventListener('abort', stop);
@@ -159,6 +181,8 @@ const tooLarge = (file: File, limit: string) =>
 
 function explain(code: string | undefined, name: string): AppError {
   if (code === 'locked') return errors.locked(name);
+  if (code === 'wrong-password') return errors.wrongPassword(name);
+  if (code === 'not-locked') return errors.notLocked(name);
   if (code === 'corrupt') return errors.corrupt(name);
   if (code === 'unsupported') {
     return new AppError('unsupported', `What’s inside “${name}” doesn’t match its file type.`, 'Open it in the app that made it, save a new copy, then try that.');

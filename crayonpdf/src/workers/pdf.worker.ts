@@ -1,11 +1,12 @@
 import { compressPdf } from '../lib/processors/compress';
+import { editPdf } from '../lib/processors/edit';
 import { estimators } from '../lib/processors/estimate';
 import { imagesToPdf } from '../lib/processors/imagesToPdf';
 import { mergePdfs } from '../lib/processors/merge';
 import { resizeImages } from '../lib/processors/resize';
 import { scanPages } from '../lib/processors/scan';
 import { splitPdf } from '../lib/processors/split';
-import { browserCodec as codec } from './browserCanvas';
+import { browserCodec as codec, drawText } from './browserCanvas';
 import { serveJobs } from './host';
 
 serveJobs(
@@ -17,6 +18,7 @@ serveJobs(
       case 'imagesToPdf': return imagesToPdf(request.payload, onProgress, codec);
       case 'resize': return resizeImages(request.payload, onProgress, codec);
       case 'scan': return scanPages(request.payload, onProgress, codec);
+      case 'edit': return editPdf(request.payload, onProgress, codec, drawText);
       default: throw new Error(`pdf.worker can't run ${request.kind}`);
     }
   },

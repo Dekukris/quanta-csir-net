@@ -34,10 +34,15 @@ const reducedOrOriginal = async (file: File, quality: Quality | undefined, codec
   return { bytes: file.size, pages: (await loadPdf(file)).getPageCount() };
 };
 
-type Estimators = { [K in 'merge' | 'split' | 'compress' | 'imagesToPdf' | 'resize' | 'scan']: (payload: JobMap[K], codec: ImageCodec) => Promise<number> };
+type Estimators = { [K in 'edit' | 'merge' | 'split' | 'compress' | 'imagesToPdf' | 'resize' | 'scan']: (payload: JobMap[K], codec: ImageCodec) => Promise<number> };
 
 /** Rough output size in bytes, found by doing a small part of the real work. */
 export const estimators: Estimators = {
+  async edit({ file, pages, quality }, codec) {
+    const reduced = await reducedOrOriginal(file, quality, codec);
+    const pictures = new Set(pages.flatMap((p) => p.items.flatMap((i) => (i.kind === 'image' ? [i.src] : []))));
+    return (reduced.bytes * pages.length) / reduced.pages + [...pictures].reduce((sum, src) => sum + src.length * 0.75, 0);
+  },
   async merge({ items, quality }, codec) {
     let bytes = 0;
     for (const { file, skip } of items) {

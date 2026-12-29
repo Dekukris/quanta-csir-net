@@ -78,6 +78,9 @@ test.describe('Accessibility', () => {
     ['resize', 'resize', ['photo.jpg']],
     ['scan', 'scan-to-pdf', ['desk.jpg']],
     ['jobs', 'jobs', []],
+    ['edit', 'edit', ['report.pdf']],
+    ['signature', 'edit', ['report.pdf']],
+    ['unlock', 'unlock', ['locked.pdf', 'report.pdf']],
     ['news', '', []],
     ['feedback', '', []],
     ['toast', 'resize', ['photo.jpg']],
@@ -89,11 +92,20 @@ test.describe('Accessibility', () => {
       test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openTool(page, route, files);
-        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
+        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office', 'unlock'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
         if (name === 'scan') await expect(page.getByTestId('scan-preview')).toBeVisible();
+        if (name === 'edit') {
+          await page.getByRole('button', { name: 'Text', exact: true }).click();
+          await page.getByRole('button', { name: 'Put it in the middle' }).click();
+          await page.keyboard.type('Hello');
+          await page.keyboard.press('Escape');
+          await expect(page.getByTestId('handle')).toBeVisible();
+        }
+        if (name === 'signature') await page.getByRole('button', { name: 'Sign', exact: true }).click();
+        if (name === 'unlock') await expect(page.getByText('isn’t locked')).toBeVisible();
         if (name === 'news') await page.getByRole('button', { name: 'What’s new' }).click();
         if (name === 'feedback') await page.getByRole('button', { name: 'Send feedback' }).click();
-        if (['news', 'feedback'].includes(name)) await expect(page.getByRole('dialog')).toBeVisible();
+        if (['news', 'feedback', 'signature'].includes(name)) await expect(page.getByRole('dialog')).toBeVisible();
         if (name === 'toast') {
           await page.getByRole('button', { name: 'Resize image' }).click();
           await expect(page.getByTestId('toast')).toBeVisible();

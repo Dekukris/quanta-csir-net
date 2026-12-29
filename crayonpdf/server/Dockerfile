@@ -21,8 +21,8 @@ COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/server/package.json server/
 COPY --from=build /app/server/src server/src
 COPY --from=build /app/dist dist
-ENV NODE_ENV=production PORT=8080 DATA_DIR=/data WEB_DIR=/app/dist
-RUN useradd --uid 10001 --no-create-home crayon && install -d -o 10001 -g 10001 -m 700 /data
+ENV NODE_ENV=production PORT=8080 DATA_DIR=/data WEB_DIR=/app/dist FEEDBACK_DIR=/feedback
+RUN useradd --uid 10001 --no-create-home crayon && install -d -o 10001 -g 10001 -m 700 /data /feedback
 USER 10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

@@ -8,6 +8,8 @@ export interface JobMeta {
   kind: JobKind;
   /** What the job works on, e.g. a file name. */
   label: string;
+  /** Jobs started together, which are reported together. */
+  batch?: string;
   status: 'waiting' | 'running' | 'done' | 'failed';
   createdAt: number;
   finishedAt?: number;

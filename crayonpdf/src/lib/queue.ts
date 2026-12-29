@@ -20,6 +20,17 @@ export interface QueueJob extends JobMeta {
  */
 export const queue = createStore<QueueJob[]>([]);
 
+/** Jobs whose own tool screen is open right now. */
+export const onScreen = new Set<string>();
+
+type Listener = (jobs: QueueJob[]) => void;
+const listeners = new Set<Listener>();
+/** Called once everything that was started together has finished. */
+export function onBatchFinished(listener: Listener) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 const files = new Map<string, JobFiles>();
 const releases = new Map<string, () => void>();
 export type Lane = 'device' | 'server';
@@ -69,8 +80,9 @@ export function labelFor(payload: JobMap[JobKind]): string {
 /** Add one job per payload. Returns their ids. */
 export function enqueue<K extends JobKind>(kind: K, payloads: JobMap[K][]): string[] {
   const now = Date.now();
+  const batch = crypto.randomUUID();
   const jobs = payloads.map((payload, i): QueueJob => ({
-    id: crypto.randomUUID(), kind, label: labelFor(payload), status: 'waiting',
+    id: crypto.randomUUID(), kind, batch, label: labelFor(payload), status: 'waiting',
     createdAt: now + i, attempts: 0, filesKept: true, done: 0, step: 'Waiting',
   }));
   jobs.forEach((job, i) => {
@@ -129,6 +141,8 @@ function finish(id: string, change: Partial<QueueJob>, kept?: JobFiles) {
     if (kept) await db.files.put(kept);
   }));
   release(id);
+  const together = job.batch ? queue.get().filter((j) => j.batch === job.batch) : [job];
+  if (together.every(isFinished)) listeners.forEach((listener) => listener(together));
   prune();
 }
 
@@ -164,7 +178,7 @@ export const clearHistory = () => forget(queue.get().filter(isFinished).map((j) 
 export async function retry(id: string) {
   await loadFiles(id);
   void claim(id);
-  patch(id, { status: 'waiting', attempts: 0, error: undefined, done: 0, step: 'Waiting', finishedAt: undefined });
+  patch(id, { status: 'waiting', batch: crypto.randomUUID(), attempts: 0, error: undefined, done: 0, step: 'Waiting', finishedAt: undefined });
   const job = find(id);
   if (job) void save((db) => db.jobs.put(toMeta(job)));
   pump();

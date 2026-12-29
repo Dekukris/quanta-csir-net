@@ -1,7 +1,7 @@
 {
   "name": "crayonpdf",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "icons": "node scripts/make-icons.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
     "server": "npm start -w server"
   },
@@ -42,10 +43,14 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   },
   "workspaces": [
     "server"

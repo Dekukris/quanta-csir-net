@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fromErrorShape, toAppError, type AppError } from './errors';
 import { isFinished } from './history';
 import { estimateJob, runJob } from './jobs';
-import { enqueue, forget, laneOf, peekResult, queue } from './queue';
+import { enqueue, forget, laneOf, onScreen, peekResult, queue } from './queue';
 import { useStore } from './store';
 import type { JobKind, JobMap, JobResult } from './types';
 
@@ -31,6 +31,11 @@ export function useJob(inputs: string) {
     setBatch({ inputs: '', ids: [] });
     if (unfinished.length) forget(unfinished.map((j) => j.id));
   }, []);
+
+  useEffect(() => {
+    batch.ids.forEach((id) => onScreen.add(id));
+    return () => batch.ids.forEach((id) => onScreen.delete(id));
+  }, [batch]);
 
   const previous = useRef(inputs);
   useEffect(() => {

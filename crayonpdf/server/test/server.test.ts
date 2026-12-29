@@ -168,6 +168,33 @@ describe('jobs', () => {
     expect(await allow('https://bad.example')).toBeNull();
   });
 
+  it('keeps feedback in its own folder, and checks the picture is one', async () => {
+    const feedbackDir = await mkdtemp(join(tmpdir(), 'crayon-feedback-'));
+    const s = await start({ feedbackDir }, quick);
+    const post = (body: object) => fetch(`${s.url}/api/feedback`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: '1', browser: 'Test', ...body }) }).then((r) => r.status);
+    const jpeg = (bytes: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`;
+    expect(await post({ message: 'Lovely <b>app</b>', screenshot: jpeg(fixture('photo.jpg')) })).toBe(204);
+    const files = readdirSync(feedbackDir).sort();
+    expect(files.map((f) => f.split('.').at(-1))).toEqual(['jpg', 'json']);
+    expect(JSON.parse(readFileSync(join(feedbackDir, files[1]!), 'utf8'))).toMatchObject({ message: 'Lovely <b>app</b>', screenshot: files[0] });
+    expect(await post({ message: 'x', screenshot: jpeg(fixture('letter.pdf')) })).toBe(400);
+    expect(await post({ message: '' })).toBe(400);
+    expect(await post({ message: 'x', extra: 'letter.pdf' })).toBe(204); // unknown fields are dropped
+    expect(readFileSync(join(feedbackDir, readdirSync(feedbackDir).filter((f) => !files.includes(f))[0]!), 'utf8')).not.toContain('letter.pdf');
+    expect(await post({ message: 'one too many' })).toBe(204);
+    expect(await post({ message: 'one too many' })).toBe(429);
+    await rm(feedbackDir, { recursive: true });
+  });
+
+  it('serves settings from a file that can be edited while running', async () => {
+    const configFile = join(tmpdir(), `crayon-config-${process.pid}.json`);
+    await writeFile(configFile, '{"maintenance":null}');
+    const s = await start({ configFile }, quick);
+    await writeFile(configFile, '{"maintenance":"Back at 5"}');
+    expect(await (await fetch(`${s.url}/config.json`)).json()).toEqual({ maintenance: 'Back at 5' });
+    await rm(configFile);
+  });
+
   it('reports a bad setting by name', () => {
     expect(() => readConfig({ MAX_UPLOAD_MB: 'lots' })).toThrow('MAX_UPLOAD_MB');
     expect(readConfig({ MAX_UPLOAD_MB: '5' }).maxUploadBytes).toBe(5 * 1024 * 1024);

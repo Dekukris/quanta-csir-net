@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 20_000,
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173', trace: 'off', actionTimeout: 5_000,
+  use: { baseURL: 'http://localhost:4173', serviceWorkers: 'block', trace: 'off', actionTimeout: 5_000,
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   projects: [
@@ -27,7 +27,7 @@ export default defineConfig({
       command: 'npm run server',
       url: 'http://127.0.0.1:4174/api/health',
       reuseExistingServer: !process.env.CI,
-      env: { PORT: '4174', HOST: '127.0.0.1', RATE_LIMIT: '10000', DATA_DIR: join(tmpdir(), 'crayonpdf-e2e') },
+      env: { PORT: '4174', HOST: '127.0.0.1', RATE_LIMIT: '10000', DATA_DIR: join(tmpdir(), 'crayonpdf-e2e'), FEEDBACK_DIR: join(tmpdir(), 'crayonpdf-e2e-feedback') },
     },
   ],
 });

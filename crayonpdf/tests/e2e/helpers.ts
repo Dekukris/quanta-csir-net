@@ -15,6 +15,7 @@ export const test = base.extend<{ intro: boolean; server: 'never' | 'used' | 'un
     const problems: string[] = [];
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type())) {
+        if (m.text().includes('Service Worker registration blocked')) return;
         if (!(server === 'unreliable' && m.text().startsWith('Failed to load resource'))) problems.push(m.text());
       }
     });

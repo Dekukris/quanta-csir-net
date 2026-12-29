@@ -3,7 +3,8 @@ import { openBlob, saveBlob } from '../lib/files';
 import { formatBytes, plural } from '../lib/format';
 import type { JobResult } from '../lib/types';
 import { useDirectJob, type Estimate, type Job } from '../lib/useJob';
-import { Button, Glyph, ProblemBox } from './ui';
+import { Tick } from './Tick';
+import { Button, ProblemBox } from './ui';
 
 /** `done` runs from 0 to 1, or is null when there's no telling how long is left. */
 export function Progress({ done, label, onCancel }: { done: number | null; label: string; onCancel: () => void }) {
@@ -87,7 +88,7 @@ export function Result({ result: { outputs, notes, before }, failures = [], zipN
   return (
     <section aria-label="Result" className="grid gap-3">
       <p role="status" className="flex items-center gap-2 text-lg font-semibold">
-        <span className="grid size-8 place-items-center rounded-full bg-primary text-on-primary"><Glyph name="check" /></span>
+        <Tick />
         {only ? 'Your file is ready' : `${plural(outputs.length, 'file')} ready`}
       </p>
       {failures.map((f, i) => <ProblemBox key={i} message={f.message} hint={f.hint} />)}

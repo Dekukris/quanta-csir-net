@@ -78,6 +78,9 @@ test.describe('Accessibility', () => {
     ['resize', 'resize', ['photo.jpg']],
     ['scan', 'scan-to-pdf', ['desk.jpg']],
     ['jobs', 'jobs', []],
+    ['news', '', []],
+    ['feedback', '', []],
+    ['toast', 'resize', ['photo.jpg']],
     ['office-to-pdf', 'office-to-pdf', ['letter.docx', 'slides.pptx']],
     ['pdf-to-office', 'pdf-to-office', ['report.pdf', 'locked.pdf']],
   ];
@@ -88,10 +91,17 @@ test.describe('Accessibility', () => {
         await openTool(page, route, files);
         if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
         if (name === 'scan') await expect(page.getByTestId('scan-preview')).toBeVisible();
+        if (name === 'news') await page.getByRole('button', { name: 'What’s new' }).click();
+        if (name === 'feedback') await page.getByRole('button', { name: 'Send feedback' }).click();
+        if (['news', 'feedback'].includes(name)) await expect(page.getByRole('dialog')).toBeVisible();
+        if (name === 'toast') {
+          await page.getByRole('button', { name: 'Resize image' }).click();
+          await expect(page.getByTestId('toast')).toBeVisible();
+        }
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`)).toEqual([]);
 
-        const small = await page.locator('button:visible:not(.sr-only), a:visible, label:has(input):visible, input[type=search]:visible, select:visible').evaluateAll((all) =>
+        const small = await page.locator('button:visible:not(.sr-only), a:visible, label:has(input):visible, input[type=search]:visible, select:visible, textarea:visible').evaluateAll((all) =>
           all.map((el) => ({ box: el.getBoundingClientRect(), text: el.textContent || el.getAttribute('aria-label') }))
             .filter(({ box }) => box.width > 1 && (box.height < 43.9 || box.width < 43.9))
             .map(({ box, text }) => `${text} ${box.width}x${box.height}`),

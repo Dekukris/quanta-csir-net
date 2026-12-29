@@ -115,6 +115,19 @@ describe('queue', () => {
     expect(page.queue.get()[0]).toMatchObject({ id, status: 'running' }); // the same id, so the server knows it
   });
 
+  it('reports files started together once, when the last one finishes', async () => {
+    const page = await newPage(async (p, o, s) => {
+      if (p.file.name === 'b') throw new Error('Failed to parse');
+      return works(p, o, s);
+    });
+    const reports: string[] = [];
+    page.onBatchFinished((jobs) => reports.push(jobs.map((j) => `${j.label} ${j.status}`).join(', ')));
+    page.enqueue('compress', [payload('a'), payload('b')]);
+    page.enqueue('compress', [payload('c')]);
+    await until(() => page.queue.get().every((j) => j.finishedAt));
+    expect(reports).toEqual(['a done, b failed', 'c done']);
+  });
+
   it('forgets a cancelled job and moves on to the next', async () => {
     const page = await newPage((p, o, s) => (p.file.name === 'a' ? hangs(p, o, s) : works(p, o, s)));
     const [a] = page.enqueue('compress', [payload('a'), payload('b')]);

@@ -2,7 +2,7 @@
 
 PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded, except by the two Office converters, which use the small server in `server/`.
 
-**Status: Phase 3 of 5.** Working now: Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history.
+**Status: Phases 1, 2, 3 and 5 of 5.** Phase 4 (Edit PDF and Unlock PDF) was skipped for now. Working now: Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -47,6 +47,9 @@ Playwright reuses anything already running on ports 4173 (app) and 4174 (convers
 |---|---|
 | `src/lib/processors/` | The actual PDF and image work. No DOM and no React, so Vitest runs it directly. |
 | `src/workers/` | Thin Web Worker wrappers around the processors. |
+| `src/lib/pwa.ts` | Offline use, installing, and switching to a new version. The service worker itself is set up in `vite.config.ts`. |
+| `src/lib/notify.ts` | The pop-up when a job finishes, and browser notifications. |
+| `src/lib/config.ts` | Settings read from `config.json` while the app runs. |
 | `src/lib/serverJobs.ts` | Runs a job on the conversion server: sends, waits, fetches, and carries on after a refresh, a lost connection or a server restart. |
 | `server/` | The conversion server. |
 | `src/lib/queue.ts` | Runs jobs one at a time on the device, and server jobs in a lane of their own. Saves them to IndexedDB, and resumes them after a refresh or crash. |
@@ -79,13 +82,49 @@ Fastify, with LibreOffice for conversions and qpdf to check and repair PDFs firs
 | `TIMEOUT_SECONDS` | 180 | Longest conversion. |
 | `RATE_LIMIT` | 60 | New jobs per address per minute. |
 | `TRUST_PROXY` | false | Set to `true` behind a reverse proxy, and only then. |
+| `FEEDBACK_DIR` | none (`/feedback` in Docker) | Where feedback is kept. Without it, feedback is refused. |
+| `CONFIG_FILE` | none (`public/config.json` with Docker Compose) | Served as `/config.json`. |
 | `ALLOWED_ORIGINS` | none | Other sites that may use the server, comma-separated. |
 
 **Going live.** Put a reverse proxy with HTTPS in front: browsers only allow the camera, and some other features the app needs, on HTTPS or localhost. Let it pass uploads of `MAX_UPLOAD_MB`. There are no user accounts, so anyone who can reach the server can use it.
 
 **App and server on different addresses.** Build the app with `VITE_SERVER_URL=https://convert.example.com/api/ npm run build`, and start the server with `ALLOWED_ORIGINS=https://app.example.com`.
 
+## Changing things without a release
+
+Edit `config.json` on the web server (`public/config.json` with Docker Compose). Open apps pick it up within 15 minutes. Anything missing or misspelled falls back to normal.
+
+```json
+{
+  "maintenance": "Office conversions are off until 5 pm.",
+  "pausedTools": ["office-to-pdf", "pdf-to-office"],
+  "flags": { "feedback": true, "notifications": true }
+}
+```
+
+To keep it somewhere else, build with `VITE_CONFIG_URL=https://example.com/crayon.json`.
+
+## Releasing
+
+1. Raise the version in `package.json` and `server/package.json`, and add it to the top of `CHANGELOG.md`. A test checks that they match. The changelog is what people see under What's new.
+2. Build and deploy. Open apps offer the new version once nothing is running, and switch when the person says so.
+
+Serve `index.html`, `sw.js` and `config.json` without long-term caching, or updates arrive late. The Docker image does this already.
+
+## Reading feedback
+
+Each message is a small JSON file, with its screenshot next to it. With Docker Compose they're in the `feedback` volume, which outlives the container:
+
+```sh
+docker compose cp crayonpdf:/feedback ./feedback
+```
+
+There is a limit of 5 messages per address per minute, and 2,000 files. Nothing is deleted automatically, so clear out old ones.
+
 ## Known limitations
+
+- Notifications only arrive while the app is open in some tab or window. On iPhone and iPad they need the app to be installed first.
+- The first visit downloads about 6 MB in the background so that every tool works offline.
 
 - PDF to Office is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
 - Office to PDF can look different when a document uses fonts the server doesn't have. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.

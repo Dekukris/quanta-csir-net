@@ -1,11 +1,14 @@
 import { createReadStream } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
+import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import serveStatic from '@fastify/static';
 import Fastify, { LogController, type FastifyError } from 'fastify';
 import type { Config } from './config.ts';
 import { canConvert, convert, OFFICE, QUALITIES, type Conversion, type Converter } from './convert.ts';
+import { feedbackSchema, saveFeedback, type Feedback } from './feedback.ts';
 import { Jobs, Refused } from './jobs.ts';
 
 const FORMATS = [...OFFICE, 'pdf'];
@@ -50,7 +53,7 @@ export async function buildApp(config: Config, { convert: converter = convert, l
     return reply.code(status).send({ error: error instanceof Refused ? error.code : status === 413 ? 'too-large' : status === 429 ? 'busy' : status < 500 ? 'bad-request' : 'failed' });
   });
 
-  if (config.allowedOrigins.length) await app.register(cors, { origin: config.allowedOrigins, methods: ['GET', 'PUT', 'DELETE'] });
+  if (config.allowedOrigins.length) await app.register(cors, { origin: config.allowedOrigins, methods: ['GET', 'PUT', 'POST', 'DELETE'] });
   await app.register(rateLimit, { global: false });
   // Hand uploads over as a stream, so big files never sit in memory.
   app.removeAllContentTypeParsers();
@@ -81,11 +84,28 @@ export async function buildApp(config: Config, { convert: converter = convert, l
     await jobs.remove(request.params.id);
     return reply.code(204).send();
   });
+  // Only this route reads JSON. It has its own size limit: a message and one shrunken screenshot.
+  await app.register(async (scope) => {
+    scope.addContentTypeParser('application/json', { parseAs: 'string' }, scope.getDefaultJsonParser('error', 'error'));
+    scope.post<{ Body: Feedback }>(
+      '/api/feedback',
+      { schema: { body: feedbackSchema }, bodyLimit: 3 * 1024 * 1024, config: { rateLimit: { max: 5, timeWindow: 60_000 } } },
+      async (request, reply) => {
+        if (!config.feedbackDir) throw new Refused(503, 'feedback-off');
+        await saveFeedback(config.feedbackDir, request.body);
+        app.log.info({ msg: 'feedback received' });
+        return reply.code(204).send();
+      },
+    );
+  });
   app.all('/api/*', async () => {
     throw new Refused(404, 'gone');
   });
 
+  const { configFile } = config;
+  if (configFile) app.get('/config.json', async (_request, reply) => reply.type('application/json').header('Cache-Control', 'no-cache').send(await readFile(configFile)));
   if (config.webDir) {
+    await app.register(compress, { global: true, threshold: 1024 });
     await app.register(serveStatic, {
       root: config.webDir,
       cacheControl: false,

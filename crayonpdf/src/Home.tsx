@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DropOverlay, useWindowDrop } from './components/files';
 import { ToolIcon } from './components/ToolIcon';
 import { Button, Glyph, IconButton, ProblemBox } from './components/ui';
+import { config } from './lib/config';
 import { isKind, type FileKind } from './lib/files';
 import { plural } from './lib/format';
 import { tray, useStore } from './lib/store';
@@ -14,7 +15,8 @@ export default function Home() {
   const over = useWindowDrop((dropped) => tray.set(dropped));
 
   const usable = (accepts: FileKind) => files.length === 0 || files.some((f) => isKind(f, accepts));
-  const ready = READY.filter((t) => matches(t, query) && usable(t.accepts));
+  const { pausedTools } = useStore(config);
+  const ready = READY.filter((t) => !pausedTools.includes(t.id) && matches(t, query) && usable(t.accepts));
   const planned = files.length ? [] : PLANNED.filter((t) => matches(t, query));
   const unsupported = files.length > 0 && !READY.some((t) => usable(t.accepts));
 

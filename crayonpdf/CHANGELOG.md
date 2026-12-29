@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.1 - 2026-12-29
+
+- Fixed: the Android app closed as soon as it was opened.
+
 ## 0.9.0 - 2026-12-29
 
 - New: a small Android app. With it, CrayonPDF is in the “Open with” list when you tap a PDF on your phone. Get it from the bottom of the home page.

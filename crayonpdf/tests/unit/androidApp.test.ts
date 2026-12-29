@@ -15,6 +15,7 @@ it('the Android app shares the same kinds of file, in the same way, as the site 
   expect([...target.params.files[0].accept].filter((t: string) => t.includes('/')).sort()).toEqual(types);
   expect(target).toMatchObject({ action: 'https://crayonpdf.pages.dev/share', method: 'POST', enctype: 'multipart/form-data' });
   expect(target.params.files[0].name).toBe('files');
+  expect(manifest).toContain('trusted.ManageDataLauncherActivity'); // the library crashes at start without it
   for (const type of types) expect(manifest).toContain(`android:mimeType="${type}"`);
 });
 

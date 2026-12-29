@@ -3,7 +3,7 @@ import { download, expect, fixturePath, openTool, test, textsOf } from './helper
 
 const downloadButton = { name: 'Download', exact: true } as const;
 
-test.describe('Office conversions', () => {
+test.describe('Office conversions @server', () => {
   test.use({ server: 'used' });
 
   test('Word to PDF says up front what happens to the file, and keeps the text', async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('Office conversions', () => {
   });
 });
 
-test.describe('Without a connection', () => {
+test.describe('Without a connection @server', () => {
   test.use({ server: 'unreliable' });
 
   test('a conversion waits, other tools keep working, and it finishes by itself', async ({ page, context }) => {
@@ -107,5 +107,18 @@ test.describe('Without a connection', () => {
     await expect(page.getByText('Can’t reach the server.')).toBeVisible();
     up = true;
     await expect(page.getByText('Your file is ready')).toBeVisible({ timeout: 15_000 });
+  });
+});
+
+test.describe('Unlock PDF @server', () => {
+  test.use({ server: 'used' });
+  test('the password travels outside the address, and the file comes back open', async ({ page }) => {
+    await openTool(page, 'unlock', ['locked.pdf']);
+    await expect(page.getByText('The password is sent with your file')).toBeVisible();
+    const sent = page.waitForRequest((r) => r.method() === 'PUT');
+    await page.getByLabel('Password', { exact: true }).fill('crayon');
+    await page.getByRole('button', { name: 'Unlock PDF' }).click();
+    expect(await textsOf((await download(page, page.getByRole('button', downloadButton))).bytes)).toEqual(['LETTER-PAGE-1', 'LETTER-PAGE-2']);
+    expect((await sent).url()).not.toContain('crayon');
   });
 });

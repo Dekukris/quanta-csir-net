@@ -1,5 +1,11 @@
 # What's new
 
+## 0.6.0 - 2026-12-29
+
+- Unlock PDF, Office to PDF and PDF to Office now work on your device. Your files and passwords are never uploaded.
+- Office to PDF downloads its converter once, about 64 MB. After that it works offline.
+- PDF to Office keeps each piece of text where it was, with its colour, bold and italics. Drawings and photos become one picture behind it.
+
 ## 0.5.0 - 2026-12-29
 
 - Edit PDFs: add text, highlight, draw, shapes and your signature. Turn, move and remove pages.

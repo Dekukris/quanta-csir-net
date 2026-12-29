@@ -89,5 +89,5 @@ export interface JobMap {
   zip: { files: OutputFile[]; name: string };
 }
 export type JobKind = keyof JobMap;
-/** Jobs that need the conversion server. Everything else happens in the browser. */
+/** Jobs that go to the conversion server, if the app was built with one. */
 export type ServerKind = 'officeToPdf' | 'pdfToOffice' | 'unlock';

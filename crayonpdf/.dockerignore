@@ -1,7 +1,9 @@
 **/node_modules
 dist
 public/pdfjs
+public/office
 test-results
 playwright-report
 .env*
 .git
+dist-server

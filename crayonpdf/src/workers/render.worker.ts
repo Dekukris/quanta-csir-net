@@ -1,6 +1,7 @@
 import { estimatePdfToImages, pdfToImages } from '../lib/processors/pdfToImages';
+import { pdfToOffice } from '../lib/processors/pdfToOffice';
 import { serveJobs, type JobRequest } from './host';
-import { createRenderEnv } from './pdfjsEnv';
+import { createRenderEnv, OPS } from './pdfjsEnv';
 
 const env = createRenderEnv(self.name);
 function payloadOf(request: JobRequest) {
@@ -8,6 +9,6 @@ function payloadOf(request: JobRequest) {
   return request.payload;
 }
 serveJobs(
-  (request, onProgress) => pdfToImages(payloadOf(request), onProgress, env),
+  (request, onProgress) => (request.kind === 'pdfToOffice' ? pdfToOffice(request.payload, onProgress, env, OPS) : pdfToImages(payloadOf(request), onProgress, env)),
   (request) => estimatePdfToImages(payloadOf(request), env),
 );

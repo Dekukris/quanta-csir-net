@@ -1,7 +1,7 @@
 {
   "name": "crayonpdf",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:server": "tsc --noEmit && VITE_SERVER_TOOLS=on vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p server",
     "lint": "oxlint --deny-warnings src tests scripts server/src server/test",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
     "dexie": "^4.4.7",
     "framer-motion": "^15.0.3",
     "jszip": "^3.10.2",
@@ -31,6 +33,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@expo-google-fonts/noto-sans-devanagari": "0.4.2",
+    "@matbee/libreoffice-converter": "2.7.2",
     "@napi-rs/canvas": "^1.2.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.3.5",

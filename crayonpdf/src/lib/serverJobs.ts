@@ -69,7 +69,7 @@ function plan(kind: ServerKind, payload: JobMap[ServerKind]): Plan {
     return {
       file, query: { from: 'pdf', to: 'pdf' }, name: `${baseName(file.name)}-unlocked.pdf`, type: 'application/pdf', doing: 'Unlocking',
       headers: () => {
-        if (!password) throw new AppError('password', `The password for “${file.name}” is needed again.`, 'It’s never saved, so a refresh forgets it. Open Unlock PDF, then add the file and password again.');
+        if (!password) throw errors.passwordAgain(file.name);
         return { 'X-PDF-Password': btoa(String.fromCharCode(...new TextEncoder().encode(password))) };
       },
     };

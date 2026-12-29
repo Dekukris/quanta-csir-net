@@ -38,7 +38,7 @@ export default function PdfToOfficeTool({ initialFiles }: ToolProps) {
         <>
           <Choices legend="Convert to" value={format} onChange={setFormat} options={[{ value: 'docx', label: 'Word' }, { value: 'pptx', label: 'PowerPoint' }]} />
           <p className="rounded-xl border border-line bg-solid p-3 text-sm">
-            <span className="font-semibold">Best effort.</span> You can edit the text, but it arrives in separate text boxes and the layout may shift. Scanned pages stay pictures.
+            <span className="font-semibold">Best effort.</span> You can edit the text, but it arrives in separate text boxes and the layout may shift. Lines, charts and photos become one picture behind it. Scanned pages stay pictures.
           </p>
           <JobPanel job={job} zipName={`pdf-to-${kind.toLowerCase()}.zip`} disabled={!!reason} reason={reason}
             action={items.length > 1 ? `Make ${plural(items.length, `${kind} file`)}` : `Make ${kind} file`}

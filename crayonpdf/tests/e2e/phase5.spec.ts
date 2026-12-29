@@ -119,7 +119,7 @@ test.describe('When a job finishes', () => {
   });
 });
 
-test.describe('Feedback', () => {
+test.describe('Feedback @server', () => {
   test.use({ server: 'unreliable' });
 
   test('sends the message, a redrawn screenshot, and exactly what the form says', async ({ page }) => {

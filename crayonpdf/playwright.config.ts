@@ -12,12 +12,16 @@ export default defineConfig({
     launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // The app as it goes on a plain web host, doing everything itself.
+    { name: 'desktop', grepInvert: /@server/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', grepInvert: /@server/, use: { ...devices['Pixel 7'] } },
+    // The app as Docker builds it, with the conversion server.
+    { name: 'server-desktop', grep: /@server/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4175' } },
+    { name: 'server-mobile', grep: /@server/, use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4175' } },
   ],
   webServer: [
     {
-      command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+      command: 'npm run build:server -- --outDir dist-server && npm run build && (npm run preview -- --outDir dist-server --port 4175 --strictPort --bypass-lock & npm run preview -- --port 4173 --strictPort --bypass-lock)',
       url: 'http://localhost:4173',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

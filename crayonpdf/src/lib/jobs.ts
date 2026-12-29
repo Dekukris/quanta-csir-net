@@ -1,6 +1,7 @@
 import type { JobMessage, WorkerRequest } from '../workers/host';
 import { AppError, fromErrorShape, toAppError } from './errors';
 import { isServerKind } from './history';
+import { officeToPdf } from './officeEngine';
 import { runServerJob } from './serverJobs';
 import type { JobKind, JobMap, JobResult, OnProgress, ServerKind } from './types';
 
@@ -8,7 +9,9 @@ import type { JobKind, JobMap, JobResult, OnProgress, ServerKind } from './types
 const pdfjsAssets = () => new URL('pdfjs/', document.baseURI).href;
 
 const pdfWorker = () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' });
-const createWorker: Record<Exclude<JobKind, ServerKind>, () => Worker> = {
+const renderWorker = () =>
+  new Worker(new URL('../workers/render.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() });
+const createWorker: Record<Exclude<JobKind, 'officeToPdf'>, () => Worker> = {
   merge: pdfWorker,
   split: pdfWorker,
   compress: pdfWorker,
@@ -16,8 +19,9 @@ const createWorker: Record<Exclude<JobKind, ServerKind>, () => Worker> = {
   resize: pdfWorker,
   scan: pdfWorker,
   edit: pdfWorker,
-  pdfToImages: () =>
-    new Worker(new URL('../workers/render.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() }),
+  unlock: pdfWorker,
+  pdfToImages: renderWorker,
+  pdfToOffice: renderWorker,
   zip: () => new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' }),
 };
 export const createThumbsWorker = () =>
@@ -34,6 +38,7 @@ export async function runJob<K extends JobKind>(
   { id, signal, onProgress }: { id: string; signal: AbortSignal; onProgress: (done: number | null, label: string) => void },
 ): Promise<JobResult> {
   if (isServerKind(kind)) return runServerJob(kind, payload as JobMap[ServerKind], { id, signal, onProgress });
+  if (kind === 'officeToPdf') return officeToPdf(payload as JobMap['officeToPdf'], signal, onProgress);
   const reply = await callWorker({ kind, payload } as WorkerRequest, signal, onProgress);
   if (reply.type !== 'done') throw new Error('Unexpected reply');
   return reply.result;
@@ -49,7 +54,7 @@ export async function estimateJob<K extends JobKind>(kind: K, payload: JobMap[K]
 function callWorker(request: WorkerRequest, signal: AbortSignal, onProgress: OnProgress): Promise<Reply> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const worker = createWorker[request.kind as Exclude<JobKind, ServerKind>]();
+    const worker = createWorker[request.kind as Exclude<JobKind, 'officeToPdf'>]();
     const stop = () => {
       worker.terminate();
       signal.removeEventListener('abort', onAbort);

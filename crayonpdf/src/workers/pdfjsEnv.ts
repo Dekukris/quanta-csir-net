@@ -47,6 +47,8 @@ const parser = new pdfjs.PDFWorker({
   verbosity: pdfjs.VerbosityLevel.ERRORS,
 });
 
+export const OPS = pdfjs.OPS as Record<string, number>;
+
 /** `assets` is the absolute URL of the app's pdfjs/ folder. The page passes it in as the worker's name. */
 export const createRenderEnv = (assets: string): RenderEnv => ({
   open: (data) =>
@@ -61,6 +63,7 @@ export const createRenderEnv = (assets: string): RenderEnv => ({
       standardFontDataUrl: `${assets}standard_fonts/`,
       wasmUrl: `${assets}wasm/`,
       iccUrl: `${assets}iccs/`,
+      fontExtraProperties: true, // names and styles, for turning a PDF into a Word file
       verbosity: 0,
     }).promise,
   createCanvas: (width, height) => new OffscreenCanvas(width, height),

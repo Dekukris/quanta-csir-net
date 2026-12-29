@@ -5,6 +5,7 @@ import { JobPanel } from '../components/JobPanel';
 import { ServerNotice } from '../components/ServerNotice';
 import { Checkbox, TextField } from '../components/ui';
 import { plural } from '../lib/format';
+import { HAS_SERVER } from '../lib/history';
 import { useInitialFiles } from '../lib/useInitialFiles';
 import { useJob } from '../lib/useJob';
 import { usePdfFiles } from '../lib/usePdfFiles';
@@ -44,7 +45,7 @@ export default function UnlockTool({ initialFiles }: ToolProps) {
               hint={items.length > 1 ? 'Used for all of these files. If their passwords differ, do them one at a time.' : 'The one that opens the file, or its owner password.'} />
             <Checkbox label="Show password" checked={visible} onChange={setVisible} />
           </div>
-          <p className="rounded-xl border border-line bg-solid p-3 text-sm">The password is sent with your file, used once, and never saved. If you don’t know it, this tool can’t find it out.</p>
+          <p className="rounded-xl border border-line bg-solid p-3 text-sm">{HAS_SERVER ? 'The password is sent with your file, used once, and never saved.' : 'Your file and password stay on this device, and the password is never saved.'} If you don’t know it, this tool can’t find it out.</p>
           <JobPanel job={job} zipName="unlocked.zip" disabled={!!reason || tooLong} reason={reason} action={items.length > 1 ? `Unlock ${plural(items.length, 'PDF')}` : 'Unlock PDF'} onRun={start} />
         </form>
       }

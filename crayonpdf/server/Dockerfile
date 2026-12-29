@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 COPY server/package.json server/
 RUN npm ci
 COPY . .
-RUN npm run build && npm ci --omit=dev --workspace server --include-workspace-root=false
+RUN npm run build:server && npm ci --omit=dev --workspace server --include-workspace-root=false
 
 FROM ubuntu:24.04
 RUN apt-get update \

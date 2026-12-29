@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { FileKind } from '../lib/files';
+import { HAS_SERVER } from '../lib/history';
 
 export interface ToolProps {
   /** Files handed over from the home screen. */
@@ -19,7 +20,7 @@ export interface Tool {
 export interface ReadyTool extends Tool {
   accepts: FileKind;
   /** Sends files to the conversion server. */
-  server?: true;
+  server?: boolean;
   Component: LazyExoticComponent<ComponentType<ToolProps>>;
 }
 
@@ -74,13 +75,13 @@ export const READY: ReadyTool[] = [
   },
   {
     id: 'office-to-pdf', name: 'Office to PDF', blurb: 'Word and PowerPoint files to PDF',
-    keywords: 'doc docx ppt pptx word powerpoint slides convert document', color: '#1d4fc4', accepts: 'office', server: true,
+    keywords: 'doc docx ppt pptx word powerpoint slides convert document', color: '#1d4fc4', accepts: 'office', server: HAS_SERVER,
     icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4',
     Component: lazy(() => import('./OfficeToPdfTool')),
   },
   {
     id: 'pdf-to-office', name: 'PDF to Office', blurb: 'PDF to Word or PowerPoint, best effort',
-    keywords: 'doc docx ppt pptx word powerpoint slides convert editable document', color: '#be4313', accepts: 'pdf', server: true,
+    keywords: 'doc docx ppt pptx word powerpoint slides convert editable document', color: '#be4313', accepts: 'pdf', server: HAS_SERVER,
     icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 15l3-3 3 3M12 12v6',
     Component: lazy(() => import('./PdfToOfficeTool')),
   },
@@ -92,7 +93,7 @@ export const READY: ReadyTool[] = [
   },
   {
     id: 'unlock', name: 'Unlock PDF', blurb: 'Remove a password you know',
-    keywords: 'password security restriction decrypt protected', color: '#475569', accepts: 'pdf', server: true,
+    keywords: 'password security restriction decrypt protected', color: '#475569', accepts: 'pdf', server: HAS_SERVER,
     icon: 'M6 11h12v9H6zM8.5 11V7.500A3.5 3.5 0 0 1 15 5.700M12 15v2',
     Component: lazy(() => import('./UnlockTool')),
   },

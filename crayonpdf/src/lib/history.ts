@@ -1,7 +1,9 @@
 import type { ErrorShape } from './errors';
 import type { JobKind, ServerKind } from './types';
 
-export const isServerKind = (kind: JobKind): kind is ServerKind => kind === 'officeToPdf' || kind === 'pdfToOffice' || kind === 'unlock';
+/** Built for the conversion server (Docker), or for any plain web host, where the device does everything itself. */
+export const HAS_SERVER = import.meta.env?.VITE_SERVER_TOOLS === 'on';
+export const isServerKind = (kind: JobKind): kind is ServerKind => HAS_SERVER && (kind === 'officeToPdf' || kind === 'pdfToOffice' || kind === 'unlock');
 
 export interface JobMeta {
   id: string;

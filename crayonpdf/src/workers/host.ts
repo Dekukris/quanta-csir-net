@@ -25,8 +25,10 @@ export function serveJobs(
       const result = await run(data, (done, label) => post({ type: 'progress', done, label }));
       post({ type: 'done', result });
     } catch (error) {
-      if (!data.estimate) console.error(error);
-      post({ type: 'error', error: toErrorShape(toAppError(error)) });
+      const problem = toAppError(error);
+      // A mistyped password is nothing to report.
+      if (!data.estimate && problem.code !== 'password') console.error(error);
+      post({ type: 'error', error: toErrorShape(problem) });
     }
   });
 }

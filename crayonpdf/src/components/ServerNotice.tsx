@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { HAS_SERVER } from '../lib/history';
 import { findServer } from '../lib/server';
 
 /** Says so when the conversion server can't be reached, and keeps checking until it can. */
 export function ServerNotice() {
   const [away, setAway] = useState(false);
   useEffect(() => {
+    if (!HAS_SERVER) return;
     let timer: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
     const check = async () => {

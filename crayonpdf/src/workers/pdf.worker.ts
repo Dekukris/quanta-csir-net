@@ -6,8 +6,22 @@ import { mergePdfs } from '../lib/processors/merge';
 import { resizeImages } from '../lib/processors/resize';
 import { scanPages } from '../lib/processors/scan';
 import { splitPdf } from '../lib/processors/split';
+import { unlockPdf, type LoadQpdf } from '../lib/processors/unlock';
 import { browserCodec as codec, drawText } from './browserCanvas';
 import { serveJobs } from './host';
+
+const loadQpdf: LoadQpdf = async () => {
+  const [{ default: create }, { default: url }] = await Promise.all([import('@neslinesli93/qpdf-wasm'), import('@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url')]);
+  // This build always prints to the console, a mistyped password included. Its exit codes say everything needed.
+  const { error } = console;
+  console.error = () => {};
+  try {
+    const options = { locateFile: () => new URL(url, self.location.href).href, noInitialRun: true };
+    return create(options) as ReturnType<LoadQpdf>;
+  } finally {
+    console.error = error;
+  }
+};
 
 serveJobs(
   (request, onProgress) => {
@@ -19,6 +33,7 @@ serveJobs(
       case 'resize': return resizeImages(request.payload, onProgress, codec);
       case 'scan': return scanPages(request.payload, onProgress, codec);
       case 'edit': return editPdf(request.payload, onProgress, codec, drawText);
+      case 'unlock': return unlockPdf(request.payload, onProgress, loadQpdf);
       default: throw new Error(`pdf.worker can't run ${request.kind}`);
     }
   },

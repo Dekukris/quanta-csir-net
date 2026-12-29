@@ -1,8 +1,8 @@
 # CrayonPDF
 
-PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded, except by the two Office converters and Unlock PDF, which use the small server in `server/`.
+PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded. The two Office converters and Unlock PDF can use the small server in `server/` instead, which is how the Docker setup works.
 
-**Status: all five phases are done.** Working now: Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
+**Status: all five phases are done, and every tool also works without a server.** Working now: Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -16,7 +16,7 @@ One container serves the app, converts Office files and unlocks PDFs. The first 
 
 ### For development
 
-Needs Node 22.18 or newer. The Office converters and Unlock PDF also need `libreoffice` and `qpdf` installed, or the Docker container running on port 8080.
+Needs Node 22.18 or newer. The conversion server also needs `libreoffice` and `qpdf` installed, or use the Docker container on port 8080.
 
 ```sh
 npm install
@@ -26,7 +26,11 @@ npm run build      # type-check, then build to dist/
 npm run preview    # serve dist/
 ```
 
-`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. The Office converters and Unlock PDF then need a server too: see [Conversion server](#conversion-server).
+`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. Every tool works there without a server.
+
+Office to PDF needs the host to send two headers with every file: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. `public/_headers` does that on Cloudflare Pages and Netlify; elsewhere, set them yourself. Other tools work without them.
+
+`npm run build:server` makes the version for the [conversion server](#conversion-server) instead (`VITE_SERVER_TOOLS=on`). It has the feedback form too, which needs a server.
 
 ## Test it
 
@@ -38,7 +42,7 @@ npm run lint
 npm run typecheck
 ```
 
-Playwright reuses anything already running on ports 4173 (app) and 4174 (conversion server), so stop old ones before testing new code. Tests of real conversions need LibreOffice and qpdf; the Vitest ones are skipped without them, the Playwright ones fail.
+Playwright reuses anything already running on ports 4173 (app), 4174 (conversion server) and 4175 (app built for the server), so stop old ones before testing new code. Tests of real conversions need LibreOffice and qpdf; the Vitest ones are skipped without them, the Playwright ones fail.
 `npm run fixtures` regenerates the test files and the sample PDF; `locked.pdf` comes from `scripts/make-locked-fixture.py`, and the Office files from `scripts/make-office-fixtures.py`.
 
 ## How it fits together
@@ -53,6 +57,8 @@ Playwright reuses anything already running on ports 4173 (app) and 4174 (convers
 | `src/lib/notify.ts` | The pop-up when a job finishes, and browser notifications. |
 | `src/lib/config.ts` | Settings read from `config.json` while the app runs. |
 | `src/lib/serverJobs.ts` | Runs a job on the conversion server: sends, waits, fetches, and carries on after a refresh, a lost connection or a server restart. |
+| `src/lib/officeEngine.ts` | Office to PDF on the device: checks the file, starts LibreOffice in a worker, and explains what went wrong. |
+| `scripts/office-engine.mjs` | Packs LibreOffice's WebAssembly build into `public/office/` (not in Git) when the app is built. `office-worker.js` is what runs it. |
 | `server/` | The conversion server. |
 | `src/lib/queue.ts` | Runs jobs one at a time on the device, and server jobs in a lane of their own. Saves them to IndexedDB, and resumes them after a refresh or crash. |
 | `src/lib/history.ts` | What history keeps: 20 jobs, 7 days, 300 MB of files. |
@@ -66,6 +72,14 @@ Playwright reuses anything already running on ports 4173 (app) and 4174 (convers
 **Adding a tool:** write a processor, add its payload type to `JobMap` in `src/lib/types.ts`, map it to a worker in `src/lib/jobs.ts`, add an estimator in `src/lib/processors/estimate.ts`, build a screen, and list it in `src/tools/registry.ts`.
 
 **Changing colours:** `tests/unit/contrast.test.ts` reads the tokens from `index.css` and checks text against every background wash, because axe can't judge text over gradients.
+
+## Without a server
+
+- **Unlock PDF** runs qpdf as WebAssembly. The password is never saved.
+- **PDF to Office** reads the page with pdf.js and writes the Word or PowerPoint file itself: text in boxes, and everything else as one picture behind.
+- **Office to PDF** runs LibreOffice as WebAssembly. The first use downloads it, about 64 MB in pieces under Cloudflare's 25 MB limit per file, and it's kept in the browser's storage for next time.
+
+These parts have licences of their own: LibreOffice (MPL-2.0, from `@matbee/libreoffice-converter`, with a larger thread pool and fewer fonts), qpdf (Apache-2.0), and the Noto and Liberation fonts (OFL).
 
 ## Conversion server
 
@@ -134,13 +148,14 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 - Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. One draft is kept, for up to 7 days, in the browser it was made in.
 - Drawing on a page with fillable fields flattens the whole form. Removing a page also flattens forms and drops bookmarks, because the rest is copied into a new file to leave nothing of the removed page behind. Turning and moving pages keeps both.
 - A signature is a drawing or picture on the page, not a certified digital signature.
-- Unlock PDF needs the server and a password that opens the file. A PDF that opens freely but restricts editing needs its owner's password. Files locked with a certificate instead of a password aren't supported.
-- If the page is refreshed before a locked file reaches the server, the password has to be typed again, because it's never saved.
+- Unlock PDF needs a password that opens the file. A PDF that opens freely but restricts editing needs its owner's password. Files locked with a certificate instead of a password aren't supported.
+- If the page is refreshed before a locked file is done, the password has to be typed again, because it's never saved.
 - PDF to Office is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
-- Office to PDF can look different when a document uses fonts the server doesn't have. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
+- Office to PDF needs roughly 1 GB of free memory on the device, so it can fail on older phones and with very large documents. It hasn't been tried on an iPhone.
+- Office to PDF can look different when a document uses fonts the converter doesn't have. On the device it covers Latin, Greek, Cyrillic, Arabic, Hebrew and Hindi, but not Chinese, Japanese or Korean. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
 - Office conversions show no size estimate beforehand, because that would mean converting the file first.
 - Pictures an Office file only links to, rather than contains, are left out.
-- A server restart loses the jobs on it. Browsers notice and send their files again.
+- With the server, a restart loses the jobs on it. Browsers notice and send their files again.
 
 - Password-protected PDFs are refused with an explanation. Merge and Split also refuse files that open freely but carry editing restrictions. Unlock PDF removes the password first.
 - Merging or splitting flattens fillable forms: values stay visible but can't be edited. Digital signatures stop being valid, as with any edit.

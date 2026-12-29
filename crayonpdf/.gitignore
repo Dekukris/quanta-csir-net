@@ -1,6 +1,8 @@
 node_modules
 dist
 public/pdfjs
+public/office
 test-results
 playwright-report
 *.log
+dist-server

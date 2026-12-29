@@ -67,7 +67,6 @@ test.describe('Home', () => {
 });
 
 test.describe('Accessibility', () => {
-  test.use({ server: 'used' });
   const screens: [string, string, string[]][] = [
     ['home', '', []],
     ['merge', 'merge', ['report.pdf', 'locked.pdf']],
@@ -89,7 +88,8 @@ test.describe('Accessibility', () => {
   ];
   for (const scheme of ['light', 'dark'] as const) {
     for (const [name, route, files] of screens) {
-      test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
+      // Only the build with a server can take feedback.
+      test(`${name === 'feedback' ? '@server ' : ''}${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openTool(page, route, files);
         // Page previews are drawn as they come near the screen, and the editor's strip starts below it.

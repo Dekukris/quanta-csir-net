@@ -211,22 +211,18 @@ test.describe('Edit PDF by touch', () => {
 });
 
 test.describe('Unlock PDF', () => {
-  test.use({ server: 'used' });
-
   test('a wrong password is explained, and the right one opens the file for good', async ({ page }) => {
     await openTool(page, 'unlock', ['locked.pdf']);
-    await expect(page.getByText('used once, and never saved')).toBeVisible();
+    await expect(page.getByText('Your file and password stay on this device')).toBeVisible();
     await page.getByLabel('Password', { exact: true }).fill('Crayon');
     await expect(page.getByRole('button', { name: 'Unlock PDF' })).toBeEnabled();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('alert')).toContainText('That password doesn’t open “locked.pdf”.');
-    const sent = page.waitForRequest((r) => r.method() === 'PUT');
     await page.getByLabel('Password', { exact: true }).fill('crayon');
     await page.getByRole('button', { name: 'Unlock PDF' }).click();
     const file = await download(page, page.getByRole('region', { name: 'Result' }).getByRole('button', downloadButton));
     expect(file.name).toBe('locked-unlocked.pdf');
     expect(await textsOf(file.bytes)).toEqual(['LETTER-PAGE-1', 'LETTER-PAGE-2']);
-    expect((await sent).url()).not.toContain('crayon');
     // Nothing kept in the browser contains it either.
     const stored = await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve) => { const r = indexedDB.open('crayonpdf'); r.onsuccess = () => resolve(r.result); });
@@ -237,14 +233,11 @@ test.describe('Unlock PDF', () => {
     expect(stored).not.toMatch(/crayon"/i);
   });
 
-  test('a file that isn’t locked is never sent', async ({ page }) => {
-    const sent: string[] = [];
-    page.on('request', (r) => r.method() === 'PUT' && sent.push(r.url()));
+  test('a file that isn’t locked is refused', async ({ page }) => {
     await openTool(page, 'unlock', ['report.pdf']);
     await expect(page.getByRole('alert')).toContainText('“report.pdf” isn’t locked.');
     await page.getByLabel('Password', { exact: true }).fill('x');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Unlock PDF' })).toBeDisabled();
-    expect(sent).toEqual([]);
   });
 });

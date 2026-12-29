@@ -8,7 +8,7 @@ import { Button, Glyph, IconButton } from './components/ui';
 import Home from './Home';
 import { config, refreshConfig } from './lib/config';
 import { isKind } from './lib/files';
-import { isFinished } from './lib/history';
+import { HAS_SERVER, isFinished } from './lib/history';
 import { startNotifying } from './lib/notify';
 import { install, startServiceWorker } from './lib/pwa';
 import { queue, restoreQueue } from './lib/queue';
@@ -84,7 +84,7 @@ export default function App() {
           <span>CrayonPDF {__APP_VERSION__}</span>
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setIntro(true)}>Show the intro</button>
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('news')}>What’s new</button>
-          {flags.feedback && <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('feedback')}>Send feedback</button>}
+          {HAS_SERVER && flags.feedback && <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('feedback')}>Send feedback</button>}
           {offerInstall && <Button onClick={offerInstall}>Install the app</Button>}
         </footer>
         <Toaster />

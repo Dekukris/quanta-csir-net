@@ -11,6 +11,7 @@ export const renderEnv: RenderEnv = {
   open: (data) =>
     pdfjs.getDocument({
       data,
+      fontExtraProperties: true, // names and styles, for turning a PDF into a Word file
       verbosity: 0,
       standardFontDataUrl: new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url).pathname,
     }).promise,

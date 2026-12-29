@@ -5,6 +5,7 @@ import { JobPanel } from '../components/JobPanel';
 import { QualityPicker } from '../components/QualityPicker';
 import { ServerNotice } from '../components/ServerNotice';
 import { plural } from '../lib/format';
+import { HAS_SERVER } from '../lib/history';
 import type { Quality } from '../lib/types';
 import { useInitialFiles } from '../lib/useInitialFiles';
 import { useJob } from '../lib/useJob';
@@ -34,6 +35,7 @@ export default function OfficeToPdfTool({ initialFiles }: ToolProps) {
       side={
         <>
           <QualityPicker value={quality} onChange={setQuality} legend="Picture quality" />
+          {!HAS_SERVER && <p className="rounded-xl border border-line bg-solid p-3 text-sm"><span className="font-semibold">First time only:</span> this downloads a converter of about 64 MB, so Wi-Fi is best. After that it works offline. It needs about 1 GB of free memory, so older phones may struggle.</p>}
           <JobPanel job={job} zipName="office-to-pdf.zip"
             action={items.length > 1 ? `Make ${plural(items.length, 'PDF')}` : 'Make PDF'}
             onRun={() => job.run('officeToPdf', items.map(({ file }) => ({ file, quality })))} />

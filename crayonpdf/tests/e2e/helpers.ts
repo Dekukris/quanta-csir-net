@@ -11,7 +11,7 @@ export const test = base.extend<{ intro: boolean; server: 'never' | 'used' | 'un
   intro: [false, { option: true }],
   /** Whether the test may talk to the conversion server. `unreliable` also allows failed requests. */
   server: ['never', { option: true }],
-  page: async ({ page, intro, server }, use) => {
+  page: async ({ page, intro, server, baseURL }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => {
       if (['error', 'warning'].includes(m.type())) {
@@ -22,8 +22,8 @@ export const test = base.extend<{ intro: boolean; server: 'never' | 'used' | 'un
     page.on('pageerror', (e) => problems.push(e.message));
     page.on('request', (r) => {
       const url = new URL(r.url());
-      const local = url.protocol === 'blob:' || url.protocol === 'data:' || url.origin === 'http://localhost:4173';
-      if (server !== 'never' && url.origin === 'http://localhost:4173' && url.pathname.startsWith('/api/')) return;
+      const local = url.protocol === 'blob:' || url.protocol === 'data:' || url.origin === baseURL;
+      if (server !== 'never' && url.origin === baseURL && url.pathname.startsWith('/api/')) return;
       if (!local || url.pathname.startsWith('/api/') || r.method() !== 'GET') problems.push(`Unexpected request: ${r.method()} ${r.url()}`);
     });
     if (!intro) await page.addInitScript(() => localStorage.setItem('crayonpdf.introSeen', 'yes'));

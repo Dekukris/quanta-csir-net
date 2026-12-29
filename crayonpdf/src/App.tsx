@@ -10,7 +10,7 @@ import { config, refreshConfig } from './lib/config';
 import { isKind } from './lib/files';
 import { HAS_SERVER, isFinished } from './lib/history';
 import { startNotifying } from './lib/notify';
-import { install, startServiceWorker } from './lib/pwa';
+import { install, offerAndroidApp, startServiceWorker } from './lib/pwa';
 import { queue, restoreQueue } from './lib/queue';
 import { prefs, setTheme, theme, tray, useRoute, useStore } from './lib/store';
 import { READY, type ReadyTool } from './tools/registry';
@@ -85,6 +85,7 @@ export default function App() {
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setIntro(true)}>Show the intro</button>
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('news')}>What’s new</button>
           {HAS_SERVER && flags.feedback && <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('feedback')}>Send feedback</button>}
+          {offerAndroidApp && <a href="./crayonpdf.apk" download="CrayonPDF.apk" className="inline-flex min-h-11 items-center underline underline-offset-4">Get the Android app (adds “Open with”)</a>}
           {offerInstall && <Button onClick={offerInstall}>Install the app</Button>}
         </footer>
         <Toaster />

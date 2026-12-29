@@ -1,5 +1,9 @@
 # What's new
 
+## 0.9.0 - 2026-12-29
+
+- New: a small Android app. With it, CrayonPDF is in the “Open with” list when you tap a PDF on your phone. Get it from the bottom of the home page.
+
 ## 0.8.0 - 2026-12-29
 
 - Print to a printer or a PDF file: all, odd, even or chosen pages, in colour or black and white, on portrait or landscape paper, with several pages on a sheet.

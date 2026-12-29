@@ -75,7 +75,7 @@ export default defineConfig(({ isPreview }) => {
           globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,wasm,bcmap,pfb,ttf,icc,pdf}'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/\/api\//],
+          navigateFallbackDenylist: [/\/api\//, /\.apk$/],
           importScripts: ['sw-notify.js', 'sw-share.js'],
           cleanupOutdatedCaches: true,
           clientsClaim: true, // offline from the very first visit, without a reload

@@ -1,0 +1,44 @@
+plugins { id 'com.android.application' }
+
+def site = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def (major, minor, patch) = site.version.tokenize('.')*.toInteger()
+
+android {
+    namespace 'dev.pages.crayonpdf'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.pages.crayonpdf'
+        minSdk 24
+        targetSdk 36
+        versionCode major * 10000 + minor * 100 + patch
+        versionName site.version
+    }
+    // The key isn't in Git. See README.md.
+    def key = System.getenv('CRAYONPDF_KEYSTORE')
+    if (key) {
+        signingConfigs {
+            release {
+                storeFile file(key)
+                storePassword new File(System.getenv('CRAYONPDF_KEYSTORE_PASSWORD_FILE')).text.trim()
+                keyAlias 'crayonpdf'
+                keyPassword storePassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (key) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

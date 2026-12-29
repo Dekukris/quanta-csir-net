@@ -23,6 +23,18 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 window.addEventListener('appinstalled', () => install.set(null));
 
+/** On Android, only a real app can be in the "Open with" list. This is true where that app would help and isn't already the one showing this page. */
+export const offerAndroidApp = /Android/.test(navigator.userAgent) && !insideAndroidApp();
+
+function insideAndroidApp() {
+  try {
+    if (document.referrer.startsWith('android-app://dev.pages.crayonpdf')) sessionStorage.setItem('androidApp', 'yes');
+    return sessionStorage.getItem('androidApp') === 'yes';
+  } catch {
+    return false; // storage is blocked
+  }
+}
+
 /** Saves the app for offline use. */
 export function startServiceWorker() {
   if (!('serviceWorker' in navigator)) return;

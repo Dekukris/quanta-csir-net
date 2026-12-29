@@ -83,6 +83,21 @@ Playwright reuses anything already running on ports 4173 (app), 4174 (conversion
 
 These parts have licences of their own: LibreOffice (MPL-2.0, from `@matbee/libreoffice-converter`, with a larger thread pool and fewer fonts), qpdf (Apache-2.0), and the Noto and Liberation fonts (OFL).
 
+## Android app
+
+An installed web app can be in Android's Share menu, but only a real Android app can be in its "Open with" list. `android/` is that app: about 0.5 MB that opens the site full screen in the phone's browser (a Trusted Web Activity) and hands it the file. Everything else is the site, so the app only needs a new build when something in `android/` changes.
+
+```sh
+cd android
+export ANDROID_HOME=/path/to/android-sdk      # platform 36 and build tools
+export CRAYONPDF_KEYSTORE=/path/to/crayonpdf.jks
+export CRAYONPDF_KEYSTORE_PASSWORD_FILE=/path/to/password.txt
+gradle assembleRelease lintRelease
+cp app/build/outputs/apk/release/app-release.apk ../public/crayonpdf.apk
+```
+
+**Keep the key and its password safe, and never commit them.** Android only installs an update signed with the same key. `public/.well-known/assetlinks.json` holds the key's fingerprint; without a match, the browser shows its address bar above the app. The site's address and the file types it accepts are in `android/app/src/main/res/values/strings.xml`.
+
 ## Conversion server
 
 Fastify, with LibreOffice for conversions and qpdf to check and repair PDFs first.

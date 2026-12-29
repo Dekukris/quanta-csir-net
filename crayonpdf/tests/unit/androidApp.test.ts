@@ -1,0 +1,27 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+const config = read('vite.config.ts');
+const strings = read('android/app/src/main/res/values/strings.xml').replaceAll('\\"', '"');
+const manifest = read('android/app/src/main/AndroidManifest.xml');
+
+it('the Android app shares the same kinds of file, in the same way, as the site accepts', () => {
+  const target = JSON.parse(/name="share_target"[^>]*>(.*)<\/string>/.exec(strings)![1]!);
+  const site = /const OPENS[^{]*(\{[\s\S]*?\n\};|\{.*\};)/.exec(config)![1]!;
+  const types = [...site.matchAll(/'([a-z]+\/[^']+)'/g)].map((m) => m[1]!).sort();
+  expect(types.length).toBeGreaterThan(4);
+  expect([...target.params.files[0].accept].filter((t: string) => t.includes('/')).sort()).toEqual(types);
+  expect(target).toMatchObject({ action: 'https://crayonpdf.pages.dev/share', method: 'POST', enctype: 'multipart/form-data' });
+  expect(target.params.files[0].name).toBe('files');
+  for (const type of types) expect(manifest).toContain(`android:mimeType="${type}"`);
+});
+
+it('the app to download is there, for the site that vouches for it', () => {
+  expect(existsSync('public/crayonpdf.apk')).toBe(true);
+  expect(execFileSync('unzip', ['-l', 'public/crayonpdf.apk']).toString()).toContain('AndroidManifest.xml');
+  const [link] = JSON.parse(read('public/.well-known/assetlinks.json'));
+  expect(link.target.package_name).toBe('dev.pages.crayonpdf');
+  expect(link.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Editor } from '../components/edit/Editor';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { DropOverlay, DropZone, useFileIntake, useWindowDrop } from '../components/files';
 import { Button, ProblemBox } from '../components/ui';
 import { clearDraft, loadDraft, type Draft } from '../lib/draft';
 import { useInitialFiles } from '../lib/useInitialFiles';
 import { usePdfFiles } from '../lib/usePdfFiles';
 import type { ToolProps } from './registry';
+
+// Not needed until there's a file, so the first screen doesn't wait for it.
+const Editor = lazy(() => import('../components/edit/Editor').then((m) => ({ default: m.Editor })));
 
 export default function EditTool({ initialFiles }: ToolProps) {
   const { items, setItems, add, thumbs } = usePdfFiles();
@@ -39,7 +41,9 @@ export default function EditTool({ initialFiles }: ToolProps) {
     return (
       <div className="grid gap-4">
         {extra && <p role="status" className="rounded-2xl border border-control bg-solid p-4">Only one PDF can be edited at a time, so this is the first. To put several together, use Merge PDF.</p>}
-        <Editor key={item.id} file={item.file} doc={item.id} pageCount={item.pageCount} thumbs={thumbs} draft={pages} onClose={() => { setItems([]); setExtra(false); }} />
+        <Suspense fallback={<p role="status" className="py-16 text-center text-muted">Opening {item.file.name}…</p>}>
+          <Editor key={item.id} file={item.file} doc={item.id} pageCount={item.pageCount} thumbs={thumbs} draft={pages} onClose={() => { setItems([]); setExtra(false); }} />
+        </Suspense>
         <DropOverlay show={over} text="Close this PDF first" />
       </div>
     );

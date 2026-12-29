@@ -92,6 +92,8 @@ test.describe('Accessibility', () => {
       test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openTool(page, route, files);
+        // Page previews are drawn as they come near the screen, and the editor's strip starts below it.
+        if (route === 'edit') await page.getByTestId('page-tile').first().scrollIntoViewIfNeeded();
         if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office', 'unlock'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
         if (name === 'scan') await expect(page.getByTestId('scan-preview')).toBeVisible();
         if (name === 'edit') {

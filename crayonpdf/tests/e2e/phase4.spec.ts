@@ -93,6 +93,7 @@ test.describe('Edit PDF', () => {
     await openEditor(page);
     const grip = page.getByTestId('page-grip').first();
     await grip.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('page-thumb').first()).toBeVisible();
     const from = (await grip.boundingBox())!;
     const to = (await page.getByTestId('page-grip').nth(1).boundingBox())!;
     await page.mouse.move(from.x + 20, from.y + 10);

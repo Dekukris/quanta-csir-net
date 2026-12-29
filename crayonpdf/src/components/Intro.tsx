@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui';
 
 const CARDS = [
-  { title: 'Your files stay with you', text: 'The tools run inside your browser. Nothing is uploaded, and there’s no account to make.', color: '#2563c9', art: 'M12 34c0-9 7-15 20-22 13 7 20 13 20 22 0 12-9 18-20 22-11-4-20-10-20-22ZM23 34l7 7 12-14' },
+  { title: 'Your files stay with you', text: 'Almost every tool runs inside your browser. The few that need a server say so, and delete your file within an hour.', color: '#2563c9', art: 'M12 34c0-9 7-15 20-22 13 7 20 13 20 22 0 12-9 18-20 22-11-4-20-10-20-22ZM23 34l7 7 12-14' },
   { title: 'Drop, adjust, download', text: 'Add a file, choose how you want it, and save the result. Drag to reorder whenever order matters.', color: '#15803d', art: 'M32 8v28M21 26l11 11 11-11M10 40v12h44V40' },
   { title: 'Nothing to hand? Use ours', text: 'Try with a sample PDF from the home screen and see how each tool works.', color: '#b85000', art: 'M16 8h22l12 12v36H16zM38 8v12h12M24 32h18M24 42h12' },
 ];

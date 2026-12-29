@@ -107,6 +107,7 @@ export function DropZone({ kind, multiple, onFiles, title }: {
       <p className="text-muted">
         or drop {multiple ? 'them' : 'it'} anywhere on this page
         {kind === 'image' && <span className="block text-sm">JPG, PNG and WebP</span>}
+        {kind === 'office' && <span className="block text-sm">DOC, DOCX, PPT and PPTX</span>}
       </p>
     </div>
   );

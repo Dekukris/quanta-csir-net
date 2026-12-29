@@ -67,6 +67,7 @@ test.describe('Home', () => {
 });
 
 test.describe('Accessibility', () => {
+  test.use({ server: 'used' });
   const screens: [string, string, string[]][] = [
     ['home', '', []],
     ['merge', 'merge', ['report.pdf', 'locked.pdf']],
@@ -77,13 +78,15 @@ test.describe('Accessibility', () => {
     ['resize', 'resize', ['photo.jpg']],
     ['scan', 'scan-to-pdf', ['desk.jpg']],
     ['jobs', 'jobs', []],
+    ['office-to-pdf', 'office-to-pdf', ['letter.docx', 'slides.pptx']],
+    ['pdf-to-office', 'pdf-to-office', ['report.pdf', 'locked.pdf']],
   ];
   for (const scheme of ['light', 'dark'] as const) {
     for (const [name, route, files] of screens) {
       test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openTool(page, route, files);
-        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(name === 'compress' ? 'file-row' : 'page-thumb').first()).toBeVisible();
+        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
         if (name === 'scan') await expect(page.getByTestId('scan-preview')).toBeVisible();
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`)).toEqual([]);

@@ -1,21 +1,22 @@
 {
   "name": "crayonpdf",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings src tests scripts",
+    "typecheck": "tsc --noEmit && tsc -p server",
+    "lint": "oxlint --deny-warnings src tests scripts server/src server/test",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "server": "npm start -w server"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
@@ -45,5 +46,8 @@
   },
   "overrides": {
     "playwright-core": "1.63.0"
-  }
+  },
+  "workspaces": [
+    "server"
+  ]
 }

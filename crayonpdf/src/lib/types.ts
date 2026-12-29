@@ -69,6 +69,8 @@ export interface PdfToImagesOptions {
   pages: string;
 }
 
+export type OfficeFormat = 'docx' | 'pptx';
+
 export interface JobMap {
   merge: { items: { file: File; skip: number[] }[]; quality?: Quality };
   split: { file: File; mode: SplitMode; quality?: Quality };
@@ -77,6 +79,10 @@ export interface JobMap {
   scan: { pages: { file: File; quad: Quad }[]; options: ScanOptions };
   imagesToPdf: { files: File[]; options: ImagesToPdfOptions };
   pdfToImages: { file: File; options: PdfToImagesOptions };
+  officeToPdf: { file: File; quality: Quality };
+  pdfToOffice: { file: File; format: OfficeFormat };
   zip: { files: OutputFile[]; name: string };
 }
 export type JobKind = keyof JobMap;
+/** Jobs that need the conversion server. Everything else happens in the browser. */
+export type ServerKind = 'officeToPdf' | 'pdfToOffice';

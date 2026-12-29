@@ -16,13 +16,18 @@ for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
   });
 }
 
+// The conversion server, for `npm run dev` and `npm run preview`. Start it with `npm run server`.
+const proxy = { '/api': process.env.API_TARGET ?? 'http://127.0.0.1:8080' };
+
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  server: { proxy },
+  preview: { proxy },
   worker: { format: 'es' },
   // These load on demand, so Vite would otherwise find them mid-job and reload the page.
   optimizeDeps: { include: ['dexie', 'pdf-lib', 'jszip', 'pdfjs-dist/legacy/build/pdf.mjs'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 700 },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
+  test: { include: ['tests/unit/**/*.test.ts', 'server/test/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
 });

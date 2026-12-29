@@ -1,12 +1,14 @@
 import type { JobMessage, WorkerRequest } from '../workers/host';
 import { AppError, fromErrorShape, toAppError } from './errors';
-import type { JobKind, JobMap, JobResult, OnProgress } from './types';
+import { isServerKind } from './history';
+import { runServerJob } from './serverJobs';
+import type { JobKind, JobMap, JobResult, OnProgress, ServerKind } from './types';
 
 /** Where the build put pdf.js's fonts, character maps and decoders. */
 const pdfjsAssets = () => new URL('pdfjs/', document.baseURI).href;
 
 const pdfWorker = () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' });
-const createWorker: Record<JobKind, () => Worker> = {
+const createWorker: Record<Exclude<JobKind, ServerKind>, () => Worker> = {
   merge: pdfWorker,
   split: pdfWorker,
   compress: pdfWorker,
@@ -24,12 +26,13 @@ export const createScanWorker = () => new Worker(new URL('../workers/scan.worker
 
 type Reply = Exclude<JobMessage, { type: 'progress' | 'error' }>;
 
-/** Run one job in its own worker. Aborting stops it at once and frees its memory. */
+/** Run one job, in its own worker or on the server. Aborting stops it at once and frees its memory. */
 export async function runJob<K extends JobKind>(
   kind: K,
   payload: JobMap[K],
-  { signal, onProgress }: { signal: AbortSignal; onProgress: OnProgress },
+  { id, signal, onProgress }: { id: string; signal: AbortSignal; onProgress: (done: number | null, label: string) => void },
 ): Promise<JobResult> {
+  if (isServerKind(kind)) return runServerJob(kind, payload as JobMap[ServerKind], { id, signal, onProgress });
   const reply = await callWorker({ kind, payload } as WorkerRequest, signal, onProgress);
   if (reply.type !== 'done') throw new Error('Unexpected reply');
   return reply.result;
@@ -45,7 +48,7 @@ export async function estimateJob<K extends JobKind>(kind: K, payload: JobMap[K]
 function callWorker(request: WorkerRequest, signal: AbortSignal, onProgress: OnProgress): Promise<Reply> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const worker = createWorker[request.kind]();
+    const worker = createWorker[request.kind as Exclude<JobKind, ServerKind>]();
     const stop = () => {
       worker.terminate();
       signal.removeEventListener('abort', onAbort);

@@ -1,5 +1,7 @@
 import type { ErrorShape } from './errors';
-import type { JobKind } from './types';
+import type { JobKind, ServerKind } from './types';
+
+export const isServerKind = (kind: JobKind): kind is ServerKind => kind === 'officeToPdf' || kind === 'pdfToOffice';
 
 export interface JobMeta {
   id: string;

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fromErrorShape, toAppError, type AppError } from './errors';
 import { isFinished } from './history';
 import { estimateJob, runJob } from './jobs';
-import { enqueue, forget, peekResult, queue } from './queue';
+import { enqueue, forget, laneOf, peekResult, queue } from './queue';
 import { useStore } from './store';
 import type { JobKind, JobMap, JobResult } from './types';
 
 export type JobState =
   | { status: 'idle' }
-  | { status: 'running'; done: number; label: string }
+  /** `done` is null when there's no telling how long is left. */
+  | { status: 'running'; done: number | null; label: string }
   /** `failures` lists files from a batch that didn't work, alongside the ones that did. */
   | { status: 'done'; result: JobResult; failures: AppError[] }
   | { status: 'error'; error: AppError };
@@ -52,8 +53,8 @@ function summarise(mine: ReturnType<typeof queue.get>, all: ReturnType<typeof qu
   const active = mine.find((j) => j.status === 'running') ?? mine.find((j) => j.status === 'waiting');
   if (active) {
     const position = mine.length > 1 ? `File ${mine.indexOf(active) + 1} of ${mine.length}: ` : '';
-    const label = active.status === 'waiting' && all.some((j) => j.status === 'running') ? 'Waiting for another job to finish' : active.step;
-    return { status: 'running', done: mine.reduce((sum, j) => sum + j.done, 0) / mine.length, label: position + label };
+    const label = active.status === 'waiting' && all.some((j) => j.status === 'running' && laneOf(j) === laneOf(active)) ? 'Waiting for another job to finish' : active.step;
+    return { status: 'running', done: mine.length === 1 ? active.done : mine.reduce((sum, j) => sum + (j.done ?? 0.5), 0) / mine.length, label: position + label };
   }
   const failures = mine.flatMap((j) => (j.error ? [fromErrorShape(j.error)] : []));
   const results = mine.flatMap((j) => (j.status === 'done' ? (peekResult(j.id) ?? []) : []));
@@ -79,7 +80,7 @@ export function useDirectJob() {
     const { signal } = (controller.current = new AbortController());
     setState({ status: 'running', done: 0, label: 'Starting' });
     try {
-      const result = await runJob(kind, payload, { signal, onProgress: (done, label) => setState({ status: 'running', done, label }) });
+      const result = await runJob(kind, payload, { id: crypto.randomUUID(), signal, onProgress: (done, label) => setState({ status: 'running', done, label }) });
       setState({ status: 'done' });
       return result;
     } catch (error) {

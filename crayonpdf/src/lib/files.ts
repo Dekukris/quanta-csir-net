@@ -1,14 +1,15 @@
 import { errors, type AppError } from './errors';
 import { formatBytes } from './format';
 
-export type FileKind = 'pdf' | 'image';
+export type FileKind = 'pdf' | 'image' | 'office';
 
 export const ACCEPT: Record<FileKind, string> = {
   pdf: 'application/pdf,.pdf',
+  office: '.doc,.docx,.ppt,.pptx',
   image: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
 };
-const EXTENSIONS: Record<FileKind, RegExp> = { pdf: /\.pdf$/i, image: /\.(jpe?g|png|webp)$/i };
-const EXPECTED: Record<FileKind, string> = { pdf: 'a PDF file', image: 'a JPG, PNG or WebP image' };
+const EXTENSIONS: Record<FileKind, RegExp> = { pdf: /\.pdf$/i, office: /\.(docx?|pptx?)$/i, image: /\.(jpe?g|png|webp)$/i };
+const EXPECTED: Record<FileKind, string> = { pdf: 'a PDF file', office: 'a Word or PowerPoint file', image: 'a JPG, PNG or WebP image' };
 
 const MB = 1024 * 1024;
 /** Whole files are held in memory while they're worked on, so small devices get a lower ceiling. */

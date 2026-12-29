@@ -18,6 +18,8 @@ export interface Tool {
 }
 export interface ReadyTool extends Tool {
   accepts: FileKind;
+  /** Sends files to the conversion server. */
+  server?: true;
   Component: LazyExoticComponent<ComponentType<ToolProps>>;
 }
 
@@ -70,13 +72,23 @@ export const READY: ReadyTool[] = [
     icon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.5 15.5l3-3.5 2.5 2.5 1.5-1.5 2 2.5M14.5 9h.01',
     Component: lazy(() => import('./ScanTool')),
   },
+  {
+    id: 'office-to-pdf', name: 'Office to PDF', blurb: 'Word and PowerPoint files to PDF',
+    keywords: 'doc docx ppt pptx word powerpoint slides convert document', color: '#1d4fc4', accepts: 'office', server: true,
+    icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4',
+    Component: lazy(() => import('./OfficeToPdfTool')),
+  },
+  {
+    id: 'pdf-to-office', name: 'PDF to Office', blurb: 'PDF to Word or PowerPoint, best effort',
+    keywords: 'doc docx ppt pptx word powerpoint slides convert editable document', color: '#be4313', accepts: 'pdf', server: true,
+    icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 15l3-3 3 3M12 12v6',
+    Component: lazy(() => import('./PdfToOfficeTool')),
+  },
 ];
 
 export const PLANNED: Tool[] = [
   { id: 'edit', name: 'Edit PDF', blurb: 'Write, draw, sign and rearrange', keywords: 'annotate text highlight signature rotate delete reorder', color: '#a16207', icon: 'M4 20l1-4.500L16 4.500l3.5 3.500L8.5 19zM13.5 7l3.5 3.5' },
   { id: 'unlock', name: 'Unlock PDF', blurb: 'Remove a password you know', keywords: 'password security restriction', color: '#475569', icon: 'M6 11h12v9H6zM8.5 11V7.500A3.5 3.5 0 0 1 15 5.700M12 15v2' },
-  { id: 'office-to-pdf', name: 'Word or PowerPoint to PDF', blurb: 'Convert Office files', keywords: 'doc docx ppt pptx office slides', color: '#1d4fc4', icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4' },
-  { id: 'pdf-to-office', name: 'PDF to Word or PowerPoint', blurb: 'Best-effort conversion', keywords: 'doc docx ppt pptx office slides', color: '#be4313', icon: 'M6 3h8l4 4v14H6zM14 3v4h4M9 15l3-3 3 3M12 12v6' },
 ];
 
 export const matches = (tool: Tool, query: string) => {

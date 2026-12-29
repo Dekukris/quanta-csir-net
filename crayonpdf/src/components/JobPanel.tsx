@@ -5,16 +5,19 @@ import type { JobResult } from '../lib/types';
 import { useDirectJob, type Estimate, type Job } from '../lib/useJob';
 import { Button, Glyph, ProblemBox } from './ui';
 
-export function Progress({ done, label, onCancel }: { done: number; label: string; onCancel: () => void }) {
-  const percent = Math.round(done * 100);
+/** `done` runs from 0 to 1, or is null when there's no telling how long is left. */
+export function Progress({ done, label, onCancel }: { done: number | null; label: string; onCancel: () => void }) {
+  const percent = done === null ? null : Math.round(done * 100);
   return (
     <div className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate">{label}</p>
-        <p className="font-semibold tabular-nums">{percent}%</p>
+        <p className={percent === null ? 'min-w-0' : 'min-w-0 truncate'}>{label}</p>
+        {percent !== null && <p className="font-semibold tabular-nums">{percent}%</p>}
       </div>
-      <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}%, ${label}`} className="h-3 overflow-hidden rounded-full border border-control bg-solid">
-        <div className="h-full origin-left rounded-full bg-primary transition-transform duration-200" style={{ transform: `scaleX(${done})` }} />
+      <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined} aria-valuetext={percent === null ? label : `${percent}%, ${label}`} className="h-3 overflow-hidden rounded-full border border-control bg-solid">
+        {done === null
+          ? <div className="working h-full rounded-full bg-primary" />
+          : <div className="h-full origin-left rounded-full bg-primary transition-transform duration-200" style={{ transform: `scaleX(${done})` }} />}
       </div>
       <Button onClick={onCancel}>Cancel</Button>
     </div>

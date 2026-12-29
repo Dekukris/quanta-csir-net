@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
@@ -13,10 +15,19 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { API_TARGET: 'http://127.0.0.1:4174' },
+    },
+    {
+      command: 'npm run server',
+      url: 'http://127.0.0.1:4174/api/health',
+      reuseExistingServer: !process.env.CI,
+      env: { PORT: '4174', HOST: '127.0.0.1', RATE_LIMIT: '10000', DATA_DIR: join(tmpdir(), 'crayonpdf-e2e') },
+    },
+  ],
 });

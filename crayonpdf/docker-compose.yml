@@ -1,0 +1,27 @@
+services:
+  crayonpdf:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-100}"
+      MAX_STORAGE_MB: "${MAX_STORAGE_MB:-1024}"
+      TIMEOUT_SECONDS: "${TIMEOUT_SECONDS:-180}"
+      RATE_LIMIT: "${RATE_LIMIT:-60}"
+      CONCURRENCY: "${CONCURRENCY:-2}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      # Set to true only behind a reverse proxy, so limits apply per visitor rather than to the proxy.
+      TRUST_PROXY: "${TRUST_PROXY:-false}"
+    # Uploads are kept in memory only: they can't be left behind on disk if the server stops.
+    tmpfs:
+      - /data:size=1200m,uid=10001,gid=10001,mode=0700
+      - /tmp:size=100m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    pids_limit: 300
+    init: true
+    restart: unless-stopped

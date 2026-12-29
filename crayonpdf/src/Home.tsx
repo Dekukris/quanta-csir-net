@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DropOverlay, useWindowDrop } from './components/files';
 import { ToolIcon } from './components/ToolIcon';
 import { Button, Glyph, IconButton, ProblemBox } from './components/ui';
-import { isKind } from './lib/files';
+import { isKind, type FileKind } from './lib/files';
 import { plural } from './lib/format';
 import { tray, useStore } from './lib/store';
 import { matches, PLANNED, READY } from './tools/registry';
@@ -13,7 +13,7 @@ export default function Home() {
   const files = useStore(tray);
   const over = useWindowDrop((dropped) => tray.set(dropped));
 
-  const usable = (accepts: 'pdf' | 'image') => files.length === 0 || files.some((f) => isKind(f, accepts));
+  const usable = (accepts: FileKind) => files.length === 0 || files.some((f) => isKind(f, accepts));
   const ready = READY.filter((t) => matches(t, query) && usable(t.accepts));
   const planned = files.length ? [] : PLANNED.filter((t) => matches(t, query));
   const unsupported = files.length > 0 && !READY.some((t) => usable(t.accepts));
@@ -33,8 +33,8 @@ export default function Home() {
   return (
     <div className="grid gap-7">
       <div className="max-w-3xl pt-4 sm:pt-10">
-        <h1 tabIndex={-1} className="text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">PDF tools that keep your files on your device</h1>
-        <p className="mt-4 text-lg text-muted sm:text-xl">Pick a tool, or drop files anywhere to begin.</p>
+        <h1 tabIndex={-1} className="text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl">PDF tools that work right in your browser</h1>
+        <p className="mt-4 text-lg text-muted sm:text-xl">Pick a tool, or drop files anywhere to begin. Files stay on your device unless a tool says it uses a server.</p>
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -52,7 +52,7 @@ export default function Home() {
         <div role="status" className="glass flex items-center justify-between gap-3 rounded-[20px] py-2 pr-2 pl-5">
           <p className="min-w-0">
             <span className="block truncate font-semibold">{files.length === 1 ? files[0]!.name : plural(files.length, 'file')}</span>
-            {unsupported ? 'No tool can use this yet. Try a PDF, JPG, PNG or WebP.' : 'Now pick what to do with it.'}
+            {unsupported ? 'No tool can use this yet. Try a PDF, an image, or a Word or PowerPoint file.' : 'Now pick what to do with it.'}
           </p>
           <IconButton label="Clear files" onClick={() => tray.set([])}><Glyph name="close" /></IconButton>
         </div>
@@ -71,6 +71,7 @@ export default function Home() {
                   <span>
                     <span className="block font-display text-xl font-bold">{tool.name}</span>
                     <span className="mt-0.5 block text-muted">{tool.blurb}</span>
+                    {tool.server && <span className="mt-1.5 inline-block rounded-lg border border-control px-2 py-0.5 text-sm">Uses a server</span>}
                   </span>
                 </a>
               </li>

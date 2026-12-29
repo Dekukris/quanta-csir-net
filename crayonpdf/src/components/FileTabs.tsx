@@ -1,15 +1,26 @@
 import { formatBytes, plural } from '../lib/format';
-import type { PdfItem } from '../lib/usePdfFiles';
+import type { AppError } from '../lib/errors';
+import type { FileKind } from '../lib/files';
 import { FileButton } from './files';
 import { cx, Glyph, IconButton, ProblemBox } from './ui';
 
+export interface FileItem {
+  id: string;
+  file: File;
+  /** null while it's being opened. Left out for files we don't look inside. */
+  pageCount?: number | null;
+  error?: AppError | null;
+}
+
 /** The files in a batch. With more than one, tapping a row chooses which one to preview. */
-export function FileTabs({ items, current, onSelect, onRemove, onAdd }: {
-  items: PdfItem[];
+export function FileTabs({ items, current, onSelect, onRemove, onAdd, kind = 'pdf', addLabel = 'Add more PDFs' }: {
+  items: FileItem[];
   current?: string;
   onSelect?: (id: string) => void;
   onRemove: (id: string) => void;
   onAdd: (files: File[]) => void;
+  kind?: FileKind;
+  addLabel?: string;
 }) {
   return (
     <>
@@ -19,7 +30,8 @@ export function FileTabs({ items, current, onSelect, onRemove, onAdd }: {
             <>
               <span className="block truncate font-medium" title={item.file.name}>{item.file.name}</span>
               <span className="block text-sm text-muted">
-                {item.pageCount !== null ? plural(item.pageCount, 'page') : item.error ? 'Couldn’t open' : 'Opening…'} · {formatBytes(item.file.size)}
+                {item.error ? 'Couldn’t open · ' : item.pageCount === null ? 'Opening… · ' : item.pageCount !== undefined && `${plural(item.pageCount, 'page')} · `}
+                {formatBytes(item.file.size)}
               </span>
             </>
           );
@@ -41,13 +53,13 @@ export function FileTabs({ items, current, onSelect, onRemove, onAdd }: {
           );
         })}
       </ul>
-      <FileButton kinds={['pdf']} multiple onFiles={onAdd}><Glyph name="plus" /> Add more PDFs</FileButton>
+      <FileButton kinds={[kind]} multiple onFiles={onAdd}><Glyph name="plus" /> {addLabel}</FileButton>
     </>
   );
 }
 
 /** Why a batch can't start yet, if it can't. */
-export function batchProblem(items: PdfItem[]): string | undefined {
+export function batchProblem(items: FileItem[]): string | undefined {
   if (items.some((i) => i.error)) return 'Remove the file marked in red to continue.';
   if (items.some((i) => i.pageCount === null)) return items.length > 1 ? 'Opening your files…' : 'Opening your file…';
   return undefined;

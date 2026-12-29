@@ -96,6 +96,25 @@ describe('queue', () => {
     expect(page.queue.get()[0]).toMatchObject({ status: 'failed', error: { message: expect.stringContaining('twice') } });
   });
 
+  it('a server job that is stuck waiting never holds up work on this device', async () => {
+    const page = await newPage((p, o, s) => (p.file.name === 'slides.pptx' ? hangs(p, o, s) : works(p, o, s)));
+    page.enqueue('officeToPdf', [{ file: new File(['x'], 'slides.pptx'), quality: 'high' }]);
+    page.enqueue('compress', [payload('a')]);
+    await until(() => page.queue.get()[1]!.status === 'done');
+    expect(page.queue.get()[0]!.status).toBe('running');
+  });
+
+  it('a server job is picked up again however many times it is interrupted', async () => {
+    let page = await newPage(hangs);
+    const [id] = page.enqueue('officeToPdf', [{ file: new File(['x'], 'slides.pptx'), quality: 'high' }]);
+    for (let load = 1; load <= 4; load++) {
+      await until(async () => (await page.db.jobs.toArray())[0]?.attempts === load);
+      page = await newPage(hangs);
+      await page.restoreQueue();
+    }
+    expect(page.queue.get()[0]).toMatchObject({ id, status: 'running' }); // the same id, so the server knows it
+  });
+
   it('forgets a cancelled job and moves on to the next', async () => {
     const page = await newPage((p, o, s) => (p.file.name === 'a' ? hangs(p, o, s) : works(p, o, s)));
     const [a] = page.enqueue('compress', [payload('a'), payload('b')]);

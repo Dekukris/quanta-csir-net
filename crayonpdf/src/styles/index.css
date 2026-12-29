@@ -129,6 +129,12 @@
   .liquid:hover:not(:disabled)::before { scale: 1; animation: slosh 5s linear infinite; }
 }
 .liquid:active:not(:disabled) { transform: scale(0.97); }
+/* Progress without a known end. */
+.working { width: 35%; animation: working 1.4s ease-in-out infinite alternate; }
+@keyframes working {
+  from { transform: translateX(0); }
+  to { transform: translateX(186%); }
+}
 @keyframes slosh {
   50% { border-radius: 58% 42% 38% 62% / 55% 61% 39% 45%; }
   to { rotate: 1turn; }

@@ -1,18 +1,20 @@
 import { AppError, toAppError, toErrorShape } from './errors';
 import type { JobFiles } from './db';
-import { isFinished, MAX_ATTEMPTS, planPrune, type JobMeta } from './history';
+import { isFinished, isServerKind, MAX_ATTEMPTS, planPrune, type JobMeta } from './history';
 import { runJob } from './jobs';
+import { discard } from './serverJobs';
 import { createStore } from './store';
 import type { JobKind, JobMap, JobResult } from './types';
 
 export interface QueueJob extends JobMeta {
-  /** 0-1 */
-  done: number;
+  /** 0-1, or null when there's no telling how long is left. */
+  done: number | null;
   step: string;
 }
 
 /**
- * Every job in the app goes through here, one at a time, so heavy jobs don't fight over memory.
+ * Every job in the app goes through here. Jobs on this device run one at a time, so heavy ones don't fight over
+ * memory. Server jobs have a lane of their own, so one that's waiting for a connection holds up nothing else.
  * Work is saved to IndexedDB as it's added and carries on after a refresh or crash. Saving is best effort:
  * if storage is full or blocked, jobs still run, they just can't be resumed.
  */
@@ -20,7 +22,9 @@ export const queue = createStore<QueueJob[]>([]);
 
 const files = new Map<string, JobFiles>();
 const releases = new Map<string, () => void>();
-let current: { id: string; controller: AbortController } | null = null;
+export type Lane = 'device' | 'server';
+export const laneOf = (job: { kind: JobKind }): Lane => (isServerKind(job.kind) ? 'server' : 'device');
+const running = new Map<Lane, { id: string; controller: AbortController }>();
 
 const patch = (id: string, change: Partial<QueueJob>) => queue.set(queue.get().map((j) => (j.id === id ? { ...j, ...change } : j)));
 const find = (id: string) => queue.get().find((j) => j.id === id);
@@ -30,9 +34,9 @@ const toMeta = ({ done: _done, step: _step, ...meta }: QueueJob): JobMeta => met
 type Db = (typeof import('./db'))['db'];
 let opened: Promise<{ db: Db }> | null = null;
 const openDb = () => (opened ??= import('./db').catch((error) => {
-    opened = null; // e.g. the connection dropped: try again next time
-    throw error;
-  }));
+  opened = null; // e.g. the connection dropped: try again next time
+  throw error;
+}));
 let writes: Promise<unknown> = Promise.resolve();
 /** Writes run in order, and a failed one never stops the app. */
 function save(write: (db: Db) => Promise<unknown>): Promise<unknown> {
@@ -78,16 +82,21 @@ export function enqueue<K extends JobKind>(kind: K, payloads: JobMap[K][]): stri
     }));
   });
   queue.set([...queue.get(), ...jobs]);
-  void pump();
+  pump();
   return jobs.map((j) => j.id);
 }
 
-async function pump(): Promise<void> {
-  if (current) return;
-  const job = queue.get().find((j) => j.status === 'waiting');
+function pump() {
+  void pumpLane('device');
+  void pumpLane('server');
+}
+
+async function pumpLane(lane: Lane): Promise<void> {
+  if (running.has(lane)) return;
+  const job = queue.get().find((j) => j.status === 'waiting' && laneOf(j) === lane);
   if (!job) return;
   const controller = new AbortController();
-  current = { id: job.id, controller };
+  running.set(lane, { id: job.id, controller });
   const attempts = job.attempts + 1;
   patch(job.id, { status: 'running', attempts, step: 'Starting' });
   try {
@@ -97,6 +106,7 @@ async function pump(): Promise<void> {
     const payload = files.get(job.id)?.payload;
     if (!payload) throw new AppError('unknown', 'The file for this job is no longer saved.', 'Add the file again to start over.');
     const result = await runJob(job.kind, payload as JobMap[JobKind], {
+      id: job.id,
       signal: controller.signal,
       onProgress: (done, step) => patch(job.id, { done, step }),
     });
@@ -104,8 +114,8 @@ async function pump(): Promise<void> {
   } catch (error) {
     if (!controller.signal.aborted) finish(job.id, { status: 'failed', error: toErrorShape(toAppError(error)) });
   } finally {
-    current = null;
-    void pump();
+    running.delete(lane);
+    pump();
   }
 }
 
@@ -138,8 +148,10 @@ function prune() {
 /** Remove jobs entirely, stopping any that are running. */
 export function forget(ids: string[]) {
   const gone = new Set(ids);
+  // Started before a refresh and not picked up again yet: the server may still have the file.
+  queue.get().filter((j) => gone.has(j.id) && isServerKind(j.kind) && j.status === 'waiting' && j.attempts > 0).forEach((j) => void discard(j.id));
   queue.set(queue.get().filter((j) => !gone.has(j.id)));
-  if (current && gone.has(current.id)) current.controller.abort();
+  for (const { id, controller } of running.values()) if (gone.has(id)) controller.abort();
   ids.forEach((id) => {
     files.delete(id);
     release(id);
@@ -155,7 +167,7 @@ export async function retry(id: string) {
   patch(id, { status: 'waiting', attempts: 0, error: undefined, done: 0, step: 'Waiting', finishedAt: undefined });
   const job = find(id);
   if (job) void save((db) => db.jobs.put(toMeta(job)));
-  void pump();
+  pump();
 }
 
 async function loadFiles(id: string): Promise<JobFiles | undefined> {
@@ -186,7 +198,8 @@ export function restoreQueue() {
       if (!(await claim(job.id, true))) continue; // another tab is working on it
       const input = await db.files.get(job.id);
       if (input) files.set(job.id, input);
-      if (job.attempts >= MAX_ATTEMPTS) {
+      // A server job can't take the page down, however often it's interrupted.
+      if (job.attempts >= MAX_ATTEMPTS && !isServerKind(job.kind)) {
         const error = { code: 'unknown', message: 'This job stopped the app twice, so it was set aside.', hint: 'Try fewer pages or a lower quality, or retry with other tabs closed.' } as const;
         const failed: JobMeta = { ...job, status: 'failed', error, finishedAt: Date.now() };
         await db.jobs.put(failed);
@@ -196,6 +209,6 @@ export function restoreQueue() {
     }
     queue.set([...back, ...queue.get()]);
     prune();
-    void pump();
+    pump();
   }));
 }

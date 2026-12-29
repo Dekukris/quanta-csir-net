@@ -7,18 +7,23 @@ import { pageTexts } from '../unit/helpers';
 export const fixturePath = (name: string) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 
 /** Every test runs with the intro already seen, and fails on console errors or on anything leaving the browser. */
-export const test = base.extend<{ intro: boolean }>({
+export const test = base.extend<{ intro: boolean; server: 'never' | 'used' | 'unreliable' }>({
   intro: [false, { option: true }],
-  page: async ({ page, intro }, use) => {
+  /** Whether the test may talk to the conversion server. `unreliable` also allows failed requests. */
+  server: ['never', { option: true }],
+  page: async ({ page, intro, server }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => {
-      if (['error', 'warning'].includes(m.type())) problems.push(m.text());
+      if (['error', 'warning'].includes(m.type())) {
+        if (!(server === 'unreliable' && m.text().startsWith('Failed to load resource'))) problems.push(m.text());
+      }
     });
     page.on('pageerror', (e) => problems.push(e.message));
     page.on('request', (r) => {
       const url = new URL(r.url());
       const local = url.protocol === 'blob:' || url.protocol === 'data:' || url.origin === 'http://localhost:4173';
-      if (!local || r.method() !== 'GET') problems.push(`Unexpected request: ${r.method()} ${r.url()}`);
+      if (server !== 'never' && url.origin === 'http://localhost:4173' && url.pathname.startsWith('/api/')) return;
+      if (!local || url.pathname.startsWith('/api/') || r.method() !== 'GET') problems.push(`Unexpected request: ${r.method()} ${r.url()}`);
     });
     if (!intro) await page.addInitScript(() => localStorage.setItem('crayonpdf.introSeen', 'yes'));
     await use(page);

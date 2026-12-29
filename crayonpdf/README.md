@@ -1,34 +1,45 @@
 # CrayonPDF
 
-PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded.
+PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded, except by the two Office converters, which use the small server in `server/`.
 
-**Status: Phase 2 of 5.** Working now: Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history.
+**Status: Phase 3 of 5.** Working now: Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history.
 
 ## Run it
 
-Needs Node 22.13 or newer.
+### Everything, with Docker
+
+```sh
+docker compose up --build      # then open http://localhost:8080
+```
+
+One container serves the app and converts Office files. The first build takes a few minutes; the image is about 1.2 GB, mostly LibreOffice and fonts.
+
+### For development
+
+Needs Node 22.18 or newer. The Office converters also need `libreoffice` and `qpdf` installed, or the Docker container running on port 8080.
 
 ```sh
 npm install
 npm run dev        # development server
+npm run server     # conversion server on port 8080, in a second terminal
 npm run build      # type-check, then build to dist/
 npm run preview    # serve dist/
 ```
 
-`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder.
+`dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. The Office converters then need a server too: see [Conversion server](#conversion-server).
 
 ## Test it
 
 ```sh
 npx playwright install chromium   # once per machine
-npm test             # processors, page ranges, colour contrast (Vitest)
+npm test             # processors, queue, server, colour contrast (Vitest)
 npm run test:e2e     # main flows, axe, keyboard, touch targets (Playwright, desktop and phone)
 npm run lint
 npm run typecheck
 ```
 
-Playwright reuses a server already running on port 4173, so stop an old `npm run preview` before testing new code.
-`npm run fixtures` regenerates the test files and the sample PDF; `locked.pdf` comes from `scripts/make-locked-fixture.py`.
+Playwright reuses anything already running on ports 4173 (app) and 4174 (conversion server), so stop old ones before testing new code. Tests of real conversions need LibreOffice and qpdf; the Vitest ones are skipped without them, the Playwright ones fail.
+`npm run fixtures` regenerates the test files and the sample PDF; `locked.pdf` comes from `scripts/make-locked-fixture.py`, and the Office files from `scripts/make-office-fixtures.py`.
 
 ## How it fits together
 
@@ -36,7 +47,9 @@ Playwright reuses a server already running on port 4173, so stop an old `npm run
 |---|---|
 | `src/lib/processors/` | The actual PDF and image work. No DOM and no React, so Vitest runs it directly. |
 | `src/workers/` | Thin Web Worker wrappers around the processors. |
-| `src/lib/queue.ts` | Runs jobs one at a time, saves them to IndexedDB, and resumes them after a refresh or crash. |
+| `src/lib/serverJobs.ts` | Runs a job on the conversion server: sends, waits, fetches, and carries on after a refresh, a lost connection or a server restart. |
+| `server/` | The conversion server. |
+| `src/lib/queue.ts` | Runs jobs one at a time on the device, and server jobs in a lane of their own. Saves them to IndexedDB, and resumes them after a refresh or crash. |
 | `src/lib/history.ts` | What history keeps: 20 jobs, 7 days, 300 MB of files. |
 | `src/lib/jobs.ts` | Starts a worker per job. Cancel terminates the worker. |
 | `src/lib/quality.ts` | What Low, Medium, High and Original mean for each kind of output. |
@@ -49,7 +62,36 @@ Playwright reuses a server already running on port 4173, so stop an old `npm run
 
 **Changing colours:** `tests/unit/contrast.test.ts` reads the tokens from `index.css` and checks text against every background wash, because axe can't judge text over gradients.
 
+## Conversion server
+
+Fastify, with LibreOffice for conversions and qpdf to check and repair PDFs first.
+
+**What happens to a file.** It's stored under a random id that the browser picks, which is also the only key to it. The file's name is never sent. The original is deleted once it's converted, the result as soon as the browser has it, and anything left is deleted within an hour of the upload. Under Docker, files are only ever in memory. Logs hold the type, time taken and outcome of each job, never ids or names.
+
+**Safety.** Uploaded documents are untrusted, so each one is converted in its own process and profile with a time limit, macros off, and links to files and websites blocked. The container runs as an ordinary user with a read-only disk, no privileges, and memory and process limits.
+
+| Setting | Default | |
+|---|---|---|
+| `PORT` | 8080 | Under Docker Compose, the port on your machine. |
+| `MAX_UPLOAD_MB` | 100 | Largest file. |
+| `MAX_STORAGE_MB` | 1024 | All files together. When full, browsers wait their turn. Keep it below the `/data` size in `docker-compose.yml`. |
+| `CONCURRENCY` | 2 | Conversions at the same time. |
+| `TIMEOUT_SECONDS` | 180 | Longest conversion. |
+| `RATE_LIMIT` | 60 | New jobs per address per minute. |
+| `TRUST_PROXY` | false | Set to `true` behind a reverse proxy, and only then. |
+| `ALLOWED_ORIGINS` | none | Other sites that may use the server, comma-separated. |
+
+**Going live.** Put a reverse proxy with HTTPS in front: browsers only allow the camera, and some other features the app needs, on HTTPS or localhost. Let it pass uploads of `MAX_UPLOAD_MB`. There are no user accounts, so anyone who can reach the server can use it.
+
+**App and server on different addresses.** Build the app with `VITE_SERVER_URL=https://convert.example.com/api/ npm run build`, and start the server with `ALLOWED_ORIGINS=https://app.example.com`.
+
 ## Known limitations
+
+- PDF to Office is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
+- Office to PDF can look different when a document uses fonts the server doesn't have. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
+- Office conversions show no size estimate beforehand, because that would mean converting the file first.
+- Pictures an Office file only links to, rather than contains, are left out.
+- A server restart loses the jobs on it. Browsers notice and send their files again.
 
 - Password-protected PDFs are refused with an explanation. Merge and Split also refuse files that open freely but carry editing restrictions. Unlock arrives in Phase 4.
 - Merging or splitting flattens fillable forms: values stay visible but can't be edited. Digital signatures stop being valid, as with any edit.

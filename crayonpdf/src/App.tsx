@@ -22,7 +22,7 @@ export default function App() {
   const firstRoute = useRef(true);
 
   useEffect(() => {
-    document.title = tool ? `${tool.name} · CrayonPDF` : route === 'jobs' ? 'Jobs · CrayonPDF' : 'CrayonPDF: PDF tools that stay on your device';
+    document.title = tool ? `${tool.name} · CrayonPDF` : route === 'jobs' ? 'Jobs · CrayonPDF' : 'CrayonPDF: PDF tools in your browser';
     // A page change in a single-page app is silent for screen readers unless focus moves.
     if (!firstRoute.current) {
       window.scrollTo(0, 0);
@@ -100,7 +100,9 @@ function ToolScreen({ tool }: { tool: ReadyTool }) {
         <ToolIcon tool={tool} className="size-16 shrink-0" />
         <div>
           <h1 tabIndex={-1} className="text-3xl font-extrabold tracking-tight sm:text-4xl">{tool.name}</h1>
-          <p className="mt-1 text-muted">{tool.blurb}. Works on your device, nothing is uploaded.</p>
+          <p className="mt-1 text-muted">{tool.blurb}. {tool.server
+            ? 'Uses a server. Your file is deleted after 1 hour, or as soon as you have the result.'
+            : 'Works on your device, nothing is uploaded.'}</p>
         </div>
       </div>
       <ErrorBoundary>

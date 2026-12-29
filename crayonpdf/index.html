@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CrayonPDF</title>
+    <meta name="description" content="Merge, split and convert PDFs and images in your browser. Your files never leave your device." />
+    <meta name="theme-color" content="#e8edf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11131f" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem('crayonpdf.theme'); } catch (e) {}
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>CrayonPDF works on your files inside your browser, so it needs JavaScript. Turn it on, then reload.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

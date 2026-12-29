@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* tests/unit/contrast.test.ts reads these values and checks every text colour against every blob. */
+:root {
+  color-scheme: light;
+  --base: #e8edf9;
+  --blob-1: #ffd3c4;
+  --blob-2: #b9dcff;
+  --blob-3: #cdeecb;
+  --blob-4: #ffe8a3;
+  --glass: rgb(255 255 255 / 0.58);
+  --tile: rgb(255 255 255 / 0.55);
+  --tile-hover: rgb(255 255 255 / 0.85);
+  --solid: #f7f9ff;
+  --edge: rgb(255 255 255 / 0.95);
+  --line: rgb(60 72 110 / 0.2);
+  --control-line: #6b738f;
+  --shade: rgb(48 62 110 / 0.16);
+  --ink: #171a29;
+  --muted: #464c64;
+  --danger: #a51d15;
+  --primary: #1d4fc4;
+  --primary-hover: #2f63dc;
+  --on-primary: #ffffff;
+  --focus: #1d4fc4;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --base: #11131f;
+  --blob-1: #5a2638;
+  --blob-2: #17416e;
+  --blob-3: #15503f;
+  --blob-4: #54401a;
+  --glass: rgb(27 31 49 / 0.62);
+  --tile: rgb(255 255 255 / 0.06);
+  --tile-hover: rgb(255 255 255 / 0.12);
+  --solid: #1c2033;
+  --edge: rgb(255 255 255 / 0.24);
+  --line: rgb(255 255 255 / 0.14);
+  --control-line: #8d95b3;
+  --shade: rgb(0 0 0 / 0.42);
+  --ink: #f3f5fd;
+  --muted: #c0c6da;
+  --danger: #ffb4aa;
+  --primary: #9dbdff;
+  --primary-hover: #c6d9ff;
+  --on-primary: #0c1430;
+  --focus: #ffd86b;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control-line);
+  --color-tile: var(--tile);
+  --color-tile-hover: var(--tile-hover);
+  --color-solid: var(--solid);
+  --color-danger: var(--danger);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --font-display: 'Bricolage Grotesque Variable', ui-rounded, system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-(--base) font-sans text-ink antialiased;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  button, label, summary, [role='button'] { touch-action: manipulation; }
+  button:not(:disabled), select, label, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  h1:focus-visible { outline: none; }
+}
+
+/* ---- Background: four soft crayon washes that drift slowly ---- */
+.wash { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.wash i {
+  position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  animation: drift 44s ease-in-out infinite alternate; will-change: transform;
+}
+.wash i:nth-child(1) { --c: var(--blob-1); left: -22vmax; top: -30vmax; }
+.wash i:nth-child(2) { --c: var(--blob-2); right: -25vmax; top: -18vmax; animation-duration: 53s; animation-direction: alternate-reverse; }
+.wash i:nth-child(3) { --c: var(--blob-3); left: -8vmax; bottom: -42vmax; animation-duration: 61s; }
+.wash i:nth-child(4) { --c: var(--blob-4); right: -16vmax; bottom: -38vmax; animation-duration: 49s; animation-direction: alternate-reverse; }
+@keyframes drift {
+  to { transform: translate3d(9vmax, 7vmax, 0) scale(1.14); }
+}
+
+@layer components {
+/* ---- Glass ---- */
+.glass {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px -18px var(--shade), 0 2px 6px -2px var(--shade);
+}
+/* The specular edge: light catching the top-left rim and, fainter, the bottom-right. */
+.glass::after {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(135deg, var(--edge), transparent 32%, transparent 72%, var(--edge));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@supports not (backdrop-filter: blur(1px)) { .glass { background: var(--solid); } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid); backdrop-filter: none; } }
+
+/* ---- Liquid buttons: a drop of colour wells up under the pointer and the corners flex ---- */
+.liquid {
+  position: relative; isolation: isolate; overflow: hidden;
+  transition: border-radius 0.45s cubic-bezier(0.3, 1.6, 0.5, 1), transform 0.2s;
+}
+.liquid::before {
+  content: ''; position: absolute; z-index: -1; left: var(--mx, 50%); top: var(--my, 50%);
+  width: 260%; aspect-ratio: 1; translate: -50% -50%; scale: 0;
+  border-radius: 44% 56% 61% 39% / 47% 38% 62% 53%;
+  background: var(--drop); transition: scale 0.55s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@media (hover: hover) {
+  .liquid:hover:not(:disabled) { border-radius: 24px 14px 26px 16px / 16px 26px 14px 24px; }
+  .liquid:hover:not(:disabled)::before { scale: 1; animation: slosh 5s linear infinite; }
+}
+.liquid:active:not(:disabled) { transform: scale(0.97); }
+@keyframes slosh {
+  50% { border-radius: 58% 42% 38% 62% / 55% 61% 39% 45%; }
+  to { rotate: 1turn; }
+}
+
+/* ---- Tool icons: line art over a waxy scribble ---- */
+.crayon { color: var(--crayon); }
+.crayon .scribble { opacity: 0.34; filter: url(#wax); }
+.dark .crayon, [data-theme='dark'] .crayon { color: color-mix(in oklab, var(--crayon) 62%, white); }
+}
+
+input[type='range'] { accent-color: var(--primary); height: 44px; width: 100%; cursor: pointer; }
+
+dialog::backdrop { background: rgb(12 16 34 / 0.45); backdrop-filter: blur(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+  .liquid:active:not(:disabled) { transform: none; }
+}
+@media (forced-colors: active) { .glass, .liquid { border: 1px solid CanvasText; } }

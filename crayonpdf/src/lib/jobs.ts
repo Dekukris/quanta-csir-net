@@ -1,0 +1,54 @@
+import type { JobMessage } from '../workers/host';
+import { AppError, fromErrorShape, toAppError } from './errors';
+import type { JobKind, JobMap, JobResult, OnProgress } from './types';
+
+/** Where the build put pdf.js's fonts, character maps and decoders. */
+const pdfjsAssets = () => new URL('pdfjs/', document.baseURI).href;
+
+const pdfWorker = () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' });
+const createWorker: Record<JobKind, () => Worker> = {
+  merge: pdfWorker,
+  split: pdfWorker,
+  imagesToPdf: pdfWorker,
+  pdfToImages: () =>
+    new Worker(new URL('../workers/render.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() }),
+  zip: () => new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' }),
+};
+export const createThumbsWorker = () =>
+  new Worker(new URL('../workers/thumbs.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() });
+
+/** Run one job in its own worker. Aborting stops it at once and frees its memory. */
+export function runJob<K extends JobKind>(
+  kind: K,
+  payload: JobMap[K],
+  { signal, onProgress }: { signal: AbortSignal; onProgress: OnProgress },
+): Promise<JobResult> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const worker = createWorker[kind]();
+    const stop = () => {
+      worker.terminate();
+      signal.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      stop();
+      reject(signal.reason);
+    };
+    signal.addEventListener('abort', onAbort);
+    worker.onmessage = ({ data }: MessageEvent<JobMessage>) => {
+      if (data.type === 'progress') return onProgress(data.done, data.label);
+      stop();
+      if (data.type === 'done') resolve(data.result);
+      else reject(fromErrorShape(data.error));
+    };
+    worker.onerror = (event) => {
+      stop();
+      reject(
+        event.message
+          ? toAppError(new Error(event.message))
+          : new AppError('unknown', 'This tool couldn’t start.', 'Check your connection, reload the page, then try again.'),
+      );
+    };
+    worker.postMessage({ kind, payload });
+  });
+}

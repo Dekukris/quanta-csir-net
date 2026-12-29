@@ -1,0 +1,140 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, openTool, test } from './helpers';
+
+test.describe('First visit', () => {
+  test.use({ intro: true });
+
+  test('the intro has three cards, can be skipped, and stays away afterwards', async ({ page }) => {
+    await page.goto('/');
+    const intro = page.getByRole('dialog');
+    await expect(intro).toContainText('1 of 3');
+    await intro.getByRole('button', { name: 'Next' }).click();
+    await expect(intro).toContainText('2 of 3');
+    await intro.getByRole('button', { name: 'Skip' }).click();
+    await expect(intro).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(intro).toBeHidden();
+    await page.getByRole('button', { name: 'Show the intro' }).click();
+    await expect(intro).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(intro).toBeHidden();
+  });
+});
+
+test.describe('Home', () => {
+  test('search finds tools by what people call things', async ({ page }) => {
+    await page.goto('/');
+    const search = page.getByRole('searchbox', { name: 'Search tools' });
+    await search.fill('combine');
+    await expect(page.getByRole('navigation', { name: 'Tools' }).getByRole('link')).toHaveText([/Merge PDF/]);
+    await search.fill('zebra');
+    await expect(page.getByText('No tool matches “zebra”')).toBeVisible();
+  });
+
+  test('the sample PDF opens in a tool in two taps', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try with a sample PDF' }).click();
+    await expect(page.getByText('Now pick what to do with it.')).toBeVisible();
+    await expect(page.getByRole('link', { name: /JPG to PDF/ })).toBeHidden(); // can't use a PDF
+    await page.getByRole('link', { name: /Split PDF/ }).click();
+    await expect(page.getByText('crayon-sample.pdf')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Page 4' })).toBeVisible();
+  });
+
+  test('files dropped on the page are carried into the chosen tool', async ({ page }) => {
+    await page.goto('/');
+    const data = await page.evaluateHandle(async () => {
+      const blob = await (await fetch('./sample.pdf')).blob();
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], 'one.pdf', { type: 'application/pdf' }));
+      transfer.items.add(new File([blob], 'two.pdf', { type: 'application/pdf' }));
+      return transfer;
+    });
+    await page.dispatchEvent('body', 'dragenter', { dataTransfer: data });
+    await expect(page.getByText('Drop, then pick a tool')).toBeVisible();
+    await page.dispatchEvent('body', 'drop', { dataTransfer: data });
+    await page.getByRole('link', { name: /Merge PDF/ }).click();
+    await expect(page.getByTestId('file-row')).toHaveCount(2);
+  });
+
+  test('the theme can be switched and is remembered', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Use dark theme' }).click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});
+
+test.describe('Accessibility', () => {
+  const screens: [string, string, string[]][] = [
+    ['home', '', []],
+    ['merge', 'merge', ['report.pdf', 'locked.pdf']],
+    ['split', 'split', ['report.pdf']],
+    ['jpg-to-pdf', 'jpg-to-pdf', ['photo.jpg', 'logo.png']],
+    ['pdf-to-jpg', 'pdf-to-jpg', ['report.pdf']],
+  ];
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const [name, route, files] of screens) {
+      test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await openTool(page, route, files);
+        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId('page-thumb').first()).toBeVisible();
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+        expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`)).toEqual([]);
+
+        const small = await page.locator('button:visible:not(.sr-only), a:visible, label:has(input):visible, input[type=search]:visible').evaluateAll((all) =>
+          all.map((el) => ({ box: el.getBoundingClientRect(), text: el.textContent || el.getAttribute('aria-label') }))
+            .filter(({ box }) => box.width > 1 && (box.height < 43.9 || box.width < 43.9))
+            .map(({ box, text }) => `${text} ${box.width}x${box.height}`),
+        );
+        expect(small).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  test('a split can be done with the keyboard alone', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try with a sample PDF' }).focus();
+    await page.keyboard.press('Enter');
+    const link = page.getByRole('link', { name: /Split PDF/ });
+    await expect(page.getByText('Now pick what to do with it.')).toBeVisible();
+    for (let i = 0; i < 10 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Split PDF' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Make 1 file' })).toBeEnabled();
+    const radio = page.getByRole('radio', { name: 'Pick pages' });
+    for (let i = 0; i < 10 && !(await radio.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Make 4 files' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('4 files ready')).toBeVisible();
+  });
+
+  test('reduced motion stops every animation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: /Merge PDF/ })).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+
+  test('a crash inside a tool offers a retry and leaves the app standing', async ({ page }) => {
+    await page.goto('/');
+    await page.route('**/assets/SplitTool-*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export default () => { if (!window.fixed) throw new Error("boom"); return "Recovered"; }' }));
+    page.removeAllListeners('console');
+    page.removeAllListeners('pageerror');
+    await page.getByRole('link', { name: /Split PDF/ }).click();
+    await expect(page.getByRole('alert')).toContainText('This tool stopped working.');
+    await page.evaluate(() => Object.assign(window, { fixed: true }));
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('Recovered')).toBeVisible();
+    await page.getByRole('link', { name: 'All tools' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+});

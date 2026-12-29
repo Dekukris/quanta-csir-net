@@ -1,0 +1,95 @@
+import { AnimatePresence, LazyMotion, m, MotionConfig } from 'framer-motion';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToolIcon, WaxFilter } from './components/ToolIcon';
+import { Glyph, IconButton } from './components/ui';
+import Home from './Home';
+import { isKind } from './lib/files';
+import { prefs, setTheme, theme, tray, useRoute, useStore } from './lib/store';
+import { READY, type ReadyTool } from './tools/registry';
+
+const Intro = lazy(() => import('./components/Intro'));
+const motionFeatures = () => import('./lib/motionFeatures').then((mod) => mod.default);
+
+export default function App() {
+  const route = useRoute();
+  const tool = READY.find((t) => t.id === route);
+  const [intro, setIntro] = useState(() => !tool && prefs.get('introSeen') !== 'yes');
+  const main = useRef<HTMLElement>(null);
+  const firstRoute = useRef(true);
+
+  useEffect(() => {
+    document.title = tool ? `${tool.name} · CrayonPDF` : 'CrayonPDF: PDF tools that stay on your device';
+    // A page change in a single-page app is silent for screen readers unless focus moves.
+    if (!firstRoute.current) {
+      window.scrollTo(0, 0);
+      main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    }
+    firstRoute.current = false;
+  }, [tool]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={motionFeatures}>
+        <div className="wash" aria-hidden="true"><i /><i /><i /><i /></div>
+        <WaxFilter />
+        <button type="button" className="sr-only z-50 rounded-xl bg-primary px-4 py-3 text-on-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3" onClick={() => main.current?.focus()}>
+          Skip to content
+        </button>
+        <Header />
+        <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pt-5 pb-16 outline-none sm:px-6">
+          {tool ? <ToolScreen key={tool.id} tool={tool} /> : <Home />}
+        </main>
+        <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 pb-8 text-sm text-muted sm:px-6">
+          <span>CrayonPDF {__APP_VERSION__}</span>
+          <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setIntro(true)}>Show the intro</button>
+        </footer>
+        <AnimatePresence>
+          {intro && (
+            <Suspense fallback={null}>
+              <Intro onClose={() => { prefs.set('introSeen', 'yes'); setIntro(false); }} />
+            </Suspense>
+          )}
+        </AnimatePresence>
+      </LazyMotion>
+    </MotionConfig>
+  );
+}
+
+function Header() {
+  const current = useStore(theme);
+  const next = current === 'dark' ? 'light' : 'dark';
+  return (
+    <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
+      <div className="glass mx-auto flex max-w-6xl items-center justify-between rounded-[20px] py-1.5 pr-1.5 pl-3">
+        <a href="#/" className="flex min-h-11 items-center gap-2.5 rounded-xl pr-2 font-display text-xl font-extrabold tracking-tight" aria-label="CrayonPDF home">
+          <img src="./icon.svg" alt="" width="32" height="32" /> CrayonPDF
+        </a>
+        <IconButton label={`Use ${next} theme`} onClick={() => setTheme(next)}><Glyph name={current === 'dark' ? 'sun' : 'moon'} /></IconButton>
+      </div>
+    </header>
+  );
+}
+
+function ToolScreen({ tool }: { tool: ReadyTool }) {
+  // Take the files waiting on the home screen, then clear them so they aren't added again later.
+  const [initialFiles] = useState(() => tray.get().filter((f) => isKind(f, tool.accepts)));
+  useEffect(() => tray.set([]), []);
+  return (
+    <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+      <a href="#/" className="inline-flex min-h-11 items-center gap-1.5 pr-3 text-muted hover:text-ink"><Glyph name="back" /> All tools</a>
+      <div className="mt-1 mb-6 flex items-center gap-4">
+        <ToolIcon tool={tool} className="size-16 shrink-0" />
+        <div>
+          <h1 tabIndex={-1} className="text-3xl font-extrabold tracking-tight sm:text-4xl">{tool.name}</h1>
+          <p className="mt-1 text-muted">{tool.blurb}. Works on your device, nothing is uploaded.</p>
+        </div>
+      </div>
+      <ErrorBoundary>
+        <Suspense fallback={<p role="status" className="py-16 text-center text-muted">Opening {tool.name}…</p>}>
+          <tool.Component initialFiles={initialFiles} />
+        </Suspense>
+      </ErrorBoundary>
+    </m.div>
+  );
+}

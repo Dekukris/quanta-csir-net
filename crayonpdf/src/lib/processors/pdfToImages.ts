@@ -1,0 +1,81 @@
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import { errors, toAppError } from '../errors';
+import { baseName, padIndex } from '../format';
+import { parseRanges, rangeToIndices } from '../pageRange';
+import type { JobMap, JobResult, OnProgress } from '../types';
+import { setJpegDpi } from './imageInfo';
+
+/** The browser worker and the test runner each supply their own canvas. */
+export interface RenderEnv {
+  open(data: Uint8Array): Promise<PDFDocumentProxy>;
+  createCanvas(width: number, height: number): OffscreenCanvas;
+  toJpeg(canvas: OffscreenCanvas, quality: number): Promise<Uint8Array>;
+}
+
+// Beyond this, browsers hand back a blank canvas instead of an error.
+const MAX_SIDE = 16_000;
+const MAX_PIXELS = 64_000_000;
+
+/** Largest scale up to `wanted` that still fits in a canvas. */
+export function safeScale(width: number, height: number, wanted: number): number {
+  return Math.min(wanted, MAX_SIDE / Math.max(width, height), Math.sqrt(MAX_PIXELS / (width * height)));
+}
+
+export async function openPdf(file: File, env: RenderEnv): Promise<PDFDocumentProxy> {
+  if (file.size === 0) throw errors.empty(file.name);
+  try {
+    return await env.open(new Uint8Array(await file.arrayBuffer()));
+  } catch (error) {
+    throw toAppError(error, file.name);
+  }
+}
+
+export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv) {
+  const viewport = page.getViewport({ scale });
+  const canvas = env.createCanvas(Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height)));
+  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff' }).promise;
+  const jpeg = await env.toJpeg(canvas, quality);
+  // Free the pixels now; waiting for garbage collection can exhaust memory on long files.
+  canvas.width = canvas.height = 1;
+  page.cleanup();
+  return jpeg;
+}
+
+export async function pdfToImages(
+  { file, options }: JobMap['pdfToImages'],
+  onProgress: OnProgress,
+  env: RenderEnv,
+): Promise<JobResult> {
+  onProgress(0, `Opening ${file.name}`);
+  const doc = await openPdf(file, env);
+  try {
+    const indices = options.pages.trim()
+      ? [...new Set(parseRanges(options.pages, doc.numPages).flatMap(rangeToIndices))]
+      : Array.from({ length: doc.numPages }, (_, i) => i);
+    const stem = baseName(file.name);
+    const outputs = [];
+    const reduced: number[] = [];
+    for (const [done, index] of indices.entries()) {
+      onProgress(done / indices.length, `Drawing page ${index + 1} (${done + 1} of ${indices.length})`);
+      const page = await doc.getPage(index + 1);
+      const { width, height } = page.getViewport({ scale: 1 });
+      const wanted = options.dpi / 72;
+      const scale = safeScale(width, height, wanted);
+      if (scale < wanted) reduced.push(index + 1);
+      const jpeg = await renderPage(page, scale, options.quality / 100, env);
+      setJpegDpi(jpeg, Math.round(scale * 72));
+      outputs.push({
+        name: `${stem}-page-${padIndex(index + 1, doc.numPages)}.jpg`,
+        blob: new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }),
+      });
+    }
+    const notes = reduced.length
+      ? [`Page ${reduced.join(', ')} is too large for ${options.dpi} DPI, so it was saved at the highest DPI that fits.`]
+      : [];
+    return { outputs, notes };
+  } catch (error) {
+    throw toAppError(error, file.name);
+  } finally {
+    await doc.loadingTask.destroy();
+  }
+}

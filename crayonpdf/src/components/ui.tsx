@@ -1,0 +1,180 @@
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from 'react';
+
+export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
+
+/** Tells the CSS where the pointer is, so the liquid drop starts under it. */
+function trackPointer(e: PointerEvent<HTMLElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - box.top}px`);
+}
+
+const VARIANTS = {
+  primary: 'bg-primary text-on-primary font-semibold [--drop:var(--primary-hover)] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]',
+  glass: 'bg-tile text-ink font-medium border border-line [--drop:var(--tile-hover)] shadow-[inset_0_1px_0_var(--edge)]',
+};
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: keyof typeof VARIANTS;
+}
+export function Button({ variant = 'glass', className, type = 'button', ...rest }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      onPointerEnter={trackPointer}
+      className={cx(
+        'liquid inline-flex min-h-12 items-center justify-center gap-2 rounded-[18px] px-5 py-2 text-base disabled:cursor-not-allowed disabled:opacity-55',
+        VARIANTS[variant],
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function IconButton({ label, children, className, ...rest }: ButtonProps & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cx(
+        'inline-grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-tile-hover hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-35',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+const GLYPHS = {
+  up: 'm6 15 6-6 6 6',
+  down: 'm6 9 6 6 6-6',
+  close: 'M6 6l12 12M18 6 6 18',
+  back: 'M15 5l-7 7 7 7',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+  plus: 'M12 5v14M5 12h14',
+  sun: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',
+  search: 'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+};
+export function Glyph({ name, className = 'size-5' }: { name: keyof typeof GLYPHS; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={name === 'grip' ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={GLYPHS[name]} />
+    </svg>
+  );
+}
+
+interface Choice<T> {
+  value: T;
+  label: string;
+}
+/** A radio group that looks like a row of buttons. Native radios bring arrow-key support for free. */
+export function Choices<T extends string | number>({ legend, options, value, onChange, stacked }: {
+  legend: string;
+  options: Choice<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  stacked?: boolean;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 font-medium">{legend}</legend>
+      <div className={cx('grid gap-1.5', !stacked && 'auto-cols-fr grid-flow-col')}>
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={cx(
+              'flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-[0.95rem] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)',
+              stacked ? 'justify-start' : 'justify-center text-center',
+              o.value === value ? 'border-primary bg-primary font-semibold text-on-primary' : 'border-line bg-tile hover:bg-tile-hover',
+            )}
+          >
+            <input type="radio" name={legend} className="sr-only" checked={o.value === value} onChange={() => onChange(o.value)} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Slider({ label, value, onChange, min, max, format }: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  format: (value: number) => string;
+}) {
+  const id = useId();
+  return (
+    <div>
+      <div className="flex min-h-6 justify-between font-medium">
+        <label htmlFor={id}>{label}</label>
+        <span aria-hidden="true">{format(value)}</span>
+      </div>
+      <input id={id} type="range" min={min} max={max} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
+    </div>
+  );
+}
+
+export function TextField({ label, hint, error, className, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  error?: string | null;
+}) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block min-h-6 font-medium">{label}</label>
+      <input
+        id={id}
+        className={cx('min-h-12 w-full rounded-xl border bg-solid px-3.5 text-base text-ink', error ? 'border-danger' : 'border-control', className)}
+        aria-invalid={!!error}
+        aria-describedby={`${id}-hint`}
+        {...rest}
+      />
+      <p id={`${id}-hint`} aria-live="polite" className={cx('mt-1.5 text-sm', error ? 'text-danger' : 'text-muted')}>{error || hint}</p>
+    </div>
+  );
+}
+
+export function Checkbox({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-start gap-3 py-2">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-(--primary)" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        {label}
+        {hint && <span className="block text-sm text-muted">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+export function ProblemBox({ message, hint, children }: { message: string; hint: string; children?: ReactNode }) {
+  return (
+    <div role="alert" className="rounded-2xl border border-danger bg-solid p-4">
+      <p className="font-semibold text-danger">{message}</p>
+      <p className="mt-1">{hint}</p>
+      {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+    </div>
+  );
+}
+
+/** True once the element has come near the screen. Keeps long documents from drawing every page at once. */
+export function useSeen<E extends Element>() {
+  const ref = useRef<E>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setSeen(true), { rootMargin: '300px' });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [seen]);
+  return [ref, seen] as const;
+}

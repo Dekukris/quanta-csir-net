@@ -39,6 +39,12 @@ export async function download(page: Page, button: Locator) {
 
 export const textsOf = (bytes: Uint8Array) => pageTexts(new Blob([bytes as Uint8Array<ArrayBuffer>]));
 
+/** "1.5 MB" -> bytes */
+export function parseSize(text: string): number {
+  const [, value, unit] = /([\d.]+) (B|KB|MB)/.exec(text)!;
+  return Number(value) * { B: 1, KB: 1024, MB: 1024 ** 2 }[unit as 'B' | 'KB' | 'MB'];
+}
+
 /** A long, slow-to-draw PDF, for testing cancel and progress. */
 export async function heavyPdf(pages: number) {
   const doc = await PDFDocument.create();

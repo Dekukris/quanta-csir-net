@@ -38,10 +38,10 @@ export function usePdfFiles({ allowRestricted = false } = {}) {
     }
   }, [items, thumbs]);
 
-  const load = useCallback(
-    (files: File[], replace: boolean) => {
+  const add = useCallback(
+    (files: File[]) => {
       const added = files.map((file): PdfItem => ({ id: crypto.randomUUID(), file, pageCount: null, error: null, skip: [] }));
-      setItems((old) => (replace ? added : [...old, ...added]));
+      setItems((old) => [...old, ...added]);
       for (const { id, file } of added) {
         const patch = (change: Partial<PdfItem>) => setItems((all) => all.map((i) => (i.id === id ? { ...i, ...change } : i)));
         thumbs.open(id, file).then(
@@ -56,9 +56,7 @@ export function usePdfFiles({ allowRestricted = false } = {}) {
     },
     [thumbs, allowRestricted],
   );
-  const add = useCallback((files: File[]) => load(files, false), [load]);
-  const replace = useCallback((files: File[]) => load(files.slice(0, 1), true), [load]);
-  return { items, setItems, add, replace, thumbs };
+  return { items, setItems, add, thumbs };
 }
 
 const withName = (error: AppError, file: File) => (error.code === 'corrupt' ? errors.corrupt(file.name) : error);

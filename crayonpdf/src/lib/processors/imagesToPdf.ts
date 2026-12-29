@@ -9,22 +9,9 @@ import {
 import { errors, toAppError } from '../errors';
 import { baseName } from '../format';
 import type { ImagesToPdfOptions, JobMap, JobResult, OnProgress } from '../types';
+import type { ImageCodec } from './codec';
 import { jpegOrientation, sniffImage } from './imageInfo';
 import { savePdf } from './pdfDoc';
-
-export interface DecodedImage {
-  width: number;
-  height: number;
-  /** Encode as JPEG on a white background, at the given pixel size. */
-  toJpeg(width: number, height: number, quality: number): Promise<Uint8Array>;
-  close(): void;
-}
-
-/** Decoding needs a canvas, which differs between the browser and the test runner. */
-export interface ImageCodec {
-  /** Must apply EXIF orientation, so the result is already upright. */
-  decode(file: Blob): Promise<DecodedImage>;
-}
 
 const A4 = [595.28, 841.89] as const;
 const LETTER = [612, 792] as const;
@@ -94,9 +81,10 @@ async function addImagePage(doc: PDFDocument, file: File, options: ImagesToPdfOp
       const { box } = placeImage(decoded.width, decoded.height, options);
       const maxWidth = options.recompress ? (box.width / 72) * options.recompress.dpi : Infinity;
       const scale = Math.min(1, maxWidth / decoded.width);
-      const jpeg = await decoded.toJpeg(
+      const jpeg = await decoded.encode(
         Math.max(1, Math.round(decoded.width * scale)),
         Math.max(1, Math.round(decoded.height * scale)),
+        'image/jpeg',
         quality,
       );
       // Re-encoding a well-compressed image can make it bigger; then the original wins.

@@ -98,7 +98,7 @@ test.describe('JPG to PDF', () => {
     await openTool(page, 'jpg-to-pdf', ['photo.jpg']);
     await page.getByRole('button', { name: 'Make PDF' }).click();
     const big = await download(page, page.getByRole('button', downloadButton));
-    await page.getByLabel(/Keep original image quality/).uncheck();
+    await page.getByText('Low', { exact: true }).click();
     await page.getByText('72', { exact: true }).click();
     await page.getByRole('slider', { name: /Image quality/ }).fill('30');
     await page.getByRole('button', { name: 'Make PDF' }).click();
@@ -155,6 +155,7 @@ test.describe('Problems with files', () => {
     await expect(page.getByRole('alert')).toContainText('Choose a PDF file instead.');
     await openTool(page, 'pdf-to-jpg', ['corrupt.pdf']);
     await expect(page.getByRole('alert')).toContainText('“corrupt.pdf” is damaged');
+    await page.getByRole('button', { name: 'Remove corrupt.pdf' }).click();
     await page.getByTestId('file-input').setInputFiles(fixturePath('locked.pdf'));
     await expect(page.getByRole('alert')).toContainText('save a copy without the password');
   });

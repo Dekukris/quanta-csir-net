@@ -1,6 +1,7 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { describe, expect, it } from 'vitest';
-import { pdfToImages, safeScale } from '../../src/lib/processors/pdfToImages';
+import { safeScale } from '../../src/lib/processors/codec';
+import { estimatePdfToImages, pdfToImages } from '../../src/lib/processors/pdfToImages';
 import type { PdfToImagesOptions } from '../../src/lib/types';
 import { fixture, renderEnv } from './helpers';
 
@@ -48,6 +49,12 @@ describe('pdfToImages', () => {
     ['corrupt.pdf', 'corrupt'],
   ])('explains what is wrong with %s', async (name, code) => {
     await expect(run(name)).rejects.toMatchObject({ code });
+  });
+  it('estimates close to the real size', async () => {
+    const payload = { file: fixture('report.pdf'), options: { dpi: 150, quality: 70, pages: '' } as const };
+    const real = (await pdfToImages(payload, () => {}, renderEnv)).outputs.reduce((s, o) => s + o.blob.size, 0);
+    const guess = await estimatePdfToImages(payload, renderEnv);
+    expect(Math.abs(guess / real - 1)).toBeLessThan(0.1);
   });
   it('rejects pages that do not exist', async () => {
     await expect(run('report.pdf', { pages: '9' })).rejects.toMatchObject({ code: 'bad-range' });

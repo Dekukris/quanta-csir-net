@@ -6,7 +6,9 @@ export default defineConfig({
   timeout: 20_000,
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173', trace: 'off', actionTimeout: 5_000 },
+  use: { baseURL: 'http://localhost:4173', trace: 'off', actionTimeout: 5_000,
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

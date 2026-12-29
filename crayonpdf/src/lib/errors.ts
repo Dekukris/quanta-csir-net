@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'empty'
   | 'bad-range'
   | 'out-of-memory'
+  | 'target'
   | 'unknown';
 
 /** An error whose text is written for the person using the app: what happened, then what to do next. */

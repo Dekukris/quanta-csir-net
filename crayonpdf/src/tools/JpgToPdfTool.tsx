@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DropOverlay, DropZone, FileButton, useFileIntake, useWindowDrop } from '../components/files';
+import { ImagePreview } from '../components/ImagePreview';
 import { JobPanel } from '../components/JobPanel';
+import { QualityPicker } from '../components/QualityPicker';
 import { SortableList } from '../components/SortableList';
-import { Checkbox, Choices, Glyph, Slider } from '../components/ui';
+import { Choices, Glyph, Slider } from '../components/ui';
 import { formatBytes, plural } from '../lib/format';
+import { EXPORT, matchExport } from '../lib/quality';
 import type { Dpi, ImagesToPdfOptions, Margin, Orientation, PageSize } from '../lib/types';
 import { useInitialFiles } from '../lib/useInitialFiles';
-import { useJob } from '../lib/useJob';
+import { useEstimate, useJob } from '../lib/useJob';
 import { DPI_OPTIONS, formatQuality } from './options';
 import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
@@ -29,7 +32,10 @@ export default function JpgToPdfTool({ initialFiles }: ToolProps) {
   const [dpi, setDpi] = useState<Dpi>(150);
   const [quality, setQuality] = useState(80);
   const options: ImagesToPdfOptions = { pageSize, orientation, margin, recompress: keep ? null : { dpi, quality } };
-  const job = useJob(`${items.map((i) => i.id).join()}|${JSON.stringify(options)}`);
+  const inputs = `${items.map((i) => i.id).join()}|${JSON.stringify(options)}`;
+  const job = useJob(inputs);
+  const payload = { files: items.map((i) => i.file), options };
+  const estimate = useEstimate(inputs, 'imagesToPdf', items.length ? [payload] : null);
 
   if (items.length === 0) {
     return (
@@ -52,17 +58,22 @@ export default function JpgToPdfTool({ initialFiles }: ToolProps) {
           )}
           <Choices legend="Margin" value={margin} onChange={setMargin}
             options={[{ value: 'none', label: 'None' }, { value: 'small', label: 'Small' }, { value: 'large', label: 'Large' }]} />
-          <div>
-            <Checkbox label="Keep original image quality" hint="Turn off for a smaller file" checked={keep} onChange={setKeep} />
-            {!keep && (
-              <div className="mt-3 grid gap-4">
-                <Choices legend="DPI" value={dpi} onChange={setDpi} options={DPI_OPTIONS} />
-                <Slider label="Image quality" min={10} max={100} value={quality} onChange={setQuality} format={formatQuality} />
-              </div>
-            )}
-          </div>
-          <JobPanel job={job} action="Make PDF" zipName="images.zip"
-            onRun={() => job.run('imagesToPdf', { files: items.map((i) => i.file), options })} />
+          <QualityPicker value={keep ? 'original' : matchExport(dpi, quality)}
+            onChange={(q) => {
+              setKeep(q === 'original');
+              if (q !== 'original') {
+                setDpi(EXPORT[q].dpi);
+                setQuality(EXPORT[q].quality);
+              }
+            }} />
+          {!keep && (
+            <>
+              <Choices legend="DPI" value={dpi} onChange={setDpi} options={DPI_OPTIONS} />
+              <Slider label="Image quality" min={10} max={100} value={quality} onChange={setQuality} format={formatQuality} />
+            </>
+          )}
+          <JobPanel job={job} estimate={estimate} action="Make PDF" zipName="images.zip"
+            onRun={() => job.run('imagesToPdf', [payload])} />
         </>
       }
     >
@@ -74,14 +85,4 @@ export default function JpgToPdfTool({ initialFiles }: ToolProps) {
       <DropOverlay show={over} text="Drop to add" />
     </ToolLayout>
   );
-}
-
-function ImagePreview({ file }: { file: File }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const created = URL.createObjectURL(file);
-    setUrl(created);
-    return () => URL.revokeObjectURL(created);
-  }, [file]);
-  return <img src={url} alt="" loading="lazy" decoding="async" className="size-16 shrink-0 rounded-lg border border-line bg-white object-contain" />;
 }

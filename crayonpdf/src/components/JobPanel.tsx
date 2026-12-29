@@ -1,7 +1,8 @@
+import type { AppError } from '../lib/errors';
 import { openBlob, saveBlob } from '../lib/files';
 import { formatBytes, plural } from '../lib/format';
 import type { JobResult } from '../lib/types';
-import { useJob, type Job } from '../lib/useJob';
+import { useDirectJob, type Estimate, type Job } from '../lib/useJob';
 import { Button, Glyph, ProblemBox } from './ui';
 
 export function Progress({ done, label, onCancel }: { done: number; label: string; onCancel: () => void }) {
@@ -21,7 +22,7 @@ export function Progress({ done, label, onCancel }: { done: number; label: strin
 }
 
 /** Everything below a tool's options: the run button, then progress, then the result or what went wrong. */
-export function JobPanel({ job, action, onRun, disabled, reason, zipName }: {
+export function JobPanel({ job, action, onRun, disabled, reason, zipName, estimate, before }: {
   job: Job;
   action: string;
   onRun: () => void;
@@ -29,13 +30,17 @@ export function JobPanel({ job, action, onRun, disabled, reason, zipName }: {
   /** Why the button is disabled. */
   reason?: string;
   zipName: string;
+  estimate?: Estimate;
+  /** Input size, to compare the estimate with. */
+  before?: number;
 }) {
   const { state } = job;
   if (state.status === 'running') return <Progress done={state.done} label={state.label} onCancel={job.cancel} />;
-  if (state.status === 'done') return <Result result={state.result} zipName={zipName} />;
+  if (state.status === 'done') return <Result result={state.result} failures={state.failures} zipName={zipName} />;
   return (
     <div className="grid gap-3">
       {state.status === 'error' && <ProblemBox message={state.error.message} hint={state.error.hint} />}
+      {estimate && !disabled && <EstimateLine estimate={estimate} before={before} />}
       <Button variant="primary" className="min-h-14 w-full text-lg" onClick={onRun} disabled={disabled}>
         {state.status === 'error' ? 'Try again' : action}
       </Button>
@@ -44,13 +49,36 @@ export function JobPanel({ job, action, onRun, disabled, reason, zipName }: {
   );
 }
 
-function Result({ result: { outputs, notes }, zipName }: { result: JobResult; zipName: string }) {
-  const zip = useJob(zipName);
+function EstimateLine({ estimate, before }: { estimate: Estimate; before?: number }) {
+  if (estimate.status === 'none') return null;
+  return (
+    <p className="flex justify-between gap-3" data-testid="estimate">
+      <span className="text-muted">Estimated size</span>
+      <span className="text-right font-semibold">
+        {estimate.status === 'working' ? 'Working it out…' : `About ${formatBytes(Math.round(estimate.bytes))}`}
+        {estimate.status === 'ready' && before !== undefined && <span className="block text-sm font-normal text-muted">now {formatBytes(before)}</span>}
+      </span>
+    </p>
+  );
+}
+
+function SizeChange({ before, after }: { before: number; after: number }) {
+  const change = Math.round((1 - after / before) * 100);
+  return (
+    <p className="rounded-xl border border-line bg-solid p-3" data-testid="size-change">
+      <span className="text-muted">{formatBytes(before)} → </span>
+      <span className="text-lg font-semibold">{formatBytes(after)}</span>
+      <span className="block text-sm">{change > 0 ? `${change}% smaller` : change < 0 ? `${-change}% larger` : 'About the same size'}</span>
+    </p>
+  );
+}
+
+export function Result({ result: { outputs, notes, before }, failures = [], zipName }: { result: JobResult; failures?: AppError[]; zipName: string }) {
+  const zip = useDirectJob();
   const total = outputs.reduce((sum, o) => sum + o.blob.size, 0);
   const only = outputs.length === 1 ? outputs[0]! : null;
   const downloadAll = async () => {
-    const made =
-      zip.state.status === 'done' ? zip.state.result : await zip.run('zip', { files: outputs, name: zipName });
+    const made = await zip.run('zip', { files: outputs, name: zipName });
     if (made) saveBlob(made.outputs[0]!.blob, zipName);
   };
   return (
@@ -59,6 +87,8 @@ function Result({ result: { outputs, notes }, zipName }: { result: JobResult; zi
         <span className="grid size-8 place-items-center rounded-full bg-primary text-on-primary"><Glyph name="check" /></span>
         {only ? 'Your file is ready' : `${plural(outputs.length, 'file')} ready`}
       </p>
+      {failures.map((f, i) => <ProblemBox key={i} message={f.message} hint={f.hint} />)}
+      {before !== undefined && <SizeChange before={before} after={total} />}
       {notes.map((note) => <p key={note} className="rounded-xl border border-line bg-solid p-3 text-sm">{note}</p>)}
       {only ? (
         <>
@@ -80,8 +110,8 @@ function Result({ result: { outputs, notes }, zipName }: { result: JobResult; zi
           )}
           <p className="text-sm text-muted">About {formatBytes(total)} in total, or pick single files:</p>
           <ul className="max-h-72 overflow-y-auto rounded-xl border border-line bg-solid" tabIndex={0} aria-label="Files">
-            {outputs.map((o) => (
-              <li key={o.name} className="border-b border-line last:border-0">
+            {outputs.map((o, i) => (
+              <li key={i} className="border-b border-line last:border-0">
                 <button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left text-sm -outline-offset-3 hover:bg-tile-hover" onClick={() => saveBlob(o.blob, o.name)}>
                   <span className="min-w-0 truncate"><span className="sr-only">Download </span>{o.name}</span>
                   <span className="shrink-0 text-muted">{formatBytes(o.blob.size)}</span>

@@ -73,17 +73,22 @@ test.describe('Accessibility', () => {
     ['split', 'split', ['report.pdf']],
     ['jpg-to-pdf', 'jpg-to-pdf', ['photo.jpg', 'logo.png']],
     ['pdf-to-jpg', 'pdf-to-jpg', ['report.pdf']],
+    ['compress', 'compress', ['photos.pdf', 'report.pdf']],
+    ['resize', 'resize', ['photo.jpg']],
+    ['scan', 'scan-to-pdf', ['desk.jpg']],
+    ['jobs', 'jobs', []],
   ];
   for (const scheme of ['light', 'dark'] as const) {
     for (const [name, route, files] of screens) {
       test(`${name} has no axe violations and full-size targets (${scheme})`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
         await openTool(page, route, files);
-        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId('page-thumb').first()).toBeVisible();
+        if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(name === 'compress' ? 'file-row' : 'page-thumb').first()).toBeVisible();
+        if (name === 'scan') await expect(page.getByTestId('scan-preview')).toBeVisible();
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`)).toEqual([]);
 
-        const small = await page.locator('button:visible:not(.sr-only), a:visible, label:has(input):visible, input[type=search]:visible').evaluateAll((all) =>
+        const small = await page.locator('button:visible:not(.sr-only), a:visible, label:has(input):visible, input[type=search]:visible, select:visible').evaluateAll((all) =>
           all.map((el) => ({ box: el.getBoundingClientRect(), text: el.textContent || el.getAttribute('aria-label') }))
             .filter(({ box }) => box.width > 1 && (box.height < 43.9 || box.width < 43.9))
             .map(({ box, text }) => `${text} ${box.width}x${box.height}`),
@@ -108,9 +113,10 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Split PDF' })).toBeFocused();
     await expect(page.getByRole('button', { name: 'Make 1 file' })).toBeEnabled();
     const radio = page.getByRole('radio', { name: 'Pick pages' });
-    for (let i = 0; i < 10 && !(await radio.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 12 && !(await radio.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab'); // picture quality
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Make 4 files' })).toBeFocused();
     await page.keyboard.press('Enter');

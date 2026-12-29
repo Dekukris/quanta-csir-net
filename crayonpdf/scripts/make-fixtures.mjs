@@ -103,6 +103,43 @@ function grain(canvas) {
   return canvas;
 }
 
+/** A picture-heavy PDF: one JPG used twice, a see-through PNG, and text. */
+async function photos() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const jpg = await doc.embedJpg(grain(quadrants(1800, 1200)).toBuffer('image/jpeg', 95));
+  const png = await doc.embedPng(grain(quadrants(600, 600)).toBuffer('image/png'));
+  for (const image of [jpg, png, jpg]) {
+    const page = doc.addPage([612, 792]);
+    page.drawText('STAYS-REAL-TEXT', { x: 56, y: 740, size: 20, font });
+    page.drawImage(image, { x: 56, y: 200, width: 500, height: 500 * (image.height / image.width) });
+  }
+  fixture('photos.pdf', await doc.save());
+}
+
+/** A sheet of paper lying at an angle on a dark desk, photographed slightly from the side. */
+function desk() {
+  const canvas = createCanvas(1200, 1600);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#4a3a2c';
+  ctx.fillRect(0, 0, 1200, 1600);
+  const corners = [[230, 210], [1010, 300], [960, 1400], [140, 1290]];
+  const at = (u, v) => [0, 1].map((k) =>
+    (corners[0][k] * (1 - u) + corners[1][k] * u) * (1 - v) + (corners[3][k] * (1 - u) + corners[2][k] * u) * v);
+  const shape = (points, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    points.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.fill();
+  };
+  shape(corners, '#f4f1ea');
+  const patch = (u, v, w, h, color) => shape([at(u, v), at(u + w, v), at(u + w, v + h), at(u, v + h)], color);
+  // Coloured squares at the quarter points, and lines of "text" in between.
+  [['#e02020', 0.2, 0.2], ['#20a040', 0.7, 0.2], ['#2040e0', 0.2, 0.7], ['#f0d020', 0.7, 0.7]].forEach(([c, u, v]) => patch(u, v, 0.1, 0.1, c));
+  for (let v = 0.36; v < 0.64; v += 0.04) patch(0.12, v, 0.76, 0.012, '#222');
+  fixture('desk.jpg', grain(canvas).toBuffer('image/jpeg', 90));
+}
+
 function images() {
   const jpeg = grain(quadrants(900, 600)).toBuffer('image/jpeg', 90);
   fixture('photo.jpg', jpeg);
@@ -110,7 +147,8 @@ function images() {
   fixture('photo.webp', quadrants(600, 300).toBuffer('image/webp', 90));
 }
 
-await Promise.all([report(), letter(), form(), sample()]);
+await Promise.all([report(), letter(), form(), sample(), photos()]);
 images();
+desk();
 fixture('corrupt.pdf', '%PDF-1.7\nthis file stops being a PDF right about here');
 fixture('not-a-pdf.pdf', 'Dear diary, this is just text.');

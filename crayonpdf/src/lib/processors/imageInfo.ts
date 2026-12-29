@@ -47,3 +47,23 @@ export function setJpegDpi(jpeg: Uint8Array, dpi: number): Uint8Array {
   if (isJfif) jpeg.set([1, dpi >> 8, dpi & 0xff, dpi >> 8, dpi & 0xff], 13);
   return jpeg;
 }
+
+/** Remove EXIF blocks from a JPEG, leaving the picture data untouched. */
+export function stripExif(jpeg: Uint8Array): Uint8Array {
+  const keep: Uint8Array[] = [jpeg.subarray(0, 2)];
+  let at = 2;
+  while (at + 4 <= jpeg.length && jpeg[at] === 0xff && jpeg[at + 1] !== 0xda) {
+    const end = at + 2 + (jpeg[at + 2]! << 8) + jpeg[at + 3]!;
+    if (jpeg[at + 1] !== 0xe1) keep.push(jpeg.subarray(at, end));
+    at = end;
+  }
+  if (at === 2 || keep.length === 0) return jpeg;
+  keep.push(jpeg.subarray(at));
+  const out = new Uint8Array(keep.reduce((sum, part) => sum + part.length, 0));
+  let to = 0;
+  for (const part of keep) {
+    out.set(part, to);
+    to += part.length;
+  }
+  return out;
+}

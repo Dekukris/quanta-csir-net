@@ -21,8 +21,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   worker: { format: 'es' },
-  // Only workers import these, so Vite would otherwise find them mid-job and reload the page.
-  optimizeDeps: { include: ['pdf-lib', 'jszip', 'pdfjs-dist/legacy/build/pdf.mjs'] },
+  // These load on demand, so Vite would otherwise find them mid-job and reload the page.
+  optimizeDeps: { include: ['dexie', 'pdf-lib', 'jszip', 'pdfjs-dist/legacy/build/pdf.mjs'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 700 },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
 });

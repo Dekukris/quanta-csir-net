@@ -1,4 +1,4 @@
-import type { JobMessage } from '../workers/host';
+import type { JobMessage, WorkerRequest } from '../workers/host';
 import { AppError, fromErrorShape, toAppError } from './errors';
 import type { JobKind, JobMap, JobResult, OnProgress } from './types';
 
@@ -9,7 +9,10 @@ const pdfWorker = () => new Worker(new URL('../workers/pdf.worker.ts', import.me
 const createWorker: Record<JobKind, () => Worker> = {
   merge: pdfWorker,
   split: pdfWorker,
+  compress: pdfWorker,
   imagesToPdf: pdfWorker,
+  resize: pdfWorker,
+  scan: pdfWorker,
   pdfToImages: () =>
     new Worker(new URL('../workers/render.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() }),
   zip: () => new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' }),
@@ -17,15 +20,32 @@ const createWorker: Record<JobKind, () => Worker> = {
 export const createThumbsWorker = () =>
   new Worker(new URL('../workers/thumbs.worker.ts', import.meta.url), { type: 'module', name: pdfjsAssets() });
 
+export const createScanWorker = () => new Worker(new URL('../workers/scan.worker.ts', import.meta.url), { type: 'module' });
+
+type Reply = Exclude<JobMessage, { type: 'progress' | 'error' }>;
+
 /** Run one job in its own worker. Aborting stops it at once and frees its memory. */
-export function runJob<K extends JobKind>(
+export async function runJob<K extends JobKind>(
   kind: K,
   payload: JobMap[K],
   { signal, onProgress }: { signal: AbortSignal; onProgress: OnProgress },
 ): Promise<JobResult> {
+  const reply = await callWorker({ kind, payload } as WorkerRequest, signal, onProgress);
+  if (reply.type !== 'done') throw new Error('Unexpected reply');
+  return reply.result;
+}
+
+/** Predict a job's output size in bytes by doing a small sample of the work. */
+export async function estimateJob<K extends JobKind>(kind: K, payload: JobMap[K], signal: AbortSignal): Promise<number> {
+  const reply = await callWorker({ kind, payload, estimate: true } as WorkerRequest, signal, () => {});
+  if (reply.type !== 'estimate') throw new Error('Unexpected reply');
+  return reply.bytes;
+}
+
+function callWorker(request: WorkerRequest, signal: AbortSignal, onProgress: OnProgress): Promise<Reply> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
-    const worker = createWorker[kind]();
+    const worker = createWorker[request.kind]();
     const stop = () => {
       worker.terminate();
       signal.removeEventListener('abort', onAbort);
@@ -38,8 +58,8 @@ export function runJob<K extends JobKind>(
     worker.onmessage = ({ data }: MessageEvent<JobMessage>) => {
       if (data.type === 'progress') return onProgress(data.done, data.label);
       stop();
-      if (data.type === 'done') resolve(data.result);
-      else reject(fromErrorShape(data.error));
+      if (data.type === 'error') reject(fromErrorShape(data.error));
+      else resolve(data);
     };
     worker.onerror = (event) => {
       stop();
@@ -49,6 +69,6 @@ export function runJob<K extends JobKind>(
           : new AppError('unknown', 'This tool couldn’t start.', 'Check your connection, reload the page, then try again.'),
       );
     };
-    worker.postMessage({ kind, payload });
+    worker.postMessage(request);
   });
 }

@@ -3,22 +3,15 @@ import { errors, toAppError } from '../errors';
 import { baseName, padIndex } from '../format';
 import { parseRanges, rangeToIndices } from '../pageRange';
 import type { JobMap, JobResult, OnProgress } from '../types';
+import { safeScale } from './codec';
 import { setJpegDpi } from './imageInfo';
+import { sample } from './sample';
 
 /** The browser worker and the test runner each supply their own canvas. */
 export interface RenderEnv {
   open(data: Uint8Array): Promise<PDFDocumentProxy>;
   createCanvas(width: number, height: number): OffscreenCanvas;
   toJpeg(canvas: OffscreenCanvas, quality: number): Promise<Uint8Array>;
-}
-
-// Beyond this, browsers hand back a blank canvas instead of an error.
-const MAX_SIDE = 16_000;
-const MAX_PIXELS = 64_000_000;
-
-/** Largest scale up to `wanted` that still fits in a canvas. */
-export function safeScale(width: number, height: number, wanted: number): number {
-  return Math.min(wanted, MAX_SIDE / Math.max(width, height), Math.sqrt(MAX_PIXELS / (width * height)));
 }
 
 export async function openPdf(file: File, env: RenderEnv): Promise<PDFDocumentProxy> {
@@ -78,4 +71,17 @@ export async function pdfToImages(
   } finally {
     await doc.loadingTask.destroy();
   }
+}
+
+/** Draw a few spread-out pages for real and scale up. */
+export async function estimatePdfToImages({ file, options }: JobMap['pdfToImages'], env: RenderEnv): Promise<number> {
+  const doc = await openPdf(file, env);
+  const count = doc.numPages;
+  await doc.loadingTask.destroy();
+  const wanted = options.pages.trim()
+    ? [...new Set(parseRanges(options.pages, count).flatMap(rangeToIndices))]
+    : Array.from({ length: count }, (_, i) => i);
+  const picked = sample(wanted);
+  const { outputs } = await pdfToImages({ file, options: { ...options, pages: picked.map((p) => p + 1).join() } }, () => {}, env);
+  return (outputs.reduce((sum, o) => sum + o.blob.size, 0) / picked.length) * wanted.length;
 }

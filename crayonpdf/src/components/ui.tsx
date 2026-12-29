@@ -74,12 +74,15 @@ interface Choice<T> {
   label: string;
 }
 /** A radio group that looks like a row of buttons. Native radios bring arrow-key support for free. */
-export function Choices<T extends string | number>({ legend, options, value, onChange, stacked }: {
+export function Choices<T extends string | number>({ legend, options, value, onChange, stacked, compact }: {
   legend: string;
   options: Choice<T>[];
-  value: T;
+  /** null when the current settings match none of the options. */
+  value: T | null;
   onChange: (value: T) => void;
   stacked?: boolean;
+  /** Tighter padding, for four options in a narrow panel. */
+  compact?: boolean;
 }) {
   return (
     <fieldset>
@@ -89,7 +92,8 @@ export function Choices<T extends string | number>({ legend, options, value, onC
           <label
             key={o.value}
             className={cx(
-              'flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-[0.95rem] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)',
+              'flex min-h-11 items-center rounded-xl border py-1.5 text-[0.95rem] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)',
+              compact ? 'px-1' : 'px-3',
               stacked ? 'justify-start' : 'justify-center text-center',
               o.value === value ? 'border-primary bg-primary font-semibold text-on-primary' : 'border-line bg-tile hover:bg-tile-hover',
             )}

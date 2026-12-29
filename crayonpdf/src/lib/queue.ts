@@ -1,0 +1,201 @@
+import { AppError, toAppError, toErrorShape } from './errors';
+import type { JobFiles } from './db';
+import { isFinished, MAX_ATTEMPTS, planPrune, type JobMeta } from './history';
+import { runJob } from './jobs';
+import { createStore } from './store';
+import type { JobKind, JobMap, JobResult } from './types';
+
+export interface QueueJob extends JobMeta {
+  /** 0-1 */
+  done: number;
+  step: string;
+}
+
+/**
+ * Every job in the app goes through here, one at a time, so heavy jobs don't fight over memory.
+ * Work is saved to IndexedDB as it's added and carries on after a refresh or crash. Saving is best effort:
+ * if storage is full or blocked, jobs still run, they just can't be resumed.
+ */
+export const queue = createStore<QueueJob[]>([]);
+
+const files = new Map<string, JobFiles>();
+const releases = new Map<string, () => void>();
+let current: { id: string; controller: AbortController } | null = null;
+
+const patch = (id: string, change: Partial<QueueJob>) => queue.set(queue.get().map((j) => (j.id === id ? { ...j, ...change } : j)));
+const find = (id: string) => queue.get().find((j) => j.id === id);
+const toMeta = ({ done: _done, step: _step, ...meta }: QueueJob): JobMeta => meta;
+
+// Dexie loads on first use, which keeps it out of the first paint.
+type Db = (typeof import('./db'))['db'];
+let opened: Promise<{ db: Db }> | null = null;
+const openDb = () => (opened ??= import('./db').catch((error) => {
+    opened = null; // e.g. the connection dropped: try again next time
+    throw error;
+  }));
+let writes: Promise<unknown> = Promise.resolve();
+/** Writes run in order, and a failed one never stops the app. */
+function save(write: (db: Db) => Promise<unknown>): Promise<unknown> {
+  return (writes = writes.then(async () => write((await openDb()).db)).catch((e) => console.info('Not saved for later:', e)));
+}
+
+/** Hold a lock for as long as this tab owns the job, so a second tab doesn't pick up the same work. */
+function claim(id: string, ifAvailable = false): Promise<boolean> {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    navigator.locks
+      .request(`crayonpdf-job-${id}`, { ifAvailable }, (lock) => {
+        resolve(lock !== null);
+        return lock ? new Promise<void>((release) => releases.set(id, release)) : undefined;
+      })
+      .catch(() => resolve(true));
+  });
+}
+function release(id: string) {
+  releases.get(id)?.();
+  releases.delete(id);
+}
+
+export function labelFor(payload: JobMap[JobKind]): string {
+  const p = payload as Partial<{ file: File; files: { name: string }[]; items: { file: File }[]; pages: { file: File }[] }>;
+  const names = p.file ? [p.file.name] : (p.files ?? (p.items ?? p.pages)!.map((i) => i.file)).map((f) => f.name);
+  return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0]!;
+}
+
+/** Add one job per payload. Returns their ids. */
+export function enqueue<K extends JobKind>(kind: K, payloads: JobMap[K][]): string[] {
+  const now = Date.now();
+  const jobs = payloads.map((payload, i): QueueJob => ({
+    id: crypto.randomUUID(), kind, label: labelFor(payload), status: 'waiting',
+    createdAt: now + i, attempts: 0, filesKept: true, done: 0, step: 'Waiting',
+  }));
+  jobs.forEach((job, i) => {
+    files.set(job.id, { id: job.id, payload: payloads[i]! });
+    void claim(job.id);
+    void save((db) => db.transaction('rw', db.jobs, db.files, async () => {
+      await db.jobs.put(toMeta(job));
+      await db.files.put({ id: job.id, payload: payloads[i]! });
+    }));
+  });
+  queue.set([...queue.get(), ...jobs]);
+  void pump();
+  return jobs.map((j) => j.id);
+}
+
+async function pump(): Promise<void> {
+  if (current) return;
+  const job = queue.get().find((j) => j.status === 'waiting');
+  if (!job) return;
+  const controller = new AbortController();
+  current = { id: job.id, controller };
+  const attempts = job.attempts + 1;
+  patch(job.id, { status: 'running', attempts, step: 'Starting' });
+  try {
+    // On a resumed job, record the attempt before starting: if this one crashes the tab, it must count.
+    const saved = save((db) => db.jobs.update(job.id, { status: 'running', attempts }));
+    if (job.attempts > 0) await saved;
+    const payload = files.get(job.id)?.payload;
+    if (!payload) throw new AppError('unknown', 'The file for this job is no longer saved.', 'Add the file again to start over.');
+    const result = await runJob(job.kind, payload as JobMap[JobKind], {
+      signal: controller.signal,
+      onProgress: (done, step) => patch(job.id, { done, step }),
+    });
+    finish(job.id, { status: 'done', count: result.outputs.length, size: result.outputs.reduce((s, o) => s + o.blob.size, 0) }, { id: job.id, result });
+  } catch (error) {
+    if (!controller.signal.aborted) finish(job.id, { status: 'failed', error: toErrorShape(toAppError(error)) });
+  } finally {
+    current = null;
+    void pump();
+  }
+}
+
+function finish(id: string, change: Partial<QueueJob>, kept?: JobFiles) {
+  if (kept) files.set(id, kept); // the result replaces the input, which is no longer needed
+  patch(id, { ...change, finishedAt: Date.now(), done: 1 });
+  const job = find(id);
+  if (!job) return;
+  void save((db) => db.transaction('rw', db.jobs, db.files, async () => {
+    await db.jobs.put(toMeta(job));
+    if (kept) await db.files.put(kept);
+  }));
+  release(id);
+  prune();
+}
+
+function prune() {
+  const { remove, dropFiles } = planPrune(queue.get().map(toMeta), Date.now());
+  if (remove.length) forget(remove);
+  if (!dropFiles.length) return;
+  const drop = new Set(dropFiles);
+  queue.set(queue.get().map((j) => (drop.has(j.id) ? { ...j, filesKept: false } : j)));
+  dropFiles.forEach((id) => files.delete(id));
+  void save(async (db) => {
+    await db.files.bulkDelete(dropFiles);
+    await db.jobs.where('id').anyOf(dropFiles).modify({ filesKept: false });
+  });
+}
+
+/** Remove jobs entirely, stopping any that are running. */
+export function forget(ids: string[]) {
+  const gone = new Set(ids);
+  queue.set(queue.get().filter((j) => !gone.has(j.id)));
+  if (current && gone.has(current.id)) current.controller.abort();
+  ids.forEach((id) => {
+    files.delete(id);
+    release(id);
+  });
+  void save((db) => db.transaction('rw', db.jobs, db.files, () => Promise.all([db.jobs.bulkDelete(ids), db.files.bulkDelete(ids)])));
+}
+
+export const clearHistory = () => forget(queue.get().filter(isFinished).map((j) => j.id));
+
+export async function retry(id: string) {
+  await loadFiles(id);
+  void claim(id);
+  patch(id, { status: 'waiting', attempts: 0, error: undefined, done: 0, step: 'Waiting', finishedAt: undefined });
+  const job = find(id);
+  if (job) void save((db) => db.jobs.put(toMeta(job)));
+  void pump();
+}
+
+async function loadFiles(id: string): Promise<JobFiles | undefined> {
+  if (!files.has(id)) {
+    await save(async (db) => {
+      const saved = await db.files.get(id);
+      if (saved) files.set(id, saved);
+    });
+  }
+  return files.get(id);
+}
+export const loadResult = async (id: string): Promise<JobResult | null> => (await loadFiles(id))?.result ?? null;
+/** The result if it's already in memory. Always true for jobs that finished in this tab. */
+export const peekResult = (id: string): JobResult | null => files.get(id)?.result ?? null;
+
+let restored: Promise<unknown> | null = null;
+/** Bring back history, and carry on with anything a refresh or crash interrupted. */
+export function restoreQueue() {
+  return (restored ??= save(async (db) => {
+    const known = new Set(queue.get().map((j) => j.id));
+    const saved = (await db.jobs.orderBy('createdAt').toArray()).filter((j) => !known.has(j.id));
+    const back: QueueJob[] = [];
+    for (const job of saved) {
+      if (isFinished(job)) {
+        back.push({ ...job, done: 1, step: '' });
+        continue;
+      }
+      if (!(await claim(job.id, true))) continue; // another tab is working on it
+      const input = await db.files.get(job.id);
+      if (input) files.set(job.id, input);
+      if (job.attempts >= MAX_ATTEMPTS) {
+        const error = { code: 'unknown', message: 'This job stopped the app twice, so it was set aside.', hint: 'Try fewer pages or a lower quality, or retry with other tabs closed.' } as const;
+        const failed: JobMeta = { ...job, status: 'failed', error, finishedAt: Date.now() };
+        await db.jobs.put(failed);
+        release(job.id);
+        back.push({ ...failed, done: 1, step: '' });
+      } else back.push({ ...job, status: 'waiting', done: 0, step: 'Waiting' });
+    }
+    queue.set([...back, ...queue.get()]);
+    prune();
+    void pump();
+  }));
+}

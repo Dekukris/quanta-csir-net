@@ -7,10 +7,41 @@ export interface JobResult {
   outputs: OutputFile[];
   /** Things the user should know about the result, in plain language. */
   notes: string[];
+  /** Total size of the input, when the point of the job was to make it smaller. */
+  before?: number;
 }
 
 /** `done` runs from 0 to 1. */
 export type OnProgress = (done: number, label: string) => void;
+
+/** Low is the smallest file. Original means pictures are not touched. */
+export type Quality = 'low' | 'medium' | 'high' | 'original';
+
+export type CompressMode = { kind: 'preset'; quality: Exclude<Quality, 'original'> } | { kind: 'target'; bytes: number };
+
+export type ImageFormat = 'keep' | 'jpeg' | 'png' | 'webp';
+export type ResizeMode =
+  | { kind: 'dimensions'; width: number | null; height: number | null; stretch: boolean }
+  | { kind: 'percent'; percent: number }
+  | { kind: 'target'; bytes: number };
+export interface ResizeOptions {
+  mode: ResizeMode;
+  format: ImageFormat;
+  quality: Quality;
+}
+
+/** Corners as fractions of the image (0-1): top-left, top-right, bottom-right, bottom-left. */
+export type Quad = [Point, Point, Point, Point];
+export interface Point {
+  x: number;
+  y: number;
+}
+export type ScanFilter = 'color' | 'gray' | 'bw';
+export interface ScanOptions {
+  filter: ScanFilter;
+  quality: Quality;
+  output: 'pdf' | 'jpg';
+}
 
 export type SplitMode =
   | { kind: 'ranges'; ranges: string; combine: boolean }
@@ -39,8 +70,11 @@ export interface PdfToImagesOptions {
 }
 
 export interface JobMap {
-  merge: { items: { file: File; skip: number[] }[] };
-  split: { file: File; mode: SplitMode };
+  merge: { items: { file: File; skip: number[] }[]; quality?: Quality };
+  split: { file: File; mode: SplitMode; quality?: Quality };
+  compress: { file: File; mode: CompressMode };
+  resize: { files: File[]; options: ResizeOptions };
+  scan: { pages: { file: File; quad: Quad }[]; options: ScanOptions };
   imagesToPdf: { files: File[]; options: ImagesToPdfOptions };
   pdfToImages: { file: File; options: PdfToImagesOptions };
   zip: { files: OutputFile[]; name: string };

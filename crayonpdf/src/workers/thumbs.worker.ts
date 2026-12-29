@@ -1,13 +1,12 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { toAppError, toErrorShape, type ErrorShape } from '../lib/errors';
 import { openPdf, renderPage } from '../lib/processors/pdfToImages';
 import { createRenderEnv } from './pdfjsEnv';
+import { serveRpc } from './rpc';
 
 export type ThumbRequest =
-  | { id: number; type: 'open'; doc: string; file: File }
-  | { id: number; type: 'page'; doc: string; index: number }
-  | { id: number; type: 'close'; doc: string };
-export type ThumbReply = { id: number } & ({ ok: true; value: unknown } | { ok: false; error: ErrorShape });
+  | { type: 'open'; doc: string; file: File }
+  | { type: 'page'; doc: string; index: number }
+  | { type: 'close'; doc: string };
 export interface OpenedPdf {
   pageCount: number;
   /** True when the file is encrypted, even if it opens without asking for a password. */
@@ -38,12 +37,4 @@ async function handle(request: ThumbRequest): Promise<unknown> {
   return new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
 }
 
-self.addEventListener('message', async ({ data }: MessageEvent<ThumbRequest>) => {
-  let reply: ThumbReply;
-  try {
-    reply = { id: data.id, ok: true, value: await handle(data) };
-  } catch (error) {
-    reply = { id: data.id, ok: false, error: toErrorShape(toAppError(error)) };
-  }
-  self.postMessage(reply);
-});
+serveRpc(handle);

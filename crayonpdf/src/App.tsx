@@ -5,28 +5,37 @@ import { ToolIcon, WaxFilter } from './components/ToolIcon';
 import { Glyph, IconButton } from './components/ui';
 import Home from './Home';
 import { isKind } from './lib/files';
+import { isFinished } from './lib/history';
+import { queue, restoreQueue } from './lib/queue';
 import { prefs, setTheme, theme, tray, useRoute, useStore } from './lib/store';
 import { READY, type ReadyTool } from './tools/registry';
 
+const JobsPage = lazy(() => import('./JobsPage'));
 const Intro = lazy(() => import('./components/Intro'));
 const motionFeatures = () => import('./lib/motionFeatures').then((mod) => mod.default);
 
 export default function App() {
   const route = useRoute();
   const tool = READY.find((t) => t.id === route);
-  const [intro, setIntro] = useState(() => !tool && prefs.get('introSeen') !== 'yes');
+  const [intro, setIntro] = useState(() => !tool && route !== 'jobs' && prefs.get('introSeen') !== 'yes');
   const main = useRef<HTMLElement>(null);
   const firstRoute = useRef(true);
 
   useEffect(() => {
-    document.title = tool ? `${tool.name} · CrayonPDF` : 'CrayonPDF: PDF tools that stay on your device';
+    document.title = tool ? `${tool.name} · CrayonPDF` : route === 'jobs' ? 'Jobs · CrayonPDF' : 'CrayonPDF: PDF tools that stay on your device';
     // A page change in a single-page app is silent for screen readers unless focus moves.
     if (!firstRoute.current) {
       window.scrollTo(0, 0);
       main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     }
     firstRoute.current = false;
-  }, [tool]);
+  }, [tool, route]);
+
+  // Pick up interrupted work once the first screen has settled.
+  useEffect(() => {
+    const timer = setTimeout(restoreQueue, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -38,7 +47,9 @@ export default function App() {
         </button>
         <Header />
         <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pt-5 pb-16 outline-none sm:px-6">
-          {tool ? <ToolScreen key={tool.id} tool={tool} /> : <Home />}
+          {tool ? <ToolScreen key={tool.id} tool={tool} /> : route === 'jobs' ? (
+            <ErrorBoundary><Suspense fallback={<p role="status" className="py-16 text-center text-muted">Opening your jobs…</p>}><JobsPage /></Suspense></ErrorBoundary>
+          ) : <Home />}
         </main>
         <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 pb-8 text-sm text-muted sm:px-6">
           <span>CrayonPDF {__APP_VERSION__}</span>
@@ -58,6 +69,7 @@ export default function App() {
 
 function Header() {
   const current = useStore(theme);
+  const active = useStore(queue).filter((j) => !isFinished(j)).length;
   const next = current === 'dark' ? 'light' : 'dark';
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
@@ -65,7 +77,13 @@ function Header() {
         <a href="#/" className="flex min-h-11 items-center gap-2.5 rounded-xl pr-2 font-display text-xl font-extrabold tracking-tight" aria-label="CrayonPDF home">
           <img src="./icon.svg" alt="" width="32" height="32" /> CrayonPDF
         </a>
-        <IconButton label={`Use ${next} theme`} onClick={() => setTheme(next)}><Glyph name={current === 'dark' ? 'sun' : 'moon'} /></IconButton>
+        <div className="flex items-center gap-1">
+          <a href="#/jobs" className="flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium hover:bg-tile-hover">
+            Jobs
+            {active > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-sm font-bold text-on-primary">{active}<span className="sr-only"> in progress</span></span>}
+          </a>
+          <IconButton label={`Use ${next} theme`} onClick={() => setTheme(next)}><Glyph name={current === 'dark' ? 'sun' : 'moon'} /></IconButton>
+        </div>
       </div>
     </header>
   );
@@ -87,7 +105,7 @@ function ToolScreen({ tool }: { tool: ReadyTool }) {
       </div>
       <ErrorBoundary>
         <Suspense fallback={<p role="status" className="py-16 text-center text-muted">Opening {tool.name}…</p>}>
-          <tool.Component initialFiles={initialFiles} />
+          <tool.Component initialFiles={initialFiles} toolId={tool.id} />
         </Suspense>
       </ErrorBoundary>
     </m.div>

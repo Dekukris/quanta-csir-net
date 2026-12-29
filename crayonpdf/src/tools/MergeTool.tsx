@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { DropOverlay, DropZone, FileButton, useFileIntake, useWindowDrop } from '../components/files';
 import { JobPanel } from '../components/JobPanel';
 import { PageThumb } from '../components/PageThumb';
+import { QualityPicker } from '../components/QualityPicker';
 import { SortableList } from '../components/SortableList';
 import { cx, Glyph } from '../components/ui';
 import { formatBytes, plural } from '../lib/format';
+import type { Quality } from '../lib/types';
 import type { Thumbnailer } from '../lib/thumbs';
 import { useInitialFiles } from '../lib/useInitialFiles';
-import { useJob } from '../lib/useJob';
+import { useEstimate, useJob } from '../lib/useJob';
 import { usePdfFiles, type PdfItem } from '../lib/usePdfFiles';
 import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
@@ -16,7 +19,9 @@ export default function MergeTool({ initialFiles }: ToolProps) {
   const intake = useFileIntake('pdf', add);
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
-  const job = useJob(items.map((i) => `${i.id}:${i.skip.join()}`).join('|'));
+  const [quality, setQuality] = useState<Quality>('original');
+  const inputs = `${items.map((i) => `${i.id}:${i.skip.join()}`).join('|')}|${quality}`;
+  const job = useJob(inputs);
 
   const togglePage = (id: string, page: number) =>
     setItems((all) =>
@@ -38,6 +43,9 @@ export default function MergeTool({ initialFiles }: ToolProps) {
           ? 'Put back at least one page.'
           : undefined;
 
+  const payload = { items: items.map(({ file, skip }) => ({ file, skip })), quality };
+  const estimate = useEstimate(inputs, 'merge', reason ? null : [payload]);
+
   if (items.length === 0) {
     return (
       <div className="grid gap-4">
@@ -55,8 +63,9 @@ export default function MergeTool({ initialFiles }: ToolProps) {
             <span className="block font-display text-2xl font-bold text-ink">{plural(pages, 'page')}</span>
             from {plural(items.length, 'file')}
           </p>
-          <JobPanel job={job} action="Merge PDFs" disabled={!!reason} reason={reason} zipName="merged.zip"
-            onRun={() => job.run('merge', { items: items.map(({ file, skip }) => ({ file, skip })) })} />
+          <QualityPicker value={quality} onChange={setQuality} legend="Picture quality" />
+          <JobPanel job={job} estimate={estimate} action="Merge PDFs" disabled={!!reason} reason={reason} zipName="merged.zip"
+            onRun={() => job.run('merge', [payload])} />
         </>
       }
     >

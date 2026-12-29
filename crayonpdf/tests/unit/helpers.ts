@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createCanvas, loadImage, type Canvas } from '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import type { ImageCodec } from '../../src/lib/processors/imagesToPdf';
+import type { DecodedImage, ImageCodec } from '../../src/lib/processors/codec';
 import type { RenderEnv } from '../../src/lib/processors/pdfToImages';
 
 export const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)));
@@ -21,22 +21,39 @@ export const renderEnv: RenderEnv = {
   },
 };
 
+type Source = Canvas | Awaited<ReturnType<typeof loadImage>>;
+const wrap = (image: Source): DecodedImage => {
+  const draw = (width: number, height: number, white: boolean) => {
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    if (white) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, width, height);
+    return canvas;
+  };
+  return {
+    width: image.width,
+    height: image.height,
+    async encode(width, height, mime, quality) {
+      const canvas = draw(width, height, mime === 'image/jpeg');
+      return new Uint8Array(mime === 'image/png' ? canvas.toBuffer(mime) : canvas.toBuffer(mime as 'image/jpeg', Math.round(quality * 100)));
+    },
+    pixels: (width, height) => ({ data: draw(width, height, true).getContext('2d').getImageData(0, 0, width, height).data as Uint8ClampedArray, width, height }),
+    close() {},
+  };
+};
 export const codec: ImageCodec = {
-  async decode(file) {
-    const image = await loadImage(Buffer.from(await file.arrayBuffer()));
-    return {
-      width: image.width,
-      height: image.height,
-      async toJpeg(width, height, quality) {
-        const canvas = createCanvas(width, height);
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(image, 0, 0, width, height);
-        return new Uint8Array(canvas.toBuffer('image/jpeg', Math.round(quality * 100)));
-      },
-      close() {},
-    };
+  decode: async (file) => wrap(await loadImage(Buffer.from(await file.arrayBuffer()))),
+  async fromPixels({ data, width, height }) {
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(width, height);
+    image.data.set(data);
+    ctx.putImageData(image, 0, 0);
+    return wrap(canvas);
   },
 };
 

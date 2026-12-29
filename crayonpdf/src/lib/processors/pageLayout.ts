@@ -144,7 +144,9 @@ export async function readLayout(page: PDFPageProxy, ops: Record<string, number>
     last.right = Math.max(last.right, x + item.width);
     last.size = Math.max(last.size, size);
   }
-  return { width: viewport.width, height: viewport.height, boxes: fixHindi(paragraphs(lines)), inBackground: (step) => !taken.has(step) };
+  const boxes = paragraphs(lines);
+  fixHindi(boxes.flatMap((b) => b.runs));
+  return { width: viewport.width, height: viewport.height, boxes, inBackground: (step) => !taken.has(step) };
 }
 
 const sameStyle = (a: Run, b: Run) => a.font === b.font && Math.abs(a.size - b.size) < 0.3 && a.bold === b.bold && a.italic === b.italic && a.color === b.color;
@@ -212,10 +214,8 @@ const VISUAL = new RegExp(`\\u093f((?:${CONSONANT}\\u094d)*${CONSONANT})`, 'g');
  * Many PDFs store Hindi in the order it's drawn, with the short i (ि) before its consonant instead of after it.
  * No Hindi word starts with that sign, so one that does gives the whole page away.
  */
-function fixHindi(boxes: TextBox[]): TextBox[] {
-  const runs = boxes.flatMap((b) => b.runs);
+export function fixHindi(runs: { text: string }[]) {
   if (runs.some((r) => MISPLACED.test(r.text))) for (const r of runs) r.text = r.text.replace(VISUAL, '$1\u093f');
-  return boxes;
 }
 
 const STANDARD: [RegExp, string][] = [

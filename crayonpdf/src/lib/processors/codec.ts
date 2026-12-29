@@ -29,8 +29,8 @@ const MAX_SIDE = 16_000;
 const MAX_PIXELS = 64_000_000;
 
 /** Largest scale up to `wanted` that still fits in a canvas. */
-export function safeScale(width: number, height: number, wanted: number): number {
-  return Math.min(wanted, MAX_SIDE / Math.max(width, height), Math.sqrt(MAX_PIXELS / (width * height)));
+export function safeScale(width: number, height: number, wanted: number, maxPixels = MAX_PIXELS): number {
+  return Math.min(wanted, MAX_SIDE / Math.max(width, height), Math.sqrt(maxPixels / (width * height)));
 }
 
 export const scaled = (width: number, height: number, scale: number): [number, number] => [

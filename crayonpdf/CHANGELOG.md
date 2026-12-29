@@ -1,5 +1,13 @@
 # What's new
 
+## 0.7.0 - 2026-12-29
+
+- New: View PDF. Read a PDF on the full screen, with smooth scrolling, zoom and links that work.
+- Search a PDF for any word, in Hindi too, and jump between the results.
+- Edit, save, share or print straight from the page you’re reading.
+- Once installed, CrayonPDF is in your phone’s Share menu, next to your other apps. On a computer it’s under Open with too.
+- PDFs with a password open once you type it. Nothing is uploaded.
+
 ## 0.6.0 - 2026-12-29
 
 - Unlock PDF, Office to PDF and PDF to Office now work on your device. Your files and passwords are never uploaded.

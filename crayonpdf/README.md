@@ -2,7 +2,7 @@
 
 PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded. The two Office converters and Unlock PDF can use the small server in `server/` instead, which is how the Docker setup works.
 
-**Status: all five phases are done, and every tool also works without a server.** Working now: Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
+**Status: all five phases are done, and every tool also works without a server.** Working now: View PDF, Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -53,6 +53,8 @@ Playwright reuses anything already running on ports 4173 (app), 4174 (conversion
 | `src/workers/` | Thin Web Worker wrappers around the processors. |
 | `src/lib/edit.ts` | What can be placed on a page, and the geometry shared by the screen and the saved file. |
 | `src/components/edit/` | The Edit PDF screen. |
+| `src/components/view/` | The View PDF reader. Only the pages near the screen exist at any time, so long files stay quick. |
+| `src/lib/incoming.ts` | Takes files from the Share menu (by way of `public/sw-share.js`) and from "Open with". |
 | `src/lib/pwa.ts` | Offline use, installing, and switching to a new version. The service worker itself is set up in `vite.config.ts`. |
 | `src/lib/notify.ts` | The pop-up when a job finishes, and browser notifications. |
 | `src/lib/config.ts` | Settings read from `config.json` while the app runs. |
@@ -144,6 +146,9 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 - Notifications only arrive while the app is open in some tab or window. On iPhone and iPad they need the app to be installed first.
 - The first visit downloads about 6 MB in the background so that every tool works offline.
 - Edit PDF adds to pages. It can't change or erase what's already on them, and a filled box only covers: the text underneath stays in the file.
+- Android lists web apps in its Share menu but not under "Open with"; only computers do that. iPhones do neither. Apps installed before 0.7.0 may need reinstalling, or a day or so, before they appear.
+- View PDF prints pages as 200 DPI pictures, up to 200 at a time, because phone browsers can't print a PDF from inside a page.
+- Searching needs real text in the file. Scans have none, and View PDF says so. Form fields can be read there but not filled in.
 - Text you add is set in Helvetica. Letters it lacks, such as Hindi, are saved as a sharp picture that can't be searched or copied.
 - Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. One draft is kept, for up to 7 days, in the browser it was made in.
 - Drawing on a page with fillable fields flattens the whole form. Removing a page also flattens forms and drops bookmarks, because the rest is copied into a new file to leave nothing of the removed page behind. Turning and moving pages keeps both.

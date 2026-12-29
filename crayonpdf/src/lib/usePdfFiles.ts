@@ -38,29 +38,35 @@ export function usePdfFiles({ allowRestricted = false, wantLocked = false } = {}
     }
   }, [items, thumbs]);
 
+  /** Open a file, or try again with a password. */
+  const start = useCallback(
+    ({ id, file }: Pick<PdfItem, 'id' | 'file'>, password?: string) => {
+      const patch = (change: Partial<PdfItem>) => setItems((all) => all.map((i) => (i.id === id ? { ...i, ...change } : i)));
+      return thumbs.open(id, file, password).then(
+        ({ pageCount, restricted }) => {
+          open.current.add(id);
+          if (wantLocked) return patch(restricted ? { pageCount } : { error: errors.notLocked(file.name) });
+          // pdf-lib can't rewrite encrypted files, even ones that open without a password.
+          patch(restricted && !allowRestricted ? { error: errors.locked(file.name) } : { pageCount, error: null });
+        },
+        (error) => {
+          const known = withName(toAppError(error), file);
+          if (password !== undefined && known.code === 'locked') patch({ error: errors.wrongPassword(file.name) });
+          else patch(wantLocked && known.code === 'locked' ? { pageCount: 0 } : { error: known });
+        },
+      );
+    },
+    [thumbs, allowRestricted, wantLocked],
+  );
   const add = useCallback(
     (files: File[]) => {
       const added = files.map((file): PdfItem => ({ id: crypto.randomUUID(), file, pageCount: null, error: null, skip: [] }));
       setItems((old) => [...old, ...added]);
-      for (const { id, file } of added) {
-        const patch = (change: Partial<PdfItem>) => setItems((all) => all.map((i) => (i.id === id ? { ...i, ...change } : i)));
-        thumbs.open(id, file).then(
-          ({ pageCount, restricted }) => {
-            open.current.add(id);
-            if (wantLocked) return patch(restricted ? { pageCount } : { error: errors.notLocked(file.name) });
-            // pdf-lib can't rewrite encrypted files, even ones that open without a password.
-            patch(restricted && !allowRestricted ? { error: errors.locked(file.name) } : { pageCount });
-          },
-          (error) => {
-            const known = withName(toAppError(error), file);
-            patch(wantLocked && known.code === 'locked' ? { pageCount: 0 } : { error: known });
-          },
-        );
-      }
+      for (const item of added) void start(item);
     },
-    [thumbs, allowRestricted, wantLocked],
+    [start],
   );
-  return { items, setItems, add, thumbs };
+  return { items, setItems, add, open: start, thumbs };
 }
 
 const withName = (error: AppError, file: File) => (error.code === 'corrupt' ? errors.corrupt(file.name) : error);

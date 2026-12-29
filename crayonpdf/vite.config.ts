@@ -24,6 +24,18 @@ const headers = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Emb
 // The conversion server, for `npm run dev` and `npm run preview`. Start it with `npm run server`.
 const proxy = { '/api': process.env.API_TARGET ?? 'http://127.0.0.1:8080' };
 
+/** What the installed app can be handed by other apps. */
+const OPENS: Record<string, string[]> = {
+  'application/pdf': ['.pdf'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'application/msword': ['.doc'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'application/vnd.ms-powerpoint': ['.ppt'],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
+};
+
 export default defineConfig(({ isPreview }) => {
   // Without the conversion server, the app carries its own converters. See src/lib/history.ts.
   if (!isPreview && !process.env.VITEST) prepareOfficeEngine(process.env.VITE_SERVER_TOOLS !== 'on');
@@ -46,6 +58,10 @@ export default defineConfig(({ isPreview }) => {
           background_color: '#e8edf9',
           theme_color: '#e8edf9',
           categories: ['productivity', 'utilities'],
+          // Appear in the phone's Share menu, and in a computer's "Open with". src/lib/incoming.ts takes it from there.
+          share_target: { action: './share', method: 'POST', enctype: 'multipart/form-data', params: { files: [{ name: 'files', accept: Object.entries(OPENS).flat(2) }] } },
+          file_handlers: [{ action: './?open', accept: OPENS }],
+          launch_handler: { client_mode: 'navigate-new' },
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -60,7 +76,7 @@ export default defineConfig(({ isPreview }) => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\/api\//],
-          importScripts: ['sw-notify.js'],
+          importScripts: ['sw-notify.js', 'sw-share.js'],
           cleanupOutdatedCaches: true,
           clientsClaim: true, // offline from the very first visit, without a reload
         },

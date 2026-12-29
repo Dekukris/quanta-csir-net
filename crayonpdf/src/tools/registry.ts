@@ -26,6 +26,12 @@ export interface ReadyTool extends Tool {
 
 export const READY: ReadyTool[] = [
   {
+    id: 'view', name: 'View PDF', blurb: 'Read, search, share and print',
+    keywords: 'open reader viewer find text save zoom password', color: '#0f766e', accepts: 'pdf',
+    icon: 'M12 6.500C10 5 7 4.500 4 4.500v13c3 0 6 .5 8 2 2-1.500 5-2 8-2v-13c-3 0-6 .5-8 2zM12 6.500v13',
+    Component: lazy(() => import('./ViewTool')),
+  },
+  {
     id: 'merge', name: 'Merge PDF', blurb: 'Join files into one, in the order you want',
     keywords: 'combine join append together', color: '#d93a2b', accepts: 'pdf',
     icon: 'M4 4h7v7H4zM13 13h7v7h-7zM14 7.5h3.5V10M10 16.5H6.500V14',

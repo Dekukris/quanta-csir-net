@@ -51,9 +51,10 @@ export const OPS = pdfjs.OPS as Record<string, number>;
 
 /** `assets` is the absolute URL of the app's pdfjs/ folder. The page passes it in as the worker's name. */
 export const createRenderEnv = (assets: string): RenderEnv => ({
-  open: (data) =>
+  open: (data, password) =>
     pdfjs.getDocument({
       data,
+      password,
       worker: parser,
       ownerDocument: { fonts: (self as unknown as { fonts: FontFaceSet }).fonts } as unknown as HTMLDocument,
       CanvasFactory: WorkerCanvasFactory,

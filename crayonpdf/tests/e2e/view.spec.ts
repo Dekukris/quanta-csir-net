@@ -1,0 +1,184 @@
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import type { Page } from '@playwright/test';
+import { bytesOf } from '../unit/helpers';
+import { download, expect, fixturePath, openTool, test, textsOf } from './helpers';
+
+const drawn = 'canvas[data-drawn]';
+async function longPdf(pages: number) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let i = 1; i <= pages; i++) {
+    const page = doc.addPage(i === 2 ? [842, 595] : [595, 842]);
+    page.drawText(`Chapter ${i}`, { x: 60, y: 500, size: 24, font });
+    if (i % 100 === 0) page.drawText('Rare café words', { x: 60, y: 100, size: 12, font });
+  }
+  return { name: 'long.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
+}
+
+test.describe('View PDF', () => {
+  test('a long file scrolls, jumps, zooms and stays light', async ({ page }) => {
+    await openTool(page, 'view');
+    await page.getByTestId('file-input').setInputFiles(await longPdf(300));
+    await expect(page.locator(drawn).first()).toBeVisible();
+    const box = page.getByLabel('Page, of 300');
+    await expect(box).toHaveValue('1');
+    await page.keyboard.press('PageDown');
+    await expect(async () => expect(await page.getByTestId('view-scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(200)).toPass();
+    await box.fill('250');
+    await box.press('Enter');
+    await expect(box).toHaveValue('250');
+    await expect(page.getByRole('region', { name: 'Page 250' }).locator(drawn)).toBeVisible();
+    expect(await page.getByTestId('view-page').count()).toBeLessThan(10);
+    const width = async () => (await page.getByRole('region', { name: 'Page 250' }).boundingBox())!.width;
+    const before = await width();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    expect(await width()).toBeCloseTo(before * 1.5, -1);
+    await expect(box).toHaveValue('250');
+    await page.getByRole('button', { name: /Fit to width/ }).click();
+    expect(await width()).toBeCloseTo(before, 0);
+  });
+
+  test('search finds words through the whole file and steps between them', async ({ page }) => {
+    await openTool(page, 'view');
+    await page.getByTestId('file-input').setInputFiles(await longPdf(300));
+    await expect(page.locator(drawn).first()).toBeVisible();
+    await page.keyboard.press('Control+f');
+    const field = page.getByLabel('Search this PDF');
+    await field.fill('RARE cafe');
+    await expect(page.getByText('1 of 3')).toBeVisible();
+    await expect(page.locator('mark[data-current]')).toBeInViewport();
+    await expect(page.getByRole('region', { name: 'Page 100' })).toBeVisible();
+    await field.press('Enter');
+    await expect(page.getByRole('region', { name: 'Page 200' }).locator('mark[data-current]')).toBeInViewport();
+    await page.getByRole('button', { name: 'Previous result' }).click();
+    await page.getByRole('button', { name: 'Previous result' }).click();
+    await expect(page.getByText('3 of 3')).toBeVisible();
+    await field.fill('missing');
+    await expect(page.getByText('Not found')).toBeVisible();
+    await field.press('Escape');
+    await expect(page.getByRole('heading', { name: 'long.pdf' })).toBeVisible();
+    await expect(page.locator('mark')).toHaveCount(0);
+  });
+
+  test('says when a file has no text to search', async ({ page }) => {
+    const doc = await PDFDocument.create();
+    doc.addPage().drawSquare({ size: 90 });
+    await openTool(page, 'view');
+    await page.getByTestId('file-input').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) });
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByLabel('Search this PDF').fill('word');
+    await expect(page.getByText('No text to search')).toBeVisible();
+  });
+
+  test('save, share and edit', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async (data) => { document.title = `shared ${data?.files?.[0]?.name} ${data?.files?.[0]?.type}`; };
+    });
+    await openTool(page, 'view', ['report.pdf']);
+    const file = await download(page, page.getByRole('button', { name: 'Save' }));
+    expect(file.name).toBe('report.pdf');
+    expect(await textsOf(file.bytes)).toHaveLength(5);
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page).toHaveTitle('shared report.pdf application/pdf');
+    await page.evaluate(() => { navigator.canShare = () => false; });
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByText('This browser can’t share files.')).toBeVisible();
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await expect(page.getByTestId('page-tile').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Edit PDF' })).toBeVisible();
+  });
+
+  test('prints exactly the chosen pages, one per sheet', async ({ page }) => {
+    await openTool(page, 'view');
+    await page.getByTestId('file-input').setInputFiles(await longPdf(5));
+    await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printing = 'yes'; }; });
+    await page.getByRole('button', { name: 'Print' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Print' });
+    await dialog.getByText('Choose', { exact: true }).click();
+    await dialog.getByLabel('Which pages').fill('1-9');
+    await expect(dialog.getByText('There’s no page 9.')).toBeVisible();
+    await dialog.getByLabel('Which pages').fill('1-3');
+    await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+    await expect(page.locator('html[data-printing]')).toBeAttached();
+    const sheets = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
+    expect(sheets.getPages().map((p) => p.getWidth() > p.getHeight())).toEqual([false, false, false]);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.print-sheets')).toHaveCount(0);
+  });
+
+  test('a locked file opens with its password', async ({ page }) => {
+    await openTool(page, 'view', ['locked.pdf']);
+    const field = page.getByLabel('Password', { exact: true });
+    await field.fill('wrong');
+    await field.press('Enter');
+    await expect(page.getByText('That password doesn’t open this file.')).toBeVisible();
+    await field.fill('crayon');
+    await field.press('Enter');
+    await expect(page.locator(drawn).first()).toBeVisible();
+    await expect(page.getByTestId('view-words').first()).toContainText('LETTER-PAGE-1');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Choose a PDF to read')).toBeVisible();
+  });
+
+  test('a damaged file is explained', async ({ page }) => {
+    await openTool(page, 'view', ['corrupt.pdf']);
+    await expect(page.getByRole('alert')).toContainText('is damaged');
+  });
+});
+
+test.describe('Files from other apps', () => {
+  /** What Android does when the app is picked in the Share menu: send a form that the service worker answers. */
+  async function shareTo(page: Page, files: string[]) {
+    await page.goto('/');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 50));
+      document.body.insertAdjacentHTML('beforeend', '<form id="share" action="./share" method="post" enctype="multipart/form-data"><input type="file" name="files" multiple></form>');
+    });
+    await page.locator('#share input').setInputFiles(files.map(fixturePath));
+    await page.evaluate(() => (document.querySelector('#share') as HTMLFormElement).submit());
+  }
+
+  // The shared `test` page blocks service workers, so these open their own.
+  test('a shared PDF opens in the reader, even offline and on the first run', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'allow' });
+    const page = await context.newPage();
+    const uploads: string[] = [];
+    context.on('request', (r) => r.method() !== 'GET' && r.serviceWorker() && uploads.push(r.url()));
+    await shareTo(page, ['report.pdf']);
+    await expect(page.getByRole('heading', { name: 'report.pdf' })).toBeVisible();
+    await expect(page.locator(drawn).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/#\/view$/);
+    expect(await page.evaluate(() => caches.has('crayonpdf-shared'))).toBe(false);
+    await context.setOffline(true);
+    await shareTo(page, ['letter.pdf']);
+    await expect(page.getByRole('heading', { name: 'letter.pdf' })).toBeVisible();
+    await expect(page.locator(drawn).first()).toBeVisible();
+    expect(uploads).toEqual([]);
+    await context.close();
+  });
+
+  test('several shared files wait for a tool', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'allow' });
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('crayonpdf.introSeen', 'yes'));
+    await shareTo(page, ['report.pdf', 'letter.pdf']);
+    await expect(page.getByText('2 files')).toBeVisible();
+    await page.getByRole('link', { name: /Merge PDF/ }).click();
+    await expect(page.getByTestId('file-row').or(page.getByTestId('page-thumb')).first()).toBeVisible();
+    await context.close();
+  });
+
+  test('“Open with” on a computer goes to the reader', async ({ page }) => {
+    await page.addInitScript((bytes) => {
+      const file = new File([new Uint8Array(bytes)], 'from-disk.pdf', { type: 'application/pdf' });
+      Object.defineProperty(window, 'launchQueue', { value: { setConsumer: (take: (launch: object) => void) => setTimeout(() => take({ files: [{ getFile: async () => file }] })) } });
+    }, [...bytesOf('letter.pdf')]);
+    await page.goto('/?open');
+    await expect(page.getByRole('heading', { name: 'from-disk.pdf' })).toBeVisible();
+    await expect(page.locator(drawn).first()).toBeVisible();
+  });
+});

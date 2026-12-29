@@ -1,5 +1,6 @@
 import type { OpenedPdf, ThumbRequest } from '../workers/thumbs.worker';
 import type { Size } from './edit';
+import type { PageText } from './processors/pageText';
 import { createThumbsWorker } from './jobs';
 import { WorkerRpc } from './workerRpc';
 
@@ -8,8 +9,8 @@ export class Thumbnailer {
   #rpc = new WorkerRpc<ThumbRequest>(createThumbsWorker);
   #urls = new Map<string, Promise<string>>();
 
-  open(doc: string, file: File): Promise<OpenedPdf> {
-    return this.#rpc.ask({ type: 'open', doc, file }) as Promise<OpenedPdf>;
+  open(doc: string, file: File, password?: string): Promise<OpenedPdf> {
+    return this.#rpc.ask({ type: 'open', doc, file, password }) as Promise<OpenedPdf>;
   }
 
   /** Object URL of a page preview. Cached, so scrolling back is instant. */
@@ -25,6 +26,24 @@ export class Thumbnailer {
 
   size(doc: string, index: number): Promise<Size> {
     return this.#rpc.ask({ type: 'size', doc, index }) as Promise<Size>;
+  }
+
+  sizes(doc: string): Promise<Size[]> {
+    return this.#rpc.ask({ type: 'sizes', doc }) as Promise<Size[]>;
+  }
+
+  /** Not cached: a whole page at reading size takes several megabytes. */
+  bitmap(doc: string, index: number, width: number): Promise<ImageBitmap> {
+    return this.#rpc.ask({ type: 'bitmap', doc, index, width }) as Promise<ImageBitmap>;
+  }
+
+  text(doc: string, index: number): Promise<PageText> {
+    return this.#rpc.ask({ type: 'text', doc, index }) as Promise<PageText>;
+  }
+
+  /** Let go of a document's previews, but keep it open. */
+  forget(doc: string) {
+    this.#revoke((key) => key.startsWith(`${doc}/`));
   }
 
   close(doc: string) {

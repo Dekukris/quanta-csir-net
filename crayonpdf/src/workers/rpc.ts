@@ -11,6 +11,7 @@ export function serveRpc<R>(handle: (request: R) => Promise<unknown>) {
     } catch (error) {
       reply = { id: data.id, ok: false, error: toErrorShape(toAppError(error)) };
     }
-    self.postMessage(reply);
+    const { value } = reply as { value?: unknown };
+    self.postMessage(reply, { transfer: value instanceof ImageBitmap ? [value] : [] });
   });
 }

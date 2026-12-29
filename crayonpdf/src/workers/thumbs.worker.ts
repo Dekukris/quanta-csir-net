@@ -1,14 +1,22 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Size } from '../lib/edit';
-import { openPdf, renderPage } from '../lib/processors/pdfToImages';
+import { readPageText } from '../lib/processors/pageText';
+import { safeScale } from '../lib/processors/codec';
+import { openPdf, pageBitmap, renderPage } from '../lib/processors/pdfToImages';
 import { createRenderEnv } from './pdfjsEnv';
 import { serveRpc } from './rpc';
 
 export type ThumbRequest =
-  | { type: 'open'; doc: string; file: File }
+  | { type: 'open'; doc: string; file: File; password?: string }
   | { type: 'page'; doc: string; index: number; longSide?: number }
   /** The page's size in points, as it's shown. */
   | { type: 'size'; doc: string; index: number }
+  /** Every page's size. */
+  | { type: 'sizes'; doc: string }
+  /** The page as an ImageBitmap this many pixels wide, or less if that's too much to hold. */
+  | { type: 'bitmap'; doc: string; index: number; width: number }
+  /** The page's words and links, and where they are. */
+  | { type: 'text'; doc: string; index: number }
   | { type: 'close'; doc: string };
 export interface OpenedPdf {
   pageCount: number;
@@ -17,12 +25,14 @@ export interface OpenedPdf {
 }
 
 const LONG_SIDE = 320;
+/** About 64 MB of memory for one page. */
+const SCREEN_PIXELS = 16_000_000;
 const env = createRenderEnv(self.name);
 const docs = new Map<string, Promise<PDFDocumentProxy>>();
 
 async function handle(request: ThumbRequest): Promise<unknown> {
   if (request.type === 'open') {
-    const opening = openPdf(request.file, env);
+    const opening = openPdf(request.file, env, request.password);
     docs.set(request.doc, opening);
     const doc = await opening;
     return { pageCount: doc.numPages, restricted: (await doc.getPermissions()) !== null } satisfies OpenedPdf;
@@ -34,9 +44,16 @@ async function handle(request: ThumbRequest): Promise<unknown> {
     await doc.loadingTask.destroy();
     return null;
   }
+  const sizeOf = (page: PDFPageProxy): Size => {
+    const { width, height } = page.getViewport({ scale: 1 });
+    return { width, height };
+  };
+  if (request.type === 'sizes') return Promise.all(Array.from({ length: doc.numPages }, async (_, i) => sizeOf(await doc.getPage(i + 1))));
   const page = await doc.getPage(request.index + 1);
-  const { width, height } = page.getViewport({ scale: 1 });
+  if (request.type === 'text') return readPageText(page, doc);
+  const { width, height } = sizeOf(page);
   if (request.type === 'size') return { width, height } satisfies Size;
+  if (request.type === 'bitmap') return pageBitmap(page, safeScale(width, height, request.width / width, SCREEN_PIXELS), env);
   const jpeg = await renderPage(page, (request.longSide ?? LONG_SIDE) / Math.max(width, height), 0.8, env);
   return new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
 }

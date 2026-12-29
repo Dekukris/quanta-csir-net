@@ -73,6 +73,10 @@ const GLYPHS = {
   line: 'M5 19 19 5',
   arrow: 'M5 19 19 5M10 5h9v9',
   sign: 'M4 20h16M5 15c4-1 8-9 7-11s-4 4-3 8 3 3 5 0c0 2 1 3 2 2l1-1 2 1',
+  pencil: 'M4 20l1-4.500L16 4.500l3.5 3.500L8.500 19zM13.500 7l3.500 3.500',
+  save: 'M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14',
+  share: 'M12 15V4M8 7.500 12 3.500l4 4M7 11H5v9h14v-9h-2',
+  print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   search: 'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
 };
 export function Glyph({ name, className = 'size-5' }: { name: keyof typeof GLYPHS; className?: string }) {

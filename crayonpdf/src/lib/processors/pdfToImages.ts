@@ -9,24 +9,36 @@ import { sample } from './sample';
 
 /** The browser worker and the test runner each supply their own canvas. */
 export interface RenderEnv {
-  open(data: Uint8Array): Promise<PDFDocumentProxy>;
+  open(data: Uint8Array, password?: string): Promise<PDFDocumentProxy>;
   createCanvas(width: number, height: number): OffscreenCanvas;
   toJpeg(canvas: OffscreenCanvas, quality: number): Promise<Uint8Array>;
 }
 
-export async function openPdf(file: File, env: RenderEnv): Promise<PDFDocumentProxy> {
+export async function openPdf(file: File, env: RenderEnv, password?: string): Promise<PDFDocumentProxy> {
   if (file.size === 0) throw errors.empty(file.name);
   try {
-    return await env.open(new Uint8Array(await file.arrayBuffer()));
+    return await env.open(new Uint8Array(await file.arrayBuffer()), password);
   } catch (error) {
     throw toAppError(error, file.name);
   }
 }
 
-export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv) {
+async function drawPage(page: PDFPageProxy, scale: number, env: RenderEnv) {
   const viewport = page.getViewport({ scale });
   const canvas = env.createCanvas(Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height)));
   await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff' }).promise;
+  return canvas;
+}
+
+/** A page as pixels for the screen, without the time and blur of a JPEG. */
+export async function pageBitmap(page: PDFPageProxy, scale: number, env: RenderEnv) {
+  const bitmap = (await drawPage(page, scale, env)).transferToImageBitmap();
+  page.cleanup();
+  return bitmap;
+}
+
+export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv) {
+  const canvas = await drawPage(page, scale, env);
   const jpeg = await env.toJpeg(canvas, quality);
   // Free the pixels now; waiting for garbage collection can exhaust memory on long files.
   canvas.width = canvas.height = 1;

@@ -8,9 +8,10 @@ export const bytesOf = (name: string) => new Uint8Array(readFileSync(new URL(`..
 export const fixture = (name: string, as = name) => new File([bytesOf(name)], as);
 
 export const renderEnv: RenderEnv = {
-  open: (data) =>
+  open: (data, password) =>
     pdfjs.getDocument({
       data,
+      password,
       fontExtraProperties: true, // names and styles, for turning a PDF into a Word file
       verbosity: 0,
       standardFontDataUrl: new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url).pathname,

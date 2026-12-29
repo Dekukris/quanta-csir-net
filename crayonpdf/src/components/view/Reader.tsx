@@ -252,7 +252,7 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
       </div>
 
       <nav aria-label="Actions" className="grid shrink-0 grid-cols-4 border-t border-line bg-solid px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">{buttons('flex min-h-13 flex-col gap-0.5 text-sm')}</nav>
-      {printing && <PrintDialog doc={doc} sizes={sizes} page={range.current} thumbs={thumbs} onClose={() => setPrinting(false)} />}
+      {printing && <PrintDialog doc={doc} name={file.name} sizes={sizes} page={range.current} thumbs={thumbs} onClose={() => setPrinting(false)} />}
     </div>
   );
 }

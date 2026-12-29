@@ -1,5 +1,10 @@
 # What's new
 
+## 0.8.0 - 2026-12-29
+
+- Print to a printer or a PDF file: all, odd, even or chosen pages, in colour or black and white, on portrait or landscape paper, with several pages on a sheet.
+- Tap the pages you want to print, or type them.
+
 ## 0.7.0 - 2026-12-29
 
 - New: View PDF. Read a PDF on the full screen, with smooth scrolling, zoom and links that work.

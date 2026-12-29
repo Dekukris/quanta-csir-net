@@ -1,10 +1,13 @@
 import { degrees, PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
+import { OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
 import { layOut, pageAt } from '../../src/components/view/layout';
+import { choosePages, describePages, planSheets } from '../../src/components/view/printPlan';
+import { sheetsToPdf } from '../../src/components/view/printPdf';
 import { find, foldQuery, searchable } from '../../src/lib/pdfSearch';
 import { readPageText } from '../../src/lib/processors/pageText';
 import { openPdf } from '../../src/lib/processors/pdfToImages';
-import { fixture, renderEnv } from './helpers';
+import { bytesOf, fixture, renderEnv } from './helpers';
 
 const line = (text: string, ends = false) => ({ text, ends });
 const search = (pieces: ReturnType<typeof line>[], query: string) => find(searchable(pieces), foldQuery(query))
@@ -73,4 +76,67 @@ it('lays pages out in a column and finds the one at a height', () => {
   const layout = layOut([{ width: 100, height: 200 }, { width: 200, height: 100 }], 416, 1);
   expect(layout).toMatchObject({ width: 400, left: 8, tops: [12, 824], heights: [800, 200] });
   expect([0, 700, 823, 824, 9999].map((y) => pageAt(layout, y))).toEqual([0, 0, 0, 1, 1]);
+});
+
+describe('printing', () => {
+  const tall = { width: 595, height: 842 };
+  const wide = { width: 842, height: 595 };
+  it('chooses pages, and writes them back', () => {
+    expect(choosePages('odd', 5, 0, '')).toEqual([0, 2, 4]);
+    expect(choosePages('even', 5, 0, '')).toEqual([1, 3]);
+    expect(choosePages('this', 5, 3, '')).toEqual([3]);
+    expect(choosePages('some', 5, 0, '4-3, 1')).toEqual([3, 2, 0]);
+    expect(choosePages('some', 5, 0, ' ')).toEqual([]);
+    expect(() => choosePages('some', 5, 0, '9')).toThrow('no page 9');
+    expect(describePages([4, 0, 1, 2, 2])).toBe('1-3, 5');
+    expect(describePages([])).toBe('');
+  });
+  it('lays the paper the way that fits, and turns odd ones out', () => {
+    expect(planSheets([0, 1], [tall, wide], 1, 'auto', false)).toEqual({ landscape: false, columns: 1, rows: 1, sheets: [[{ index: 0, turned: false }], [{ index: 1, turned: true }]] });
+    expect(planSheets([0, 1], [tall, wide], 1, 'landscape', false).sheets.flat().some((p) => p.turned)).toBe(false);
+    expect(planSheets([0, 1, 2], [tall, tall, tall], 2, 'auto', true)).toMatchObject({ landscape: true, columns: 2, rows: 1, sheets: [[{ index: 2 }], [{ index: 0 }, { index: 1 }]] });
+    expect(planSheets([0], [tall], 6, 'portrait', false)).toMatchObject({ landscape: false, columns: 2, rows: 3 });
+  });
+  it('makes a PDF file with every picture inside its part of the sheet', async () => {
+    const sizes = [tall, wide, tall];
+    const make = async (perSheet: 1 | 4, orientation: 'auto' | 'portrait', paper: string) => {
+      const file = await sheetsToPdf({ plan: planSheets([0, 1, 2], sizes, perSheet, orientation, false), sizes, paper, auto: orientation === 'auto', margin: 12, gap: 5, actual: false, picture: async () => bytesOf('photo.jpg') });
+      const doc = await renderEnv.open(new Uint8Array(await file.arrayBuffer()));
+      const out = [];
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n);
+        const { argsArray, fnArray } = await page.getOperatorList();
+        const [, , w, h] = page.view;
+        // Follow where each picture's corners end up.
+        let at = [1, 0, 0, 1, 0, 0];
+        const stack: number[][] = [];
+        const boxes: number[][] = [];
+        fnArray.forEach((fn, i) => {
+          if (fn === OPS.save) stack.push(at);
+          else if (fn === OPS.restore) at = stack.pop()!;
+          else if (fn === OPS.transform) {
+            const [a, b, c, d, e, f] = argsArray[i] as number[] as [number, number, number, number, number, number];
+            const [A, B, C, D, E, F] = at as [number, number, number, number, number, number];
+            at = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F];
+          } else if (fn === OPS.paintImageXObject) {
+            const [a, b, c, d, e, f] = at as [number, number, number, number, number, number];
+            const xs = [e, e + a, e + c, e + a + c];
+            const ys = [f, f + b, f + d, f + b + d];
+            boxes.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round));
+          }
+        });
+        out.push({ size: [Math.round(w!), Math.round(h!)], boxes });
+      }
+      return out;
+    };
+    const [first, second] = await make(1, 'auto', 'A4');
+    expect(first).toEqual({ size: [595, 842], boxes: [[34, 48, 561, 794]] });
+    expect(second).toEqual({ size: [595, 842], boxes: [[34, 48, 561, 794]] }); // turned to fill the same sheet
+    expect((await make(1, 'auto', '')).map((p) => p.size)).toEqual([[595, 842], [842, 595], [595, 842]]);
+    const [four] = await make(4, 'portrait', 'letter');
+    expect(four!.size).toEqual([612, 792]);
+    const [a, b, c] = four!.boxes as [number[], number[], number[]];
+    expect(a[2]).toBeLessThan(b[0]!); // left, right
+    expect(a[1]).toBeGreaterThan(c[3]!); // above, below
+  });
 });

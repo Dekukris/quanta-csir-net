@@ -110,6 +110,7 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
+dialog.glass::after { display: none; } /* It would scroll along with a long dialog. */
 @supports not (backdrop-filter: blur(1px)) { .glass { background: var(--solid); } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid); backdrop-filter: none; } }
 
@@ -187,8 +188,10 @@ html.reading { overflow: hidden; }
   body:has(> .print-sheets) > :not(.print-sheets) { display: none !important; }
   html.reading { overflow: visible; }
   .print-sheets { display: block; }
-  .print-sheets > div { position: relative; height: 100vh; break-after: page; overflow: hidden; }
+  .print-sheets > div { display: grid; box-sizing: border-box; height: 100vh; padding: var(--margin); break-after: page; overflow: hidden; }
+  .print-sheets > .several { gap: var(--gap); }
   .print-sheets > div:last-child { break-after: auto; }
-  .print-sheets img { width: 100%; height: 100%; object-fit: contain; }
-  .print-sheets > .turned img { position: absolute; top: 50%; left: 50%; width: 100vh; max-width: none; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+  .print-sheets > div > div { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .print-sheets img { position: absolute; top: 50%; left: 50%; max-width: none; width: 100%; height: 100%; object-fit: contain; transform: translate(-50%, -50%); }
+  .print-sheets .turned { width: calc(100vh - 2 * var(--margin)); height: calc(100vw - 2 * var(--margin)); transform: translate(-50%, -50%) rotate(90deg); }
 }

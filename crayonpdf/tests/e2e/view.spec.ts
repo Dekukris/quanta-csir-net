@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import type { Page } from '@playwright/test';
 import { bytesOf } from '../unit/helpers';
 import { download, expect, fixturePath, openTool, test, textsOf } from './helpers';
@@ -10,6 +10,7 @@ async function longPdf(pages: number) {
   for (let i = 1; i <= pages; i++) {
     const page = doc.addPage(i === 2 ? [842, 595] : [595, 842]);
     page.drawText(`Chapter ${i}`, { x: 60, y: 500, size: 24, font });
+    page.drawSquare({ x: 60, y: 300, size: 100, color: rgb(1, 0, 0) });
     if (i % 100 === 0) page.drawText('Rare café words', { x: 60, y: 100, size: 12, font });
   }
   return { name: 'long.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
@@ -90,23 +91,68 @@ test.describe('View PDF', () => {
     await expect(page.getByRole('heading', { name: 'Edit PDF' })).toBeVisible();
   });
 
-  test('prints exactly the chosen pages, one per sheet', async ({ page }) => {
+  test('prints the chosen pages the chosen way', async ({ page }) => {
     await openTool(page, 'view');
-    await page.getByTestId('file-input').setInputFiles(await longPdf(5));
+    await page.getByTestId('file-input').setInputFiles(await longPdf(7)); // Page 2 lies on its side.
     await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printing = 'yes'; }; });
-    await page.getByRole('button', { name: 'Print' }).click();
     const dialog = page.getByRole('dialog', { name: 'Print' });
-    await dialog.getByText('Choose', { exact: true }).click();
+    const open = () => page.getByRole('button', { name: 'Print' }).click();
+    const pick = (label: string) => dialog.getByText(label, { exact: true }).click();
+    /** Prints, and gives each sheet's size with the pages on it. */
+    const print = async () => {
+      await dialog.getByRole('button', { name: 'Print', exact: true }).click();
+      await expect(page.locator('html[data-printing]')).toBeAttached();
+      const sheets = await page.locator('.print-sheets > div').evaluateAll((all) => all.map((s) => [...s.querySelectorAll('img')].map((i) => i.alt.replace('Page ', '')).join()));
+      const colour = await page.locator('.print-sheets img').first().evaluate((image: HTMLImageElement) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const pen = canvas.getContext('2d')!;
+        pen.drawImage(image, 0, 0);
+        const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+        return data.some((_, i) => i % 4 === 0 && Math.abs(data[i]! - data[i + 2]!) > 60);
+      });
+      // Making the PDF also sends the event that tells the app printing is over.
+      const paper = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
+      await page.evaluate(() => { delete document.documentElement.dataset.printing; });
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator('.print-sheets')).toHaveCount(0);
+      return { sheets, sizes: paper.getPages().map((p) => `${Math.round(p.getWidth())}x${Math.round(p.getHeight())}`), colour };
+    };
+
+    await open();
+    await expect(dialog.getByText('7 pages on 7 sheets')).toBeVisible();
+    await pick('Even');
+    await pick('Black & white');
+    await dialog.getByText('More options').click();
+    await dialog.getByLabel('Paper').selectOption('A4');
+    // Page 2 comes first, so the paper lies on its side.
+    expect(await print()).toEqual({ sheets: ['2', '4', '6'], sizes: ['842x595', '842x595', '842x595'], colour: false });
+
+    await open();
+    await pick('Pick');
+    await expect(dialog.getByText('No pages chosen yet.')).toBeVisible();
     await dialog.getByLabel('Which pages').fill('1-9');
     await expect(dialog.getByText('There’s no page 9.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Select all' }).click();
+    await dialog.getByRole('checkbox', { name: 'Page 4' }).click();
+    await expect(dialog.getByLabel('Which pages')).toHaveValue('1-3, 5-7');
+    await pick('Portrait');
+    await dialog.getByText('More options').click();
+    await dialog.getByRole('group', { name: 'Pages on each sheet' }).getByText('4').click();
+    await pick('With margin');
+    await dialog.getByLabel('Paper').selectOption('legal');
+    await dialog.getByLabel('Last page first').check();
+    expect(await print()).toEqual({ sheets: ['6,7', '1,2,3,5'], sizes: ['612x1008', '612x1008'], colour: true });
+
+    await open();
+    await pick('PDF file');
+    await pick('Pick');
     await dialog.getByLabel('Which pages').fill('1-3');
-    await dialog.getByRole('button', { name: 'Print', exact: true }).click();
-    await expect(page.locator('html[data-printing]')).toBeAttached();
-    const sheets = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
-    expect(sheets.getPages().map((p) => p.getWidth() > p.getHeight())).toEqual([false, false, false]);
-    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    const own = await download(page, dialog.getByRole('button', { name: 'Save PDF' }));
+    expect(own.name).toBe('long-print.pdf');
+    expect((await PDFDocument.load(own.bytes)).getPages().map((p) => p.getWidth())).toEqual([595, 842, 595]);
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator('.print-sheets')).toHaveCount(0);
   });
 
   test('a locked file opens with its password', async ({ page }) => {

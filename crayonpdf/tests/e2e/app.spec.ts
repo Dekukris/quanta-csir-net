@@ -116,7 +116,11 @@ test.describe('Accessibility', () => {
           await page.getByLabel('Search this PDF').fill('page');
           await expect(page.getByText('1 of 5')).toBeVisible();
         }
-        if (name === 'view-print') await page.getByRole('button', { name: 'Print' }).click();
+        if (name === 'view-print') {
+          await page.getByRole('button', { name: 'Print' }).click();
+          await page.getByText('Pick', { exact: true }).click();
+          await page.getByText('More options').click();
+        }
         if (name === 'news') await page.getByRole('button', { name: 'What’s new' }).click();
         if (name === 'feedback') await page.getByRole('button', { name: 'Send feedback' }).click();
         if (['news', 'feedback', 'signature'].includes(name)) await expect(page.getByRole('dialog')).toBeVisible();

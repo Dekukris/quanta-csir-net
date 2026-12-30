@@ -10,3 +10,17 @@
 # Search engines should list zeromoonlabs.in, not this second address.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# "no-transform" stops Cloudflare from adding its analytics script to pages or rewriting email links. The privacy policy says there is no analytics.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/crayonpdf
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/crayonpdf-faq
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/support
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/privacy-policy
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/terms
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

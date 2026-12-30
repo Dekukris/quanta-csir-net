@@ -10,7 +10,7 @@ export const apps = [
   {
     id: 'crayonpdf',
     name: 'CrayonPDF',
-    url: 'https://crayonpdf.pages.dev/',
+    url: 'https://crayonpdf.zeromoonlabs.in/',
     icon: '/img/crayonpdf.svg',
     tag: 'Free, secure, no ads',
     about: 'Read, edit, sign, scan, merge and convert PDFs. The work happens on your own phone or computer, and your files aren’t uploaded.',

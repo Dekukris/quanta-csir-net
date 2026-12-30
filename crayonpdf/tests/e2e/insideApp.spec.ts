@@ -30,6 +30,7 @@ async function insideApp(page: Page, sent: { file: string; type: string }[] = []
         theme: (dark: boolean) => note('theme', [], dark),
         landscape: (on: boolean) => note('landscape', [], on),
         browse: (url: string) => note('browse', [], url),
+        note: (what: string) => note('note', [], what),
       },
     });
   }, sent.map(({ file, type }) => ({ name: file, type })));
@@ -124,4 +125,23 @@ test('Word to PDF opens in the browser', async ({ page }) => {
   await page.getByRole('link', { name: /PowerPoint to PDF/ }).first().click();
   await page.getByRole('button', { name: 'Open in browser' }).click();
   expect((await what(page, 'browse'))[0]!.more).toEqual(['https://crayonpdf.zeromoonlabs.in/#/office-to-pdf']);
+});
+
+test('a chosen file is copied, and one that can’t be read or saved is explained', async ({ page }) => {
+  await insideApp(page);
+  await page.goto('./#/jpg-to-pdf');
+  await expect(page.getByText('anywhere on this page')).toHaveCount(0);
+  const input = page.locator('[data-testid=file-input]:not([hidden] *)').first();
+  await page.evaluate(() => {
+    const real = File.prototype.stream;
+    File.prototype.stream = () => { File.prototype.stream = real; throw new DOMException('gone', 'NotReadableError'); };
+  });
+  await input.setInputFiles(fixturePath('photo.jpg'));
+  await expect.poll(async () => (await what(page, 'note')).map((d) => d.more[0])).toEqual(['unread']);
+  await input.setInputFiles(fixturePath('photo.jpg'));
+  await page.getByRole('button', { name: 'Make PDF' }).click();
+  await page.evaluate(() => Object.assign((window as unknown as { CrayonApp: object }).CrayonApp, { begin: () => '' }));
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await expect.poll(async () => (await what(page, 'note')).map((d) => d.more[0])).toEqual(['unread', 'failed']);
+  expect(await what(page, 'save')).toEqual([]);
 });

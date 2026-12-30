@@ -4,6 +4,9 @@
     <string name="open_label">CrayonPDF</string>
     <string name="saved">Saved to Downloads</string>
     <string name="not_saved">Couldn’t save the file. Check that there is free space on the phone.</string>
+    <string name="saving">Saving…</string>
+    <string name="no_room">That didn’t work. Check that there is free space on the phone, then try again.</string>
+    <string name="not_read">Couldn’t read that file. Choose it again.</string>
     <string name="not_opened">Couldn’t open that file. Try sharing it again.</string>
     <string name="nothing_opens">No app on this phone can do that.</string>
     <string name="no_web_view">CrayonPDF needs “Android System WebView”. Turn it on or update it in the Play Store.</string>

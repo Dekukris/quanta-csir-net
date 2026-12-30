@@ -268,6 +268,16 @@ class Bridge {
         }
     }
 
+    /** Short messages about what the page was doing for the app. */
+    @JavascriptInterface
+    public void note(String what) {
+        switch (what) {
+            case "saving": say(R.string.saving); break;
+            case "unread": say(R.string.not_read); break;
+            default: say(R.string.no_room);
+        }
+    }
+
     private void say(int text) {
         app.runOnUiThread(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
     }

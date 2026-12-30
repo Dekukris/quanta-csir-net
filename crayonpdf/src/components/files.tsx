@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { inApp, keepChosen } from '../lib/android';
 import type { AppError } from '../lib/errors';
 import { desk, findDoc, openDoc } from '../lib/desk';
 import { ACCEPT, isKind, sortFiles, type FileKind } from '../lib/files';
@@ -33,7 +34,9 @@ export function FileButton({ kinds, multiple, onFiles, children, variant, classN
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = ''; // so choosing the same file again still counts
-          if (files.length) onFiles(files);
+          if (!files.length) return;
+          if (inApp) void keepChosen(files).then((kept) => kept && onFiles(kept));
+          else onFiles(files);
         }}
       />
     </>
@@ -120,7 +123,7 @@ export function DropZone({ kind, multiple, onFiles, title }: {
         <Glyph name="plus" /> {title}
       </FileButton>
       <p className="text-muted">
-        or drop {multiple ? 'them' : 'it'} anywhere on this page
+        {!inApp && <>or drop {multiple ? 'them' : 'it'} anywhere on this page</>}
         {kind === 'image' && <span className="block text-sm">JPG, PNG and WebP</span>}
         {kind === 'office' && <span className="block text-sm">DOC, DOCX, PPT and PPTX</span>}
       </p>

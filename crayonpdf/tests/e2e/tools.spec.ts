@@ -75,6 +75,51 @@ test.describe('Split PDF', () => {
     await expect(page.getByRole('button', { name: 'Make 3 files' })).toBeVisible();
   });
 
+  test('pages are chosen by tapping them, and can be looked at up close', async ({ page }) => {
+    await openTool(page, 'split', ['report.pdf']);
+    const tile = (n: number) => page.getByRole('list', { name: 'Page previews' }).getByRole('button', { name: `Page ${n}` });
+    await tile(3).click(); // takes the place of page 1
+    await tile(4).click();
+    await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('3-4');
+    await tile(4).click();
+    await expect(tile(4)).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Look closer' }).click();
+    const close = page.getByRole('dialog', { name: 'Page 4 of 5' });
+    await expect(close.getByAltText('Page 4')).toBeVisible();
+    await close.getByRole('button', { name: 'Page after' }).click();
+    const last = page.getByRole('dialog', { name: 'Page 5 of 5' });
+    await last.getByRole('button', { name: 'Choose this page' }).click();
+    await last.getByRole('button', { name: 'Close' }).click();
+    await page.getByText('Put them all in one file').click();
+    await page.getByRole('button', { name: 'Make 1 file' }).click();
+    expect(await textsOf((await download(page, page.getByRole('button', downloadButton))).bytes)).toEqual(['REPORT-PAGE-3', 'REPORT-PAGE-5']);
+  });
+
+  test('cuts a file into parts, by typing or by tapping the first and last page', async ({ page }) => {
+    await openTool(page, 'split', ['report.pdf']);
+    await page.getByText('Cut into parts').click();
+    await expect(page.getByLabel('Part 1, last page')).toHaveValue('2');
+    await page.getByRole('radio', { name: '3' }).check({ force: true });
+    const tile = (n: number) => page.getByRole('list', { name: 'Page previews' }).getByRole('button', { name: `Page ${n}` });
+    await tile(1).click();
+    await tile(2).click();
+    await expect(page.getByText('Part 2: tap its first page.')).toBeVisible();
+    await tile(4).click();
+    await tile(3).click(); // either order
+    await expect(page.getByLabel('Part 2, first page')).toHaveValue('3');
+    await expect(page.getByLabel('Part 2, last page')).toHaveValue('4');
+    await page.getByLabel('Part 3, first page').fill('');
+    await expect(page.getByText('Part 3 needs a first and a last page.')).toBeVisible();
+    await page.getByLabel('Part 3, first page').fill('5');
+    await page.getByRole('button', { name: 'Make 3 files' }).click();
+    const file = await download(page, page.getByRole('button', { name: 'Download all as ZIP' }));
+    expect(Object.keys((await JSZip.loadAsync(file.bytes)).files)).toEqual(['report-pages-1-2.pdf', 'report-pages-3-4.pdf', 'report-pages-5.pdf']);
+    await page.getByRole('button', { name: 'Remove part 3' }).click();
+    await expect(page.getByText('1 page won’t be in any part.')).toBeVisible();
+    await page.getByRole('button', { name: 'Add a part' }).click();
+    await expect(page.getByLabel('Part 3, first page')).toHaveValue('5');
+  });
+
   test('downloads one page on its own', async ({ page }) => {
     await openTool(page, 'split', ['report.pdf']);
     await page.getByText('Each page on its own').click();

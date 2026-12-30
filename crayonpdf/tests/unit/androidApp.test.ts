@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -41,4 +41,9 @@ it('the site vouches for the app', () => {
   expect(read('android/app/build.gradle')).toContain(`applicationId '${link.target.package_name}'`);
   expect(config).toContain(`id: '${link.target.package_name}'`);
   expect(link.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
+
+it('no worker starts another one from an address: a recent WebView never asks the app for that file', () => {
+  const nested = readdirSync('src/workers').filter((file) => /new Worker\(\s*new URL/.test(readFileSync(`src/workers/${file}`, 'utf8')));
+  expect(nested).toEqual([]);
 });

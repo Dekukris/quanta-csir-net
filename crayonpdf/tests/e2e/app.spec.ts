@@ -199,8 +199,15 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('button', { name: 'Make 1 file' })).toBeEnabled();
     const radio = page.getByRole('radio', { name: 'Pick pages' });
     for (let i = 0; i < 12 && !(await radio.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
+    // Pages are one stop, before the settings, with the arrow keys to move between them.
+    const pages = page.getByRole('list', { name: 'Page previews' });
+    await pages.getByRole('button', { name: 'Page 1' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('2');
+    await page.keyboard.press('Tab');
+    await expect(radio).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Tab'); // picture quality
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Make 5 files' })).toBeFocused();

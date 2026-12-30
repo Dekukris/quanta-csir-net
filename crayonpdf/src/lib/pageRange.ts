@@ -43,3 +43,36 @@ export function rangeToIndices({ from, to }: PageRange): number[] {
 }
 
 export const rangeLabel = ({ from, to }: PageRange) => (from === to ? `${from}` : `${from}-${to}`);
+
+/** "1-3, 5" from zero-based pages, in page order. */
+export function toRanges(pages: Iterable<number>): string {
+  const runs: PageRange[] = [];
+  for (const page of [...new Set(pages)].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last?.to === page) last.to = page + 1;
+    else runs.push({ from: page + 1, to: page + 1 });
+  }
+  return runs.map(rangeLabel).join(', ');
+}
+
+/** What was typed, with one more page or one fewer. Something that can't be read yet counts as nothing chosen. */
+export function togglePage(input: string, page: number, pageCount: number): string {
+  let pages = new Set<number>();
+  try {
+    pages = new Set(parseRanges(input, pageCount).flatMap(rangeToIndices));
+  } catch { /* start again with this page */ }
+  if (!pages.delete(page)) pages.add(page);
+  return toRanges(pages);
+}
+
+export interface PagePart {
+  /** As typed, so either can be empty for a moment. */
+  from: string;
+  to: string;
+}
+/** The whole file in `count` parts, as even as they can be. */
+export function evenParts(pageCount: number, count: number): PagePart[] {
+  const parts = Math.max(1, Math.min(count, pageCount));
+  const start = (i: number) => Math.floor((i * pageCount) / parts) + 1;
+  return Array.from({ length: parts }, (_, i) => ({ from: `${start(i)}`, to: `${start(i + 1) - 1}` }));
+}

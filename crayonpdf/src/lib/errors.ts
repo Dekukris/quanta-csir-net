@@ -69,6 +69,9 @@ export function toAppError(error: unknown, fileName?: string): AppError {
   const name = error instanceof Error ? error.name : '';
   const message = error instanceof Error ? error.message : String(error);
   if (name === 'PasswordException' || /is encrypted|password/i.test(message)) return errors.locked(fileName);
+  if (name === 'NotReadableError' || name === 'NotFoundError') {
+    return new AppError('unknown', `${label(fileName)} can’t be read any more.`, 'It may have been moved or changed. Choose it again.');
+  }
   if (name === 'RangeError' || /allocation|out of memory|array buffer/i.test(message)) {
     return new AppError(
       'out-of-memory',

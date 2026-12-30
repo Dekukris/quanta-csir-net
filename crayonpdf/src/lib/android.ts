@@ -14,6 +14,8 @@ export interface AppBridge {
   theme(dark: boolean): void;
   landscape(on: boolean): void;
   browse(url: string): void;
+  /** Shows a short message. */
+  note(what: 'saving' | 'unread' | 'failed'): void;
 }
 const bridge = (globalThis as { CrayonApp?: AppBridge }).CrayonApp;
 export const inApp = !!bridge;
@@ -40,9 +42,39 @@ async function hand(blob: Blob, name: string) {
   return id;
 }
 
-/** The app itself says whether it worked. */
-export const saveInApp = async (blob: Blob, name: string) => bridge!.save(await hand(blob, name), blob.type);
-export const openInApp = async (blob: Blob, name: string) => bridge!.open(await hand(blob, name), blob.type);
+/** Large enough to take a moment. */
+const LARGE = 4 * 1024 * 1024;
+const busy = new WeakSet<Blob>();
+/** One at a time for each file, so that an impatient second tap doesn't save it twice. The app says how it went. */
+async function pass(blob: Blob, name: string, then: (id: string) => unknown) {
+  if (busy.has(blob)) return;
+  busy.add(blob);
+  if (blob.size > LARGE) bridge!.note('saving');
+  try {
+    then(await hand(blob, name));
+  } catch (error) {
+    console.info('Handing over a file:', error);
+    bridge!.note('failed');
+  } finally {
+    busy.delete(blob);
+  }
+}
+export const saveInApp = (blob: Blob, name: string) => pass(blob, name, (id) => bridge!.save(id, blob.type));
+export const openInApp = (blob: Blob, name: string) => pass(blob, name, (id) => bridge!.open(id, blob.type));
+
+/**
+ * Chosen files, copied. What Android hands over is only a pointer to another app's file, and it can stop working before
+ * the file is used: a photo from the photo picker did, once. Null if one can't be read.
+ */
+export async function keepChosen(files: File[]): Promise<File[] | null> {
+  try {
+    return await Promise.all(files.map(async (f) => new File([await new Response(f.stream()).blob()], f.name, { type: f.type, lastModified: f.lastModified })));
+  } catch (error) {
+    console.info('Reading a chosen file:', error);
+    bridge!.note('unread');
+    return null;
+  }
+}
 export const printInApp = async (pdf: Blob, name: string, paper: string, landscape: boolean) => bridge!.print(await hand(pdf, name), paper, landscape);
 
 export async function shareInApp(files: File[]) {

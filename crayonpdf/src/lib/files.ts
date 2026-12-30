@@ -37,7 +37,7 @@ export function sortFiles(files: File[], kind: FileKind): { good: File[]; proble
 }
 
 export function saveBlob(blob: Blob, name: string) {
-  if (inApp) return void saveInApp(blob, name).catch((error) => console.info('Saving:', error));
+  if (inApp) return void saveInApp(blob, name);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -48,7 +48,7 @@ export function saveBlob(blob: Blob, name: string) {
 }
 
 export function openBlob(blob: Blob, name: string) {
-  if (inApp) return void openInApp(blob, name).catch((error) => console.info('Opening:', error));
+  if (inApp) return void openInApp(blob, name);
   // Not revoked: the new tab reads from this URL for as long as it stays open.
   window.open(URL.createObjectURL(blob), '_blank', 'noopener');
 }

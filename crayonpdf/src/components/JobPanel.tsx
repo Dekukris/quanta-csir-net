@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { inApp } from '../lib/android';
 import type { AppError } from '../lib/errors';
 import { isKind, openBlob, saveBlob } from '../lib/files';
 import { formatBytes, plural } from '../lib/format';
@@ -126,7 +127,7 @@ export function Result({ label = 'Result', result: { outputs, notes, before }, f
           <p className="text-sm break-words text-muted">{only.name} · {formatBytes(only.blob.size)}</p>
           <Button variant="primary" className="min-h-14 text-lg" onClick={() => saveBlob(only.blob, only.name)}>Download</Button>
           <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => (readable ? read([asFile(only)]) : openBlob(only.blob, only.name))}>{readable ? 'Open' : 'Open in a new tab'}</Button>
+            <Button className="flex-1" onClick={() => (readable ? read([asFile(only)]) : openBlob(only.blob, only.name))}>{readable ? 'Open' : inApp ? 'Open in another app' : 'Open in a new tab'}</Button>
             <ShareButton className="flex-1" outputs={outputs} onFail={() => setUnshared(true)} />
           </div>
         </>

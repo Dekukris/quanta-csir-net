@@ -1,5 +1,12 @@
 # What's new
 
+## 0.15.0 - 2026-12-30
+
+- Fixed: on phones with a recent Android System WebView, the app stopped at “Opening…” in every tool that reads a PDF.
+- In the Android app, photos and files you choose are copied at once, so they can’t go missing before they’re used. Saving says so when it takes a moment or doesn’t work.
+- Split PDF shows the pages in a small window. Tap the ones you want, and look at any of them up close.
+- Split PDF can cut a file into parts. Say how many, then type or tap the first and last page of each.
+
 ## 0.14.0 - 2026-12-30
 
 - The Android app now has CrayonPDF inside it, rather than opening it in your browser. PDFs from WhatsApp and Files open right in the app, even the first time and without internet.

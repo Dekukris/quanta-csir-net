@@ -1,0 +1,17 @@
+/** Facts used on more than one page. A new app is a new entry in `apps`, with a page in pages/. */
+export const site = {
+  name: 'ZeroMoon Labs',
+  url: 'https://zeromoonlabs.in',
+  email: 'zeromoonlabs@gmail.com',
+  updated: '30 December 2026',
+};
+
+export const apps = [
+  {
+    id: 'crayonpdf',
+    name: 'Crayon PDF',
+    url: 'https://crayonpdf.pages.dev/',
+    icon: '/img/crayonpdf.svg',
+    about: 'Read, edit, sign, scan, merge and convert PDFs. The work happens on your own phone or computer, and your files aren’t uploaded.',
+  },
+];

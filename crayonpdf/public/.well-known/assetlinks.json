@@ -1,4 +1,7 @@
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "in.zeromoonlabs.crayonpdf", "sha256_cert_fingerprints": ["E2:6E:37:21:FC:A9:63:C7:83:EA:40:53:AB:8D:33:18:36:8E:60:E2:70:8F:D3:49:E5:F3:D2:69:71:26:0B:0D"] }
+}, {
+  "relation": ["delegate_permission/common.handle_all_urls"],
   "target": { "namespace": "android_app", "package_name": "dev.pages.crayonpdf", "sha256_cert_fingerprints": ["E2:6E:37:21:FC:A9:63:C7:83:EA:40:53:AB:8D:33:18:36:8E:60:E2:70:8F:D3:49:E5:F3:D2:69:71:26:0B:0D"] }
 }]

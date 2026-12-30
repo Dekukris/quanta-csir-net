@@ -1,5 +1,9 @@
 # What's new
 
+## 0.13.0 - 2026-12-30
+
+- The Android app opens CrayonPDF at its new address, crayonpdf.zeromoonlabs.in. It installs next to an older one, so remove that yourself after saving any files you need from it.
+
 ## 0.12.2 - 2026-12-30
 
 - CrayonPDF has a new address: crayonpdf.zeromoonlabs.in. The old one keeps working. Files and drafts stay with the address you made them on, so save them before you switch.

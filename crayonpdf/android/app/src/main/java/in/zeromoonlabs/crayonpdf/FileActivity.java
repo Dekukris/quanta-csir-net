@@ -1,4 +1,4 @@
-package dev.pages.crayonpdf;
+package in.zeromoonlabs.crayonpdf;
 
 import android.content.Intent;
 import android.net.Uri;

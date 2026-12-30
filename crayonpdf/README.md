@@ -103,7 +103,7 @@ gradle assembleRelease lintRelease
 cp app/build/outputs/apk/release/app-release.apk ../public/crayonpdf.apk
 ```
 
-**Google Play** takes a bundle instead: `gradle bundleRelease` writes `app/build/outputs/bundle/release/app-release.aab`. Play signs what people install with a key of its own, so once the app is there, add that key's SHA-256 (Play Console, App integrity) to `assetlinks.json` next to ours. The privacy policy it asks for is `public/privacy.html`.
+**Google Play** takes a bundle instead: `gradle bundleRelease` writes `app/build/outputs/bundle/release/app-release.aab`. Play signs what people install with a key of its own, so once the app is there, add that key's SHA-256 (Play Console, App integrity) to `assetlinks.json` next to ours. The privacy policy it asks for is https://zeromoonlabs.in/privacy-policy, from `../zeromoonlabs`. Its id is `in.zeromoonlabs.crayonpdf`, which can never change once it’s on Play. Before 0.13.0 it was `dev.pages.crayonpdf`, so `assetlinks.json` still lists that one.
 
 **Keep the key and its password safe, and never commit them.** Android only installs an update signed with the same key. `public/.well-known/assetlinks.json` holds the key's fingerprint; without a match, the browser shows its address bar above the app. The site's address and the file types it accepts are in `android/app/src/main/res/values/strings.xml`.
 

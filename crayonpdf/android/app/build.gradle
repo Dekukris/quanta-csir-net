@@ -4,10 +4,10 @@ def site = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def (major, minor, patch) = site.version.tokenize('.')*.toInteger()
 
 android {
-    namespace 'dev.pages.crayonpdf'
+    namespace 'in.zeromoonlabs.crayonpdf'
     compileSdk 36
     defaultConfig {
-        applicationId 'dev.pages.crayonpdf'
+        applicationId 'in.zeromoonlabs.crayonpdf'
         minSdk 24
         targetSdk 36
         versionCode major * 10000 + minor * 100 + patch

@@ -3,11 +3,11 @@
     <string name="app_name">CrayonPDF</string>
     <string name="open_label">CrayonPDF</string>
     <string name="first_time">CrayonPDF is getting ready. If your file doesn’t open, try it again in half a minute.</string>
-    <string name="site" translatable="false">https://crayonpdf.pages.dev/</string>
-    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://crayonpdf.pages.dev\"}}]</string>
+    <string name="site" translatable="false">https://crayonpdf.zeromoonlabs.in/</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://crayonpdf.zeromoonlabs.in\"}}]</string>
     <!-- The same as share_target in vite.config.ts, with a full address. -->
-    <string name="share_target" translatable="false">{\"action\": \"https://crayonpdf.pages.dev/share\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"files\", \"accept\": [\"application/pdf\", \"image/jpeg\", \"image/png\", \"image/webp\", \"application/msword\", \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\", \"application/vnd.ms-powerpoint\", \"application/vnd.openxmlformats-officedocument.presentationml.presentation\"]}]}}</string>
-    <string name="open_site" translatable="false">https://crayonpdf.pages.dev/?open</string>
+    <string name="share_target" translatable="false">{\"action\": \"https://crayonpdf.zeromoonlabs.in/share\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"files\", \"accept\": [\"application/pdf\", \"image/jpeg\", \"image/png\", \"image/webp\", \"application/msword\", \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\", \"application/vnd.ms-powerpoint\", \"application/vnd.openxmlformats-officedocument.presentationml.presentation\"]}]}}</string>
+    <string name="open_site" translatable="false">https://crayonpdf.zeromoonlabs.in/?open</string>
     <color name="bar">#E8EDF9</color>
     <color name="bar_dark">#11131F</color>
     <color name="icon_background">#1D4FC4</color>

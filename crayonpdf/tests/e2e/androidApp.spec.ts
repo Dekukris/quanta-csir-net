@@ -45,7 +45,7 @@ test('Android phones see how to get into “Open with”', async ({ page, isMobi
 test('the Android app doesn’t offer itself', async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await page.addInitScript(skipIntro);
-  await page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: 'android-app://dev.pages.crayonpdf/' }));
+  await page.addInitScript(() => Object.defineProperty(document, 'referrer', { value: 'android-app://in.zeromoonlabs.crayonpdf/' }));
   await page.goto('./');
   await expect(page.getByText(/^CrayonPDF \d/)).toBeVisible();
   await expect(page.getByRole('link', link)).toHaveCount(0);

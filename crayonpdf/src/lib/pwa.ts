@@ -28,7 +28,8 @@ export const offerAndroidApp = /Android/.test(navigator.userAgent) && !insideAnd
 
 function insideAndroidApp() {
   try {
-    if (document.referrer.startsWith('android-app://dev.pages.crayonpdf')) sessionStorage.setItem('androidApp', 'yes');
+    // The second is the name it had before 0.13.0.
+    if (/^android-app:\/\/(in\.zeromoonlabs|dev\.pages)\.crayonpdf/.test(document.referrer)) sessionStorage.setItem('androidApp', 'yes');
     return sessionStorage.getItem('androidApp') === 'yes';
   } catch {
     return false; // storage is blocked

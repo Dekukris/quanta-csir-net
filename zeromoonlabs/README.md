@@ -7,4 +7,4 @@ The company site at https://zeromoonlabs.in. Plain pages with no scripts, cookie
 - `pages/` holds one file per page, starting with its title and description. `public/` is copied as it is.
 - Cloudflare Pages project `zeromoonlabs` builds this folder on every push.
 
-If Crayon PDF starts sending anything anywhere, change `pages/privacy-policy.html` first.
+If CrayonPDF starts sending anything anywhere, change `pages/privacy-policy.html` first.

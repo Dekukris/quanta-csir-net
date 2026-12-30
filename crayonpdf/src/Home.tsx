@@ -35,7 +35,7 @@ export default function Home() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-7">
       <div className="pt-2 sm:pt-8">
         <h1 tabIndex={-1} className="text-[2rem] leading-[1.05] font-extrabold tracking-tight sm:text-6xl">Your PDF buddy</h1>
-        <p className="mt-1.5 text-muted sm:mt-3 sm:text-xl">PDF tools that work right in your browser. Your files stay with you.</p>
+        <p className="mt-1.5 text-muted sm:mt-3 sm:text-xl">Free, secure, no ads. Your files stay on your device.</p>
       </div>
 
       <div className="flex gap-2.5">

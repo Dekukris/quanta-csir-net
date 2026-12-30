@@ -7,7 +7,7 @@ import { apps, site } from './site.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
 const nav = [['/#apps', 'Apps'], ['/#about', 'About'], ['/support', 'Support']];
-const footer = [['/crayonpdf', 'Crayon PDF'], ['/crayonpdf-faq', 'Questions'], ['/support', 'Support'], ['/privacy-policy', 'Privacy Policy'], ['/terms', 'Terms and Conditions']];
+const footer = [['/crayonpdf', 'CrayonPDF'], ['/crayonpdf-faq', 'Questions'], ['/support', 'Support'], ['/privacy-policy', 'Privacy Policy'], ['/terms', 'Terms and Conditions']];
 const links = (list, path) => list.map(([to, text]) => `<a href="${to}"${to === path ? ' aria-current="page"' : ''}>${text}</a>`).join('');
 
 const layout = ({ path, title, description, look = '', body }) => `<!DOCTYPE html>
@@ -41,7 +41,7 @@ ${body}
 </html>
 `;
 
-const values = { ...site, app: apps.find((a) => a.id === 'crayonpdf').url, apps: apps.map((a) => `<li><img src="${a.icon}" alt="" width="88" height="88"><div><h3>${a.name}</h3><p>${a.about}</p></div><p class="go"><a class="button" href="${a.url}">Open ${a.name}</a><a href="/${a.id}">See what it does</a></p></li>`).join('\n') };
+const values = { ...site, app: apps.find((a) => a.id === 'crayonpdf').url, apps: apps.map((a) => `<li><img src="${a.icon}" alt="" width="88" height="88"><div><h3>${a.name}</h3><p><strong>${a.tag}.</strong> ${a.about}</p></div><p class="go"><a class="button" href="${a.url}">Open ${a.name}</a><a href="/${a.id}">See what it does</a></p></li>`).join('\n') };
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);

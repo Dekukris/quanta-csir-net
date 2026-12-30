@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DropOverlay, FileButton, useWindowDrop } from './components/files';
+import { AndroidCard } from './components/AndroidCard';
 import { OpenDocs } from './components/OpenDocs';
 import { ToolIcon, ToolName } from './components/ToolIcon';
 import { Glyph, IconButton } from './components/ui';
@@ -7,6 +8,7 @@ import { config } from './lib/config';
 import { isKind, type FileKind } from './lib/files';
 import { plural } from './lib/format';
 import { read } from './lib/handover';
+import { offerAndroidApp } from './lib/pwa';
 import { tray, useStore } from './lib/store';
 import { GROUPS, matches, READY } from './tools/registry';
 
@@ -55,6 +57,7 @@ export default function Home() {
         </div>
       )}
       {files.length === 0 && !query && <OpenDocs most={4} />}
+      {offerAndroidApp && files.length === 0 && !query && <AndroidCard />}
 
       {groups.length > 0 && (
         <nav aria-label="Tools" className="grid gap-5 sm:gap-7">

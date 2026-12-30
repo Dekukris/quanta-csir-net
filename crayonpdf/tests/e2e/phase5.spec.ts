@@ -35,13 +35,15 @@ test.describe('Offline', () => {
     await expect(page.getByText('You’re offline.')).toBeHidden();
   });
 
-  test('can be installed', async ({ page }) => {
+  test('can be installed', async ({ page, isMobile }) => {
     await page.goto('/');
     const manifest = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href)).json());
     expect(manifest).toMatchObject({ name: 'CrayonPDF', display: 'standalone', start_url: './' });
     for (const icon of manifest.icons) expect((await page.request.get(`/${icon.src}`)).headers()['content-type']).toBe('image/png');
     // The browser decides when to offer it, so stand in for that.
     await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: () => Promise.resolve(Object.assign(window, { asked: true })) })));
+    // Android phones get the real app instead, which can also be in "Open with".
+    if (isMobile) return expect(page.getByRole('button', { name: 'Install the app' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Install the app' }).click();
     expect(await page.evaluate(() => (window as { asked?: boolean }).asked)).toBe(true);
   });

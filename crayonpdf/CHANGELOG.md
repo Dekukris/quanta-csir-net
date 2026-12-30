@@ -1,5 +1,9 @@
 # What's new
 
+## 0.12.1 - 2026-12-30
+
+- On Android phones, the home page now shows how to get CrayonPDF into the “Open with” and Share lists. That takes the small Android app. The web version can’t be in “Open with”.
+
 ## 0.12.0 - 2026-12-30
 
 - Reading fills the screen. Scroll and every button gets out of the way. Tap the page to bring them back.

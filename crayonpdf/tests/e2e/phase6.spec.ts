@@ -9,6 +9,13 @@ test.describe('Office converter on the device', () => {
   test.setTimeout(90_000);
 
   test('Word to PDF works, then works again offline', async ({ page, context }) => {
+    // Set up before the converter runs: adding a route while its worker is alive can hang Playwright.
+    let cutOff = false;
+    let pieces = 0;
+    await context.route('**/*.bin', (r) => {
+      pieces++;
+      return cutOff ? r.abort() : r.continue();
+    });
     await openTool(page, 'office-to-pdf', ['letter.docx']);
     await expect(page.getByText('Works on your device, nothing is uploaded.')).toBeVisible();
     await expect(page.getByText('First time only:')).toBeVisible();
@@ -20,8 +27,9 @@ test.describe('Office converter on the device', () => {
     expect((await textsOf(file.bytes)).join()).toMatch(/WORD-FIXTURE-TEXT.*SECOND-PAGE/s);
 
     // The big pieces come from this device the second time.
-    let pieces = 0;
-    await context.route('**/*.bin', (r) => (pieces++, r.abort()));
+    expect(pieces).toBeGreaterThan(0);
+    pieces = 0;
+    cutOff = true;
     await page.getByText('Low', { exact: true }).click();
     await page.getByRole('button', { name: 'Make PDF' }).click();
     await expect(button).toBeVisible(ready);

@@ -61,6 +61,8 @@ export default defineConfig(({ isPreview }) => {
           // Appear in the phone's Share menu, and in a computer's "Open with". src/lib/incoming.ts takes it from there.
           share_target: { action: './share', method: 'POST', enctype: 'multipart/form-data', params: { files: [{ name: 'files', accept: Object.entries(OPENS).flat(2) }] } },
           file_handlers: [{ action: './?open', accept: OPENS }],
+          // Lets the site see whether the Android app is installed as well.
+          related_applications: [{ platform: 'play', url: 'https://crayonpdf.pages.dev/crayonpdf.apk', id: 'dev.pages.crayonpdf' }],
           launch_handler: { client_mode: 'navigate-new' },
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

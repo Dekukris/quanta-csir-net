@@ -35,6 +35,16 @@ function insideAndroidApp() {
   }
 }
 
+/** Whether the Android app is on this phone too. Only some browsers can tell. */
+export async function hasAndroidApp(): Promise<boolean> {
+  const ask = (navigator as { getInstalledRelatedApps?: () => Promise<{ platform: string }[]> }).getInstalledRelatedApps;
+  try {
+    return !!(await ask?.call(navigator))?.some((app) => app.platform === 'play');
+  } catch {
+    return false;
+  }
+}
+
 /** Saves the app for offline use. */
 export function startServiceWorker() {
   if (!('serviceWorker' in navigator)) return;

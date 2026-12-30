@@ -1,4 +1,5 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
+import { START, times, type Matrix, type Ops, type Steps } from './matrix';
 import { fixHindi } from './pageLayout';
 
 /**
@@ -46,18 +47,8 @@ export interface PageRuns {
   fonts: Record<string, Glyphs>;
 }
 
-type Matrix = [number, number, number, number, number, number];
-const times = (a: Matrix, b: Matrix): Matrix => [
-  a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1],
-  a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3],
-  a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5],
-];
-const START: Matrix = [1, 0, 0, 1, 0, 0];
-
 interface Glyph { originalCharCode: number; fontChar: string; unicode: string; width: number; isSpace: boolean; accent?: unknown; isInFont?: boolean }
 interface Font { name?: string; bold?: boolean; italic?: boolean; vertical?: boolean; isType3Font?: boolean; isSerifFont?: boolean; isMonospace?: boolean; fallbackName?: string; fontMatrix?: number[]; data?: Uint8Array }
-type Ops = Record<string, number>;
-interface Steps { fnArray: number[]; argsArray: unknown[] }
 
 const toHex = (args: unknown[]) =>
   typeof args[0] === 'string' ? args[0].slice(0, 7) : `#${args.slice(0, 3).map((v) => Math.round(Number(v)).toString(16).padStart(2, '0')).join('')}`;

@@ -2,7 +2,7 @@ import { degrees, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { canRetype, following, goneOf, itemOf, ownLetters, putText, newPages, type EditPage, type Lifted, type TextItem } from '../../src/lib/edit';
-import { cutText } from '../../src/lib/processors/cutText';
+import { cutOut } from '../../src/lib/processors/cutText';
 import { editPdf } from '../../src/lib/processors/edit';
 import { readRuns } from '../../src/lib/processors/textRuns';
 import { codec, fixture, pageTexts, renderEnv } from './helpers';
@@ -112,7 +112,7 @@ describe('changing a PDF’s own text', () => {
     const name = page.node.newFontDictionary('F', font.ref).toString();
     const content = `BI /W 1 /H 1 /BPC 8 /CS /G ID (EI Tj) x\nEI\n% (no) Tj\n/Span <</ActualText (private words)>> BDC BT ${name} 12 Tf 20 200 Td [(priv) 20 (ate\\) w) -10 (ords)] TJ (next) ' EMC ET BT 20 100 Td (kept) Tj ET`;
     page.node.set((await import('pdf-lib')).PDFName.of('Contents'), doc.context.register(doc.context.stream(content)));
-    const uses = cutText(doc, page, [[0, 5000]], 3);
+    const uses = cutOut(doc, page, [[0, 5000]], 3).fonts;
     expect([...uses!.values()]).toEqual([name.slice(1)]);
     const { bytes } = { bytes: new TextDecoder('latin1').decode((page.node.Contents() as unknown as { getUnencodedContents?: () => Uint8Array; }).getUnencodedContents?.() ?? (await import('pdf-lib')).decodePDFRawStream(page.node.Contents() as never).decode()) };
     expect(bytes).toContain('/Span BMC');

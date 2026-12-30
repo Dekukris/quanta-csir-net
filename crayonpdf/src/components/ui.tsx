@@ -92,6 +92,8 @@ const GLYPHS = {
   pages: 'M8 4h11v13H8zM5 8v12h11',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   tools: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17h6M17 14v6',
+  look: 'M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6ZM14.500 12a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
+  landscape: 'M3 7h18v10H3zM17.500 12h.01',
   search: 'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
 };
 export function Glyph({ name, className = 'size-5' }: { name: keyof typeof GLYPHS; className?: string }) {

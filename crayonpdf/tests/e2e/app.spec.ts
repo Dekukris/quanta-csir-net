@@ -95,6 +95,7 @@ test.describe('Accessibility', () => {
     ['view-search', 'view', ['report.pdf']],
     ['view-files', 'view', ['report.pdf', 'letter.pdf']],
     ['view-tools', 'view', ['report.pdf']],
+    ['view-look', 'view', ['report.pdf']],
     ['view-print', 'view', ['report.pdf']],
     ['view-password', 'view', ['locked.pdf']],
     ['toast', 'resize', ['photo.jpg']],
@@ -144,6 +145,7 @@ test.describe('Accessibility', () => {
         if (name === 'edit-more') await page.getByRole('button', { name: 'More', exact: true }).click();
         if (name === 'view-files') await page.getByRole('button', { name: /^Open files/ }).click();
         if (name === 'view-tools') await page.getByRole('button', { name: 'Tools', exact: true }).click();
+        if (name === 'view-look') await page.getByRole('button', { name: 'How it looks' }).click();
         if (name === 'unlock') await expect(page.getByText('isn’t locked')).toBeVisible();
         if (name === 'view-search') {
           await page.getByRole('button', { name: 'Search', exact: true }).click();

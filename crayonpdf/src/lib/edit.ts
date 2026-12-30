@@ -1,3 +1,4 @@
+import type { Matrix } from './processors/matrix';
 import type { Glyphs, Show, TextRun } from './processors/textRuns';
 import type { Point } from './types';
 
@@ -38,6 +39,15 @@ export interface OwnFont {
 }
 /** Text taken out of a page, and the box it was in. */
 export type Gone = Box & { shows: Show[]; total: number };
+/** A picture that was already in the PDF. */
+export interface OwnPicture {
+  /** The page of the file it's on. */
+  src: number;
+  /** Where the page draws it, which is also how to find it again. */
+  at: Matrix;
+  /** The part of it that shows, as shares of its size. */
+  crop?: { x: number; y: number; w: number; h: number };
+}
 /** Added to every page at once, so adding it again replaces it. */
 export type Stamp = 'number' | 'watermark';
 export type Shape =
@@ -55,8 +65,8 @@ export type Shape =
   | { kind: 'line'; color: string; width: number; arrow: boolean; from: Point; to: Point }
   /** Points run from 0 to 1 across the box. */
   | { kind: 'ink'; color: string; width: number; strokes: Point[][] }
-  /** A PNG as a data URL. */
-  | { kind: 'image'; src: string };
+  /** A PNG as a data URL, or one of the page's own pictures. */
+  | { kind: 'image'; src: string; own?: OwnPicture };
 export type Item = Box & { id: string } & Shape;
 export type TextItem = Extract<Item, { kind: 'text' }>;
 export type ItemKind = Item['kind'];
@@ -69,6 +79,8 @@ export interface EditPage {
   items: Item[];
   /** The page's own text that has been removed or replaced. */
   gone?: Gone[];
+  /** Where its own pictures were that have been removed, or moved. */
+  pulled?: Matrix[];
 }
 export interface Size {
   width: number;
@@ -226,6 +238,16 @@ export interface Lifted {
 }
 const sameText = (a: TextItem, b: TextItem) => a.text === b.text && a.size === b.size && a.color === b.color && !!a.bold === !!b.bold;
 const slide = (item: TextItem, by: number): TextItem => ({ ...item, ...plus(item, rotate({ x: by, y: 0 }, item.angle)) });
+/** Put something back on the page after a change. The page's own pictures are taken out of it the first time. */
+export function putItem(page: EditPage, next: Item): EditPage {
+  if (page.items.some((i) => i.id === next.id)) return { ...page, items: page.items.map((i) => (i.id === next.id ? next : i)) };
+  return next.kind === 'image' && next.own ? { ...page, items: [...page.items, next], pulled: [...(page.pulled ?? []), next.own.at] } : page;
+}
+export function dropItem(page: EditPage, gone: Item): EditPage {
+  if (page.items.some((i) => i.id === gone.id)) return { ...page, items: page.items.filter((i) => i.id !== gone.id) };
+  return gone.kind === 'image' && gone.own ? { ...page, pulled: [...(page.pulled ?? []), gone.own.at] } : page;
+}
+
 /** Finish typing: put the text on the page, and keep the rest of its line next to it. Text that was emptied goes. */
 export function putText(page: EditPage, next: TextItem, lifted: Lifted | null): EditPage {
   const empty = !next.text.trim();
@@ -461,4 +483,4 @@ export function stampPages(pages: EditPage[], sizes: Size[], make: (index: numbe
 }
 
 export const newPages = (count: number): EditPage[] => Array.from({ length: count }, (_, src) => ({ id: `p${src}`, src, turn: 0, items: [] }));
-export const isChanged = (pages: EditPage[], count: number) => pages.length !== count || pages.some((p, i) => p.src !== i || p.turn !== 0 || p.items.length > 0 || !!p.gone?.length);
+export const isChanged = (pages: EditPage[], count: number) => pages.length !== count || pages.some((p, i) => p.src !== i || p.turn !== 0 || p.items.length > 0 || !!p.gone?.length || !!p.pulled?.length);

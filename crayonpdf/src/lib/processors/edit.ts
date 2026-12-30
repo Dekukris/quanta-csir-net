@@ -1,16 +1,18 @@
 import {
-  appendBezierCurve, beginText, closePath, concatTransformationMatrix, degrees, drawObject, endText, fill, lineTo, moveTo, PDFArray,
+  appendBezierCurve, beginText, clip, closePath, endPath, concatTransformationMatrix, degrees, drawObject, endText, fill, lineTo, moveTo, PDFArray,
   PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFOperator, PDFOperatorNames, popGraphicsState, pushGraphicsState, setCharacterSpacing, setCharacterSqueeze, setFillingRgbColor, setFontAndSize, setGraphicsState, setLineCap,
   setLineJoin, setLineWidth, setStrokingRgbColor, setTextMatrix, setTextRenderingMode, setTextRise, showText, StandardFonts, stroke, TextRenderingMode,
   type PDFFont, type PDFImage, type PDFPage, type PDFRef,
 } from 'pdf-lib';
-import { BASELINE, isItalic, LINE_HEIGHT, outline, ownLetters, rotate, TEXT_MARGIN, turned, type Box, type Gone, type DrawText, type Item, type Path, type TextItem, type Turn } from '../edit';
+import { BASELINE, isItalic, LINE_HEIGHT, outline, ownLetters, rotate, TEXT_MARGIN, turned, type Box, type Gone, type DrawText, type Item, type OwnPicture, type Path, type TextItem, type Turn } from '../edit';
 import { AppError } from '../errors';
 import { baseName } from '../format';
 import { PDF_IMAGES } from '../quality';
 import type { JobMap, JobResult, OnProgress } from '../types';
 import type { ImageCodec } from './codec';
-import { bytesPerLetter, cutText } from './cutText';
+import { bytesPerLetter, cutOut, dropPictures } from './cutText';
+import { times, type Matrix } from './matrix';
+import { samePlace } from './pictures';
 import { NO_CODE } from './textRuns';
 import { copyPagesInto, flattenForm, formNote, loadPdf, prepareSource, savePdf } from './pdfDoc';
 import { reduceImages } from './pdfImages';
@@ -31,16 +33,24 @@ export async function editPdf({ file, pages, quality }: JobMap['edit'], onProgre
 
   const pen = new Pen(doc, drawText);
   const covered: number[] = [];
-  for (const [i, { src, turn, items, gone = [] }] of pages.entries()) {
+  const lost: number[] = [];
+  for (const [i, { src, turn, items, gone = [], pulled = [] }] of pages.entries()) {
     const page = originals[src]!;
-    if (gone.length && !pen.cut(page, src, gone)) covered.push(i + 1);
-    if (items.length || gone.length) {
+    const own = items.flatMap((item) => (item.kind === 'image' && item.own ? [item.own.at] : []));
+    if (gone.length || pulled.length || own.length) {
+      const done = pen.cut(page, src, gone, pulled, own);
+      if (!done.text) covered.push(i + 1);
+      if (!done.pictures) lost.push(i + 1);
+    }
+    if (items.length || gone.length || pulled.length) {
       onProgress((i / pages.length) * 0.6, `Page ${i + 1} of ${pages.length}`);
       await pen.draw(page, items);
     }
     if (turn) page.setRotation(degrees(turned(ownTurn(page), turn)));
   }
   if (covered.length) notes.push(`On page ${covered.join(', ')} the old text couldn’t be taken out. It’s covered in white and stays in the file underneath, where others can find it.`);
+  if (lost.length) notes.push(`On page ${lost.join(', ')} a picture couldn’t be taken from its place, so it stays where it was.`);
+  if (pen.shared) notes.push('A picture you removed is also listed for other pages, so a copy stays inside the file, out of sight.');
   if (pen.pictured) notes.push('Some of your text uses letters that PDF’s built-in font doesn’t have. It’s saved as a picture, so it looks right but can’t be searched or copied.');
 
   if (removing) {
@@ -124,6 +134,8 @@ const trace = (path: Path) =>
 class Pen {
   /** True once some text had to be drawn as a picture. */
   pictured = false;
+  /** True once a removed picture had to stay in the file. */
+  shared = false;
   readonly #doc: PDFDocument;
   readonly #drawText: DrawText;
   #fonts = new Map<StandardFonts, Promise<PDFFont>>();
@@ -133,14 +145,30 @@ class Pen {
   /** The page's own fonts, by the page and the instruction that used them. */
   #own = new Map<string, { font: string; bytes: 1 | 2; page: PDFPage }>();
 
+  /** The names of the page's own pictures, by where they were drawn. */
+  #pictures: { page: PDFPage; at: Matrix; name: string }[] = [];
+
   constructor(doc: PDFDocument, drawText: DrawText) {
     this.#doc = doc;
     this.#drawText = drawText;
   }
 
-  /** Take some of a page's own text out of the file. Where that can't be done, it's covered up and this returns false. */
-  cut(page: PDFPage, src: number, gone: Gone[]) {
-    const uses = cutText(this.#doc, page, gone.flatMap((g) => g.shows), gone[0]!.total);
+  /**
+   * Take some of a page's own text and pictures out of the file, and find the pictures in `own`. Text that can't be
+   * taken out is covered up. Tells what worked.
+   */
+  cut(page: PDFPage, src: number, gone: Gone[], pulled: Matrix[], own: Matrix[]) {
+    const toFile = pageMatrix(page);
+    const all = [...pulled, ...own];
+    const found = cutOut(this.#doc, page, gone.flatMap((g) => g.shows), gone[0]?.total ?? 0, all.map((at, i) => ({ at: times(toFile, at), out: i < pulled.length })));
+    found.pictures.forEach((name, i) => name && this.#pictures.push({ page, at: all[i]!, name }));
+    const kept = new Set(found.pictures.slice(pulled.length));
+    const unused = found.pictures.slice(0, pulled.length).filter((name): name is string => !!name && !kept.has(name) && !found.left.has(name));
+    if (unused.length && dropPictures(this.#doc, page, unused)) this.shared = true;
+    return { text: !gone.length || this.#cutText(page, src, gone, found.fonts), pictures: !found.pictures.includes(null) };
+  }
+
+  #cutText(page: PDFPage, src: number, gone: Gone[], uses: Map<number, string> | null) {
     for (const [show, font] of uses ?? []) {
       const bytes = bytesPerLetter(page, font);
       if (bytes) this.#own.set(`${src}/${show}`, { font, bytes, page });
@@ -163,6 +191,7 @@ class Pen {
     for (const item of items) {
       page.pushOperators(pushGraphicsState(), this.#frame(item));
       if (item.kind === 'text') await this.#text(page, item);
+      else if (item.kind === 'image' && item.own) this.#ownPicture(page, item.own, item.w, item.h);
       else if (item.kind === 'image') await this.#image(page, item.src, 0, 0, item.w, item.h);
       else this.#shape(page, item);
       page.pushOperators(popGraphicsState());
@@ -241,6 +270,15 @@ class Pen {
     let image = this.#images.get(src);
     if (!image) this.#images.set(src, (image = await this.#doc.embedPng(src)));
     this.#place(page, image, x, y, w, h);
+  }
+
+  /** One of the page's own pictures, exactly as it is in the file. */
+  #ownPicture(page: PDFPage, { at, crop = { x: 0, y: 0, w: 1, h: 1 } }: OwnPicture, w: number, h: number) {
+    const known = this.#pictures.find((p) => p.page === page && samePlace(p.at, at));
+    if (!known) return;
+    const [W, H] = [w / crop.w, h / crop.h];
+    page.pushOperators(...trace([['M', 0, 0], ['L', w, 0], ['L', w, h], ['L', 0, h], ['Z']]), clip(), endPath(),
+      concatTransformationMatrix(W, 0, 0, -H, -crop.x * W, -crop.y * H + H), drawObject(known.name));
   }
 
   #place(page: PDFPage, image: PDFImage, x: number, y: number, w: number, h: number) {

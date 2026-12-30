@@ -4,6 +4,8 @@ import { baseName, padIndex } from '../format';
 import { parseRanges, rangeToIndices } from '../pageRange';
 import type { JobMap, JobResult, OnProgress } from '../types';
 import { safeScale } from './codec';
+import type { Matrix, Ops } from './matrix';
+import { pictureFilter } from './pictures';
 import { leaveOut, type Show } from './textRuns';
 import { setJpegDpi } from './imageInfo';
 import { sample } from './sample';
@@ -24,22 +26,29 @@ export async function openPdf(file: File, env: RenderEnv, password?: string): Pr
   }
 }
 
-/** Some of the page's text to leave out, and pdf.js's list of steps to find it with. */
-type Without = { shows: Show[]; ops: Record<string, number> };
+/** Some of the page's text and pictures to leave out, and pdf.js's list of steps to find them with. */
+type Without = { shows: Show[]; pictures?: Matrix[]; ops: Ops };
+/** Part of a page, as shares of its size. */
+export interface Part { x: number; y: number; w: number; h: number }
 async function drawPage(page: PDFPageProxy, scale: number, env: RenderEnv, without?: Without) {
   const viewport = page.getViewport({ scale });
   const canvas = env.createCanvas(Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height)));
-  const filter = without?.shows.length ? leaveOut(without.shows, without.ops) : null;
-  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff', ...(filter && { operationsFilter: filter.filter as never }) }).promise;
-  filter?.restore();
+  const filters = [without?.shows.length && leaveOut(without.shows, without.ops), without?.pictures?.length && pictureFilter(page, without.ops, without.pictures, 'others')].filter((f) => !!f);
+  const operationsFilter = (step: number, list: never) => filters.map((f) => f.filter(step, list)).every(Boolean);
+  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff', ...(filters.length && { operationsFilter: operationsFilter as never }) }).promise;
+  for (const f of filters) f.restore();
   return canvas;
 }
 
-/** A page as pixels for the screen, without the time and blur of a JPEG. */
-export async function pageBitmap(page: PDFPageProxy, scale: number, env: RenderEnv) {
-  const bitmap = (await drawPage(page, scale, env)).transferToImageBitmap();
-  page.cleanup();
-  return bitmap;
+/** A page, or part of one, as pixels for the screen. Without the time and blur of a JPEG. `started` gets a way to stop. */
+export async function pageBitmap(page: PDFPageProxy, scale: number, part: Part, env: RenderEnv, started: (task: { cancel: () => void }) => void) {
+  const { width, height } = page.getViewport({ scale });
+  const viewport = page.getViewport({ scale, offsetX: -Math.round(part.x * width), offsetY: -Math.round(part.y * height) });
+  const canvas = env.createCanvas(Math.max(1, Math.round(part.w * width)), Math.max(1, Math.round(part.h * height)));
+  const task = page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff' });
+  started(task);
+  await task.promise;
+  return canvas.transferToImageBitmap();
 }
 
 export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv, without?: Without) {

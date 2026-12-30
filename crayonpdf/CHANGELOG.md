@@ -1,5 +1,13 @@
 # What's new
 
+## 0.12.0 - 2026-12-30
+
+- Reading fills the screen. Scroll and every button gets out of the way. Tap the page to bring them back.
+- Zoom is smooth and stays under your fingers, in the reader and in Edit PDF. Double-tap zooms in and out. Zoomed in, words are drawn sharp again.
+- New in the reader, under the eye: landscape full screen, turn pages, and dark pages for the night.
+- Edit PDF can move, size, turn, copy and remove the pictures that are already in the PDF, such as a photo or a signature.
+- Edit text starts typing at the letter you tapped, and stays above the keyboard. Edit opens on the page you were reading.
+
 ## 0.11.0 - 2026-12-30
 
 - Edit PDF can change the PDF’s own text. Choose Edit text, tap a line and type. It keeps its font, size, colour and place, the rest of the line makes room, and the old words really leave the file.

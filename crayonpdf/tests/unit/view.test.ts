@@ -1,7 +1,7 @@
 import { degrees, PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it } from 'vitest';
-import { layOut, pageAt } from '../../src/components/view/layout';
+import { layOut, pageAt, pageInView, turnSpot, unturn } from '../../src/components/view/layout';
 import { choosePages, describePages, planSheets } from '../../src/components/view/printPlan';
 import { sheetsToPdf } from '../../src/components/view/printPdf';
 import { find, foldQuery, searchable } from '../../src/lib/pdfSearch';
@@ -74,8 +74,16 @@ describe('reading a page', () => {
 
 it('lays pages out in a column and finds the one at a height', () => {
   const layout = layOut([{ width: 100, height: 200 }, { width: 200, height: 100 }], 416, 1);
-  expect(layout).toMatchObject({ width: 400, left: 8, tops: [12, 824], heights: [800, 200] });
-  expect([0, 700, 823, 824, 9999].map((y) => pageAt(layout, y))).toEqual([0, 0, 0, 1, 1]);
+  expect(layout).toMatchObject({ width: 416, left: 0, tops: [0, 842], heights: [832, 208] });
+  expect([0, 700, 841, 842, 9999].map((y) => pageAt(layout, y))).toEqual([0, 0, 0, 1, 1]);
+  expect([[0, 600], [700, 1050], [842, 1050]].map(([from, to]) => pageInView(layout, from!, to!))).toEqual([0, 1, 1]);
+  // Zoomed in, a layout is the same one stretched, so nothing jumps when the fingers lift.
+  const twice = layOut([{ width: 100, height: 200 }, { width: 200, height: 100 }], 800, 2);
+  const once = layOut([{ width: 100, height: 200 }, { width: 200, height: 100 }], 800, 1);
+  expect(twice.tops).toEqual(once.tops.map((t) => t * 2));
+  expect(turnSpot({ x: 0.1, y: 0.2 }, 90)).toEqual({ x: 0.8, y: 0.1 });
+  const part = unturn({ x: 0, y: 0, w: 0.25, h: 0.5 }, 90);
+  expect(part).toEqual({ x: 0, y: 0.75, w: 0.5, h: 0.25 });
 });
 
 describe('printing', () => {

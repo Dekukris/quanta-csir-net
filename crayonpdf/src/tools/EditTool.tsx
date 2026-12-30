@@ -3,6 +3,7 @@ import { DropOverlay, DropZone, useFileIntake, useWindowDrop } from '../componen
 import { isLocked, UnlockHere } from '../components/UnlockHere';
 import { Button, ProblemBox } from '../components/ui';
 import { read } from '../lib/handover';
+import { findDoc } from '../lib/desk';
 import { clearDraft, draftFor, loadDrafts, type Draft } from '../lib/draft';
 import type { EditPage } from '../lib/edit';
 import { useInitialFiles } from '../lib/useInitialFiles';
@@ -17,7 +18,7 @@ export default function EditTool({ initialFiles, doc }: ToolProps) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [extra, setExtra] = useState<File[]>([]);
   /** Earlier changes to the open file, once looked up. */
-  const [earlier, setEarlier] = useState<{ id: string; pages: EditPage[] | null } | null>(null);
+  const [earlier, setEarlier] = useState<{ id: string; pages: EditPage[] | null; start: number } | null>(null);
   const item = items[0];
   const open = (files: File[]) => {
     setExtra(files.slice(1));
@@ -43,11 +44,11 @@ export default function EditTool({ initialFiles, doc }: ToolProps) {
   useEffect(() => {
     if (!id || !file || count === null) return;
     let live = true;
-    void draftFor(file, count).then((pages) => live && setEarlier({ id, pages }));
+    void Promise.all([draftFor(file, count), doc ? findDoc(doc) : null]).then(([pages, saved]) => live && setEarlier({ id, pages, start: saved?.page ?? 0 }));
     return () => {
       live = false;
     };
-  }, [id, file, count]);
+  }, [id, file, count, doc]);
 
   const opening = <p role="status" className="py-16 text-center text-muted">Opening {file?.name}…</p>;
   if (item && count !== null && earlier?.id === item.id) {
@@ -57,7 +58,7 @@ export default function EditTool({ initialFiles, doc }: ToolProps) {
     };
     return (
       <Suspense fallback={opening}>
-        <Editor key={item.id} file={item.file} doc={item.id} pageCount={count} thumbs={thumbs} draft={earlier.pages} onClose={leave} onOpenAnother={() => setItems([])} />
+        <Editor key={item.id} file={item.file} doc={item.id} pageCount={count} thumbs={thumbs} draft={earlier.pages} start={earlier.start} onClose={leave} onOpenAnother={() => setItems([])} />
       </Suspense>
     );
   }

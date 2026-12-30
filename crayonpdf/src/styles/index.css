@@ -165,6 +165,8 @@ dialog::backdrop { background: rgb(12 16 34 / 0.45); backdrop-filter: blur(4px);
 .run { fill: rgb(29 79 196 / 0.07); stroke: rgb(29 79 196 / 0.45); stroke-width: 1; cursor: text; outline: none; }
 .run:hover { fill: rgb(29 79 196 / 0.16); }
 .run:focus-visible { stroke: #1d4fc4; stroke-width: 3; }
+.spot { fill: transparent; stroke: rgb(29 79 196 / 0.35); stroke-width: 1; stroke-dasharray: 3 4; cursor: pointer; outline: none; }
+.spot:hover, .spot:focus-visible { stroke: #1d4fc4; stroke-width: 3; stroke-dasharray: none; }
 .item:focus-visible .ring { stroke: #1d4fc4; stroke-width: 3; stroke-dasharray: none; }
 
 /* ---- View PDF ---- */
@@ -178,7 +180,12 @@ dialog::backdrop { background: rgb(12 16 34 / 0.45); backdrop-filter: blur(4px);
 html.reading { overflow: hidden; }
 .no-bar { scrollbar-width: none; }
 /* Invisible words over the page's picture, for selecting and searching. */
-.view-words { position: absolute; inset: 0; line-height: 1; font-family: sans-serif; color: transparent; mix-blend-mode: multiply; }
+.view-words { position: absolute; inset: 0; line-height: 1; font-family: sans-serif; color: transparent; }
+.view-words:has(mark) { mix-blend-mode: multiply; }
+/* Dark pages: black for white, with colours kept as they are. */
+.night [data-testid='view-page'] { background: #000; }
+.night .page-picture { filter: invert(1) hue-rotate(180deg); }
+.night .view-words:has(mark) { mix-blend-mode: normal; opacity: 0.5; }
 .view-words > span > span { position: absolute; white-space: pre; transform-origin: 0 0; cursor: text; }
 .view-words ::selection { background: rgb(29 79 196 / 0.3); color: transparent; }
 .view-words mark { background: #ffe45c; color: transparent; }

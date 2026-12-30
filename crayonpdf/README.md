@@ -169,8 +169,9 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 
 - Notifications only arrive while the app is open in some tab or window. On iPhone and iPad they need the app to be installed first.
 - The first visit downloads about 6 MB in the background so that every tool works offline.
-- Edit PDF adds to pages. It can't change or erase what's already on them, and a filled box only covers: the text underneath stays in the file.
 - Android lists web apps in its Share menu but not under "Open with"; only computers do that. iPhones do neither. Apps installed before 0.7.0 may need reinstalling, or a day or so, before they appear.
+- The PDF's own pictures can be moved, sized, turned and removed when the page draws them directly. Ones inside a reusable block (a form XObject), cut to a shape such as a circle, mirrored, or filling the page are left alone. A moved picture ends up on top of everything else on the page.
+- Landscape in the reader needs a browser that lets an app turn the screen (Chrome on Android). Elsewhere, Turn pages does the same job for reading.
 - View PDF prints pages as 200 DPI pictures, up to 200 at a time, because phone browsers can't print a PDF from inside a page.
 - Searching needs real text in the file. Scans have none, and View PDF says so. Form fields can be read there but not filled in.
 - Text you add is set in Helvetica. Letters it lacks, such as Hindi, are saved as a sharp picture that can't be searched or copied.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clearDraft, draftKey, DraftSaver } from '../../lib/draft';
-import { canRetype, following, freeSpot, goneOf, isChanged, itemOf, moveBox, ownLetters, putText, zoomItem, turnItem, type Lifted, newPages, pageNumber, renumber, rotate, rubOut, shownSize, stampPages, turned, type EditPage, type Item, type Size, type TextItem } from '../../lib/edit';
+import { canRetype, following, freeSpot, goneOf, isChanged, itemOf, moveBox, ownLetters, dropItem, putItem, putText, zoomItem, turnItem, type Lifted, newPages, pageNumber, renumber, rotate, rubOut, shownSize, stampPages, turned, type EditPage, type Item, type OwnPicture, type Size, type TextItem } from '../../lib/edit';
 import { toAppError, type AppError } from '../../lib/errors';
 import { plural } from '../../lib/format';
 import { useOnScreen } from '../../lib/handover';
@@ -11,6 +11,7 @@ import type { Thumbnailer } from '../../lib/thumbs';
 import type { Point, Quality } from '../../lib/types';
 import { useHistory } from '../../lib/useHistory';
 import { useEstimate, useJob } from '../../lib/useJob';
+import { useZoom } from '../../lib/useZoom';
 import { linesOf, type Line } from '../../lib/words';
 import { FileButton } from '../files';
 import { JobPanel } from '../JobPanel';
@@ -18,7 +19,8 @@ import { Modal } from '../Modal';
 import { QualityPicker } from '../QualityPicker';
 import { Button, cx, Glyph, IconButton, ProblemBox, TextField } from '../ui';
 import { PageRail } from './PageRail';
-import { PageFonts } from './pageFonts';
+import { ownBox, PageFonts } from './pageFonts';
+import type { Matrix } from '../../lib/processors/matrix';
 import { SIGNATURE_WIDTH, SignatureDialog, type Signature } from './SignatureDialog';
 import { createItem, describe, Stage } from './Stage';
 import { isWordMode, REPEATS, START, type MakeMode, type Mode, type Style } from './style';
@@ -27,7 +29,7 @@ import { StyleBar } from './StyleBar';
 type GlyphName = Parameters<typeof Glyph>[0]['name'];
 const WORDS = 'Drag over the words, or tap one.';
 const MODES: { mode: Mode; label: string; hint: string }[] = [
-  { mode: 'select', label: 'Select', hint: 'Tap something you’ve added to move, size or turn it. To change the PDF’s own words, choose Edit text.' },
+  { mode: 'select', label: 'Select', hint: 'Tap a picture, or anything you’ve added, to move, size or turn it. For the PDF’s own words, choose Edit text.' },
   { mode: 'retype', label: 'Edit text', hint: 'Tap a line of the PDF’s own text to change it.' },
   { mode: 'text', label: 'Add text', hint: 'Tap the page where the text should start.' },
   { mode: 'highlight', label: 'Highlight', hint: WORDS },
@@ -48,7 +50,6 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
 const MAX_ZOOM = 5;
 /** How tall a line should be on screen while it's being changed, in pixels. */
 const READABLE = 24;
-const limit = (zoom: number) => Math.min(MAX_ZOOM, Math.max(1, Math.round(zoom * 100) / 100));
 
 interface EditorProps {
   file: File;
@@ -57,26 +58,29 @@ interface EditorProps {
   thumbs: Thumbnailer;
   /** Pages from an earlier session, to carry on with. */
   draft: EditPage[] | null;
+  /** The page of the file to begin at. */
+  start?: number;
   /** Leave the editor. The work stays. */
   onClose: () => void;
   onOpenAnother: () => void;
 }
 
 /** The whole screen, for a page and the tools to work on it. A native dialog keeps the rest of the app out of reach. */
-export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAnother }: EditorProps) {
+export function Editor({ file, doc, pageCount, thumbs, draft, start = 0, onClose, onOpenAnother }: EditorProps) {
   const history = useHistory<EditPage[]>(draft ?? newPages(pageCount));
   const { now: pages, seal, undo, redo } = history;
   const commit: typeof history.commit = (change, tag) => history.commit((all) => {
     const next = change(all);
     return next === all ? all : renumber(next);
   }, tag);
-  const [currentId, setCurrentId] = useState(pages[0]!.id);
+  const [currentId, setCurrentId] = useState((pages.find((p) => p.src === start) ?? pages[0]!).id);
   const [mode, setMode] = useState<Mode>('select');
   const [style, setStyle] = useState<Style>(START);
   const [selected, setSelected] = useState<string | null>(null);
   const [writing, setWriting] = useState<TextItem | null>(null);
   /** The PDF's own text that's being typed over. */
   const [lifted, setLifted] = useState<Lifted | null>(null);
+  const [caret, setCaret] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'sign' | 'save' | 'more' | null>(null);
   const [signature, setSignature] = useState<Signature | null>(null);
   const [organising, setOrganising] = useState(() => window.matchMedia('(min-width: 40rem) and (min-height: 58rem)').matches);
@@ -93,7 +97,19 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     lastIndex.current = index;
   });
   const without = useMemo(() => [...(page.gone ?? []), ...(lifted ? [lifted.gone] : [])].flatMap((g) => g.shows), [page.gone, lifted]);
-  const picture = usePagePicture(thumbs, doc, page.src, without);
+  const own = usePictures(thumbs, doc, page.src);
+  const spots = useMemo(() => own.filter((s) => !page.pulled?.some((at) => at.join() === s.own.at.join())), [own, page.pulled]);
+  /** One of the PDF's own pictures, while it's selected but still where it was. */
+  const spot = spots.find((s) => s.id === selected) ?? null;
+  const lifting = useLoaded(thumbs, doc, spot);
+  const pulled = useMemo(() => [...(page.pulled ?? []), ...(lifting ? [lifting] : [])], [page.pulled, lifting]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const sheetOnScreen = () => scroller.current!.querySelector<HTMLElement>('[data-testid=stage]');
+  const { zoom, zoomTo } = useZoom({
+    scroller, target: sheetOnScreen, under: sheetOnScreen, limits: [1, MAX_ZOOM],
+    held: () => scroller.current!.querySelector<HTMLElement>('[data-held]')?.dataset.held,
+  });
+  const picture = usePagePicture(thumbs, doc, page.src, without, pulled, zoom > 1.6);
   const read = useRuns(thumbs, doc, page.src, mode === 'retype');
   const runs = useMemo(() => {
     const gone = new Set(without.map(([show]) => show));
@@ -106,7 +122,7 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     return () => clearTimeout(timer);
   }, [said]);
   const words = useWords(thumbs, doc, page.src, picture.size, isWordMode(mode));
-  const item = page.items.find((i) => i.id === selected) ?? null;
+  const item = page.items.find((i) => i.id === selected) ?? spot;
   const changed = isChanged(pages, pageCount);
 
   const setPage = (change: (page: EditPage) => EditPage, tag?: string) => commit((all) => {
@@ -117,7 +133,7 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
   // The draft includes text that's still being typed.
   const drafted = useMemo(() => (writing && (writing.text.trim() || lifted) ? pages.map((p) => (p.id === page.id ? putText(p, writing, lifted) : p)) : pages), [pages, page.id, writing, lifted]);
   useDraft(file, drafted, isChanged(drafted, pageCount));
-  const setItem = (next: Item, tag?: string) => setPage((p) => ({ ...p, items: p.items.map((i) => (i.id === next.id ? next : i)) }), tag);
+  const setItem = (next: Item, tag?: string) => setPage((p) => putItem(p, next), tag);
   const add = (...next: Item[]) => {
     setPage((p) => ({ ...p, items: [...p.items, ...next] }));
     pick(next.at(-1)!.id);
@@ -129,7 +145,8 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     if (mode === 'retype') setMode('select');
   };
   const remove = (id: string) => {
-    setPage((p) => ({ ...p, items: p.items.filter((i) => i.id !== id) }));
+    const target = [...page.items, ...spots].find((i) => i.id === id);
+    if (target) setPage((p) => dropItem(p, target));
     setSelected(null);
     setSaid('Removed');
   };
@@ -152,7 +169,10 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
   };
   /** Text joins the page when typing stops. An emptied box is taken away. */
   const write = (next: TextItem | null) => {
-    if (next) return setWriting(next);
+    if (next) {
+      if (next.id !== writing?.id) setCaret(null);
+      return setWriting(next);
+    }
     if (!writing) return;
     setWriting(null);
     setLifted(null);
@@ -163,14 +183,18 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     if (!lifted) setSelected(writing.id);
     if (writing.font && !!writing.bold === writing.font.bold && !ownLetters(writing)) setSaid('The PDF’s own font doesn’t have every letter you typed, so this line uses a similar one.');
   };
-  const retype = (run: TextRun, spot: DOMRect) => {
+  const retype = (run: TextRun, spot: DOMRect, along: number) => {
     if (!read || !picture.size) return;
     const size = picture.size;
     const make = (r: TextRun) => ({ item: fitText(itemOf(r, read.fonts[r.font]!, page.src, size)), gone: goneOf(r, read.shows) });
     const { item: was, gone } = make(run);
     setSelected(null);
     setSaid('');
-    zoomTo(limit(Math.max(zoom, zoom * Math.min(4, READABLE / spot.height))), spot.left, spot.top);
+    zoomTo(Math.min(MAX_ZOOM, Math.max(zoom, zoom * Math.min(4, READABLE / spot.height))), spot.left, spot.top);
+    // Typing starts at the letter that was tapped.
+    const letters = ownLetters(was)?.[0] ?? [...was.text, ''].map((text, i) => ({ text, x: (i / was.text.length) * was.w }));
+    const near = letters.reduce((best, l, i) => (Math.abs(l.x - along * was.w) < Math.abs(letters[best]!.x - along * was.w) ? i : best), 0);
+    setCaret(letters.slice(0, near).reduce((sum, l) => sum + l.text.length, 0));
     setLifted({ was, gone, after: following(run, runs).map(make) });
     setWriting(was);
   };
@@ -282,9 +306,6 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo, onScreen]);
-  const scroller = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom, zoomTo] = usePinch(scroller);
-
   const inTheWay = useInTheWay(scroller, item, zoom);
 
   const inputs = `${history.version}|${quality}`;
@@ -328,12 +349,12 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
           <div ref={scroller} className="absolute inset-0 overflow-auto overscroll-contain p-2 pb-18 outline-none sm:p-4 sm:pb-18 [container-type:size] [touch-action:pan-x_pan-y]" tabIndex={0} role="region" aria-label="Page view">
             {picture.failed ? <ProblemBox message="This page can’t be shown." hint="You can still turn, move or remove it. To draw on it, try a fresh copy of the file." />
               : picture.size ? (
-                <Stage key={page.id} page={page} size={picture.size} url={picture.url} zoom={zoom} mode={mode} style={style} words={words} runs={runs} selected={selected} writing={writing} label={`Page ${index + 1} of ${pages.length}`}
+                <Stage key={page.id} page={page} size={picture.size} url={picture.url} zoom={zoom} mode={mode} style={style} words={words} runs={runs} spots={spots} caret={caret} selected={selected} writing={writing} label={`Page ${index + 1} of ${pages.length}`}
                   onSelect={pick} onRetype={retype} onCreate={create} onErase={erase} onChange={setItem} onRemove={remove} onWrite={write} />
               ) : <p role="status" className="py-24 text-center text-muted">Opening the page…</p>}
           </div>
           {/* Goes to the top when it would cover what's selected, and the corners to pull. */}
-          <div className={cx('pointer-events-none absolute inset-x-0 flex justify-center px-2', inTheWay ? 'top-3' : 'bottom-3')}>
+          <div className={cx('pointer-events-none absolute inset-x-0 flex justify-center px-2', writing && '[@media(max-height:34rem)]:hidden', inTheWay ? 'top-3' : 'bottom-3')}>
             <div role="group" aria-label="Page and zoom" className="pointer-events-auto flex items-center rounded-2xl border border-line bg-solid px-1 shadow-[0_6px_20px_var(--shade)]">
               <IconButton label="Previous page" aria-disabled={index === 0} onClick={() => index > 0 && goTo(pages[index - 1]!.id)}><Glyph name="back" /></IconButton>
               <button type="button" aria-pressed={organising} aria-label={`Page ${index + 1} of ${pages.length}. Organise pages`} title="Organise pages" className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-semibold tabular-nums hover:bg-tile-hover" onClick={() => setOrganising(!organising)}>
@@ -341,9 +362,9 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
               </button>
               <IconButton label="Next page" aria-disabled={index === pages.length - 1} onClick={() => index < pages.length - 1 && goTo(pages[index + 1]!.id)}><Glyph name="forward" /></IconButton>
               <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-line" />
-              <IconButton label="Zoom out" aria-disabled={zoom === 1} onClick={() => setZoom(limit(zoom / 1.4))}><Glyph name="minus" /></IconButton>
+              <IconButton label="Zoom out" aria-disabled={zoom === 1} onClick={() => zoomTo(zoom / 1.4)}><Glyph name="minus" /></IconButton>
               <span className="w-11 text-center text-sm tabular-nums" aria-live="polite">{Math.round(zoom * 100)}%</span>
-              <IconButton label="Zoom in" aria-disabled={zoom === MAX_ZOOM} onClick={() => setZoom(limit(zoom * 1.4))}><Glyph name="plus" /></IconButton>
+              <IconButton label="Zoom in" aria-disabled={zoom === MAX_ZOOM} onClick={() => zoomTo(zoom * 1.4)}><Glyph name="plus" /></IconButton>
             </div>
           </div>
         </div>
@@ -390,7 +411,7 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
           </div>
         </div>
 
-        <div role="group" aria-label="Editing tools" className={cx(bar, 'flex gap-1 overflow-x-auto border-t pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] xl:justify-center')}>
+        <div role="group" aria-label="Editing tools" className={cx(bar, writing && '[@media(max-height:34rem)]:hidden', 'flex gap-1 overflow-x-auto border-t pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] xl:justify-center')}>
           {MODES.slice(0, 8).map((m) => <ModeButton key={m.mode} label={m.label} glyph={m.mode as GlyphName} pressed={mode === m.mode} onClick={() => pickMode(m.mode)} />)}
           <ModeButton label="Sign" glyph="sign" disabled={!picture.size} onClick={() => setSheet('sign')} />
           <PictureButton disabled={!picture.size} onFiles={(files) => void addPicture(files)} />
@@ -483,70 +504,6 @@ function useInTheWay(scroller: React.RefObject<HTMLDivElement | null>, item: Ite
   return covered;
 }
 
-/** Two fingers, or Ctrl and the wheel, zoom and move the page whatever tool is in hand. The spot under them stays put. */
-function usePinch(scroller: React.RefObject<HTMLDivElement | null>) {
-  const [zoom, setZoom] = useState(1);
-  const now = useRef(zoom);
-  const fixed = useRef<{ x: number; y: number; across: number; down: number } | null>(null);
-  useLayoutEffect(() => {
-    now.current = zoom;
-    const view = scroller.current!;
-    const page = view.querySelector('[data-testid=stage]')?.getBoundingClientRect();
-    const spot = fixed.current;
-    fixed.current = null;
-    if (!page || !spot) return;
-    view.scrollLeft += page.left + spot.across * page.width - spot.x;
-    view.scrollTop += page.top + spot.down * page.height - spot.y;
-  }, [zoom, scroller]);
-  /** Keep a spot on screen where it is through the next change. */
-  const hold = useCallback((x: number, y: number) => {
-    const page = scroller.current!.querySelector('[data-testid=stage]')?.getBoundingClientRect();
-    fixed.current = page ? { x, y, across: (x - page.left) / page.width, down: (y - page.top) / page.height } : null;
-  }, [scroller]);
-  useEffect(() => {
-    const view = scroller.current!;
-    let pinch: { apart: number; zoom: number; x: number; y: number } | null = null;
-    const touch = (e: TouchEvent) => {
-      // Something on the page is being dragged. Without this the browser takes the finger for scrolling, and lets go of it.
-      const held = view.querySelector<HTMLElement>('[data-held]')?.dataset.held;
-      if (held && e.type === 'touchmove' && e.cancelable) e.preventDefault();
-      if (e.touches.length !== 2) return void (pinch = null);
-      e.preventDefault();
-      if (held === 'two') return void (pinch = null); // they're sizing what's selected
-      const [a, b] = [e.touches[0]!, e.touches[1]!];
-      const at = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
-      const apart = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      if (!pinch) return void (pinch = { apart, zoom: now.current, ...at });
-      view.scrollLeft += pinch.x - at.x;
-      view.scrollTop += pinch.y - at.y;
-      Object.assign(pinch, at);
-      const next = limit(pinch.zoom * (apart / pinch.apart));
-      if (next === now.current) return;
-      hold(at.x, at.y);
-      setZoom(next);
-    };
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      hold(e.clientX, e.clientY);
-      setZoom((z) => limit(z * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.003))));
-    };
-    const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
-    for (const type of types) view.addEventListener(type, touch, { passive: false });
-    view.addEventListener('wheel', wheel, { passive: false });
-    return () => {
-      for (const type of types) view.removeEventListener(type, touch);
-      view.removeEventListener('wheel', wheel);
-    };
-  }, [scroller, hold]);
-  const zoomTo = (next: number, x: number, y: number) => {
-    if (next === zoom) return;
-    hold(x, y);
-    setZoom(next);
-  };
-  return [zoom, setZoom, zoomTo] as const;
-}
-
 /** The page's own words, read once they're wanted. */
 function useWords(thumbs: Thumbnailer, doc: string, src: number, size: Size | null, wanted: boolean): Line[] | null {
   const [state, setState] = useState<{ src: number; lines: Line[] } | null>(null);
@@ -577,18 +534,48 @@ function useRuns(thumbs: Thumbnailer, doc: string, src: number, wanted: boolean)
   return known ? state.read : null;
 }
 
-/** A sharp picture of one page, without some of its text, and its size. The size arrives first, so the page can be laid out. */
-function usePagePicture(thumbs: Thumbnailer, doc: string, src: number, without: Show[]) {
+type OwnImage = Extract<Item, { kind: 'image' }> & { own: OwnPicture };
+const NONE: OwnImage[] = [];
+/** The page's own pictures, as things that can be moved. */
+function usePictures(thumbs: Thumbnailer, doc: string, src: number): OwnImage[] {
+  const [state, setState] = useState<{ src: number; found: OwnImage[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    thumbs.pictures(doc, src).then((all) => live && setState({
+      src, found: all.map(({ at, crop, ...box }) => ({ id: `own ${src} ${at.join()}`, ...box, kind: 'image' as const, src: '', own: { src, at, ...(crop && { crop }) } })),
+    }), () => {});
+    return () => {
+      live = false;
+    };
+  }, [thumbs, doc, src]);
+  return state?.src === src ? state.found : NONE;
+}
+/** Where a picture is in the file, once it can be shown on its own. Only then may the page be drawn without it. */
+function useLoaded(thumbs: Thumbnailer, doc: string, spot: OwnImage | null): Matrix | null {
+  const [at, setAt] = useState<Matrix | null>(null);
+  useEffect(() => {
+    if (!spot) return;
+    let live = true;
+    thumbs.picture(doc, spot.own, ownBox(spot.own)).then(() => live && setAt(spot.own.at), () => {});
+    return () => {
+      live = false;
+    };
+  }, [thumbs, doc, spot]);
+  return spot && at === spot.own.at ? at : null;
+}
+
+/** A sharp picture of one page, without some of its text and pictures, and its size. The size arrives first, so the page can be laid out. */
+function usePagePicture(thumbs: Thumbnailer, doc: string, src: number, without: Show[], pulled: Matrix[], close: boolean) {
   const [state, setState] = useState<{ src: number; size: Size | null; url: string | null; failed: boolean }>({ src, size: null, url: null, failed: false });
   useEffect(() => {
     let live = true;
     const set = (change: Partial<typeof state>) => live && setState((s) => ({ ...(s.src === src ? s : { size: null, url: null, failed: false }), src, ...change }));
     thumbs.size(doc, src).then((size) => set({ size }), () => set({ failed: true }));
-    thumbs.page(doc, src, 1800, without).then((url) => set({ url }), () => set({ failed: true }));
+    thumbs.page(doc, src, close ? 3600 : 1800, without, pulled).then((url) => set({ url }), () => set({ failed: true }));
     return () => {
       live = false;
     };
-  }, [thumbs, doc, src, without]);
+  }, [thumbs, doc, src, without, pulled, close]);
   return state.src === src ? state : { size: null, url: null, failed: false };
 }
 

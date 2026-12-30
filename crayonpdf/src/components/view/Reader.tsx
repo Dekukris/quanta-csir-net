@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { Size } from '../../lib/edit';
 import { toAppError, type AppError } from '../../lib/errors';
 import { saveBlob, sortFiles } from '../../lib/files';
@@ -7,12 +7,14 @@ import type { PageText } from '../../lib/processors/pageText';
 import { closeDoc, desk, rememberPage } from '../../lib/desk';
 import { canShare, read, share as shareFiles } from '../../lib/handover';
 import { useStore } from '../../lib/store';
+import type { Part } from '../../lib/processors/pdfToImages';
 import type { Thumbnailer } from '../../lib/thumbs';
+import { useZoom } from '../../lib/useZoom';
 import { FileButton } from '../files';
 import { Modal } from '../Modal';
 import { ToolsSheet } from '../NextTools';
-import { Button, cx, Glyph, IconButton, ProblemBox } from '../ui';
-import { closerZoom, furtherZoom, layOut, limitZoom, pageAt, type Layout } from './layout';
+import { Button, Checkbox, cx, Glyph, IconButton, ProblemBox } from '../ui';
+import { closerZoom, furtherZoom, layOut, pageAt, turnSpot, pageInView, ZOOMS, type Layout, type Turn } from './layout';
 import { PageView } from './PageView';
 import { PrintDialog } from './PrintDialog';
 import { useSearch } from './useSearch';
@@ -74,13 +76,28 @@ export function Reader({ file, id, doc, start, thumbs, onClose }: ReaderProps) {
 function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close }: Omit<ReaderProps, 'onClose'> & { sizes: Size[]; finding: boolean; setFinding: (on: boolean) => void; close: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [screen, setScreen] = useState({ width: 0, height: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [room, setRoom] = useState({ top: 60, bottom: 130 });
+  const [turn, setTurn] = useState<Turn>(0);
+  const [seen, setSeen] = useState<(Part & { width: number }) | null>(null);
+  const [bare, setBare] = useState(false);
   const [range, setRange] = useState({ first: 0, last: 0, current: 0 });
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
-  const [open, setOpen] = useState<'print' | 'tools' | 'files' | null>(null);
+  const [open, setOpen] = useState<'print' | 'tools' | 'files' | 'look' | null>(null);
   const docs = useStore(desk);
-  const layout = useMemo(() => layOut(sizes, screen.width || 360, zoom), [sizes, screen.width, zoom]);
+  const content = useRef<HTMLDivElement>(null);
+  const bars = useRef<(HTMLElement | null)[]>([]);
+  const onLanded = useRef(() => {});
+  const { zoom, zoomTo, landing } = useZoom({
+    scroller, target: () => content.current, limits: [ZOOMS[0]!, ZOOMS.at(-1)!], onLanded: () => onLanded.current(),
+    // In a gap there's no page under the fingers, so take the nearest.
+    under: (x, y) => [...content.current!.querySelectorAll('[data-testid=view-page]')].map((el) => {
+      const box = el.getBoundingClientRect();
+      return { el, away: Math.max(box.top - y, y - box.bottom, 0) + Math.max(box.left - x, x - box.right, 0) };
+    }).sort((a, b) => a.away - b.away)[0]?.el ?? null,
+  });
+  const shown = useMemo(() => (turn % 180 ? sizes.map((s) => ({ width: s.height, height: s.width })) : sizes), [sizes, turn]);
+  const layout = useMemo(() => layOut(shown, screen.width || 360, zoom, room), [shown, screen.width, zoom, room]);
 
   const [texts] = useState(() => new Map<number, Promise<PageText>>());
   const text = useCallback((index: number) => {
@@ -91,45 +108,85 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
 
   useLayoutEffect(() => {
     const target = scroller.current!;
-    const measure = () => setScreen({ width: target.clientWidth, height: target.clientHeight });
+    const measure = () => {
+      setScreen({ width: target.clientWidth, height: target.clientHeight });
+      const [top, bottom] = bars.current.map((bar) => bar?.offsetHeight ?? 0) as [number, number];
+      setRoom((old) => (old.top === top && old.bottom === bottom ? old : { top, bottom }));
+    };
     measure();
     target.focus({ preventScroll: true }); // So the arrow keys scroll straight away.
     const observer = new ResizeObserver(measure);
     observer.observe(target);
+    for (const bar of bars.current) if (bar) observer.observe(bar);
     return () => observer.disconnect();
   }, []);
 
   // ---- Where we are ----
   const place = useRef({ top: 0, left: 0 });
-  const track = useCallback((at: Layout) => {
-    const { scrollTop, scrollLeft, clientHeight } = scroller.current!;
+  const hideBars = useCallback(() => {
+    travelled.current = 0;
+    const active = document.activeElement;
+    if (bars.current.some((bar) => bar?.contains(active))) scroller.current!.focus({ preventScroll: true });
+    setBare(true);
+    if (recall('crayonpdf.bareHint')) return;
+    keep('crayonpdf.bareHint', 'yes');
+    setNotice(HOW_BACK);
+  }, []);
+  const showBars = useCallback(() => {
+    travelled.current = 0;
+    setBare(false);
+    setNotice((now) => (now === HOW_BACK ? '' : now));
+  }, []);
+  const travelled = useRef(0);
+  const settled = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(settled.current), []);
+  /** `byHand` when it's the reader who scrolled, rather than a button or a search. */
+  const track = useCallback((at: Layout, byHand = false) => {
+    const { scrollTop, scrollLeft, clientWidth, clientHeight } = scroller.current!;
+    if (byHand) {
+      travelled.current += Math.abs(scrollTop - place.current.top) + Math.abs(scrollLeft - place.current.left);
+      if (scrollTop <= 0) showBars();
+      else if (travelled.current > 24) hideBars();
+    }
+    clearTimeout(settled.current);
+    settled.current = setTimeout(() => setSeen({ x: scrollLeft, y: scrollTop, w: clientWidth, h: clientHeight, width: at.width }), 90);
     place.current = { top: scrollTop, left: scrollLeft };
     // One screen extra on both sides, so pages are ready before they arrive.
-    const next = { first: pageAt(at, scrollTop - clientHeight), last: pageAt(at, scrollTop + 2 * clientHeight), current: scrollTop + clientHeight >= at.total.height - 2 ? at.tops.length - 1 : pageAt(at, scrollTop + clientHeight / 3) };
+    const next = { first: pageAt(at, scrollTop - clientHeight), last: pageAt(at, scrollTop + 2 * clientHeight), current: pageInView(at, scrollTop + roomNow.current, scrollTop + clientHeight) };
     setRange((old) => (old.first === next.first && old.last === next.last && old.current === next.current ? old : next));
-  }, []);
+  }, [hideBars, showBars]);
+  /** Scrolling from here on that no hand did. */
+  const settle = () => {
+    const { scrollTop, scrollLeft } = scroller.current!;
+    place.current = { top: scrollTop, left: scrollLeft };
+  };
   const goTo = useCallback((page: number) => {
-    scroller.current!.scrollTop = layoutNow.current.tops[page]! - 8;
+    scroller.current!.scrollTop = layoutNow.current.tops[page]! - roomNow.current - 8;
+    settle();
   }, []);
+  const roomNow = useRef(room.top);
+  useLayoutEffect(() => {
+    roomNow.current = room.top;
+    onLanded.current = () => track(layoutNow.current);
+  }, [room.top, track]);
 
-  // ---- Zoom. The spot under the fingers, or the middle of the screen, stays where it is. ----
+  // ---- When the screen or the pages change shape, what was in the middle stays there. Zooming does this for itself.
   const layoutNow = useRef(layout);
-  const fixed = useRef<{ x: number; y: number } | null>(null);
   useLayoutEffect(() => {
     const target = scroller.current!;
     const old = layoutNow.current;
     layoutNow.current = layout;
+    if (landing.current) return;
     if (old !== layout && place.current.top + place.current.left > 0) {
-      const at = fixed.current ?? { x: target.clientWidth / 2, y: target.clientHeight / 2 };
-      const page = pageAt(old, place.current.top + at.y);
-      const down = (place.current.top + at.y - old.tops[page]!) / old.heights[page]!;
-      const across = (place.current.left + at.x - old.left) / old.width;
-      target.scrollTop = layout.tops[page]! + down * layout.heights[page]! - at.y;
-      target.scrollLeft = layout.left + across * layout.width - at.x;
+      const middle = { x: target.clientWidth / 2, y: target.clientHeight / 2 };
+      const page = pageAt(old, place.current.top + middle.y);
+      const down = (place.current.top + middle.y - old.tops[page]!) / old.heights[page]!;
+      const across = (place.current.left + middle.x - old.left) / old.width;
+      target.scrollTop = layout.tops[page]! + down * layout.heights[page]! - middle.y;
+      target.scrollLeft = layout.left + across * layout.width - middle.x;
     } else if (old !== layout) target.scrollLeft = (layout.total.width - target.clientWidth) / 2;
-    fixed.current = null;
     track(layout);
-  }, [layout, track, screen.height]);
+  }, [layout, track, screen.height, landing]);
 
   // Pick up where it was left. After the effect above, so that the layout is the measured one.
   const begun = useRef(false);
@@ -144,41 +201,56 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
     return () => clearTimeout(timer);
   }, [id, range]);
 
-  const zoomNow = useRef(zoom);
+  // ---- The buttons get out of the way of reading. A tap brings them back. ----
+  const press = useRef({ selecting: false, x: 0, y: 0, touch: false });
+  const lastTap = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const tap = (e: MouseEvent) => {
+    const { selecting, x, y, touch } = press.current;
+    if ((e.target as Element).closest('a, button') || selecting || !getSelection()?.isCollapsed || Math.hypot(e.clientX - x, e.clientY - y) > 8) return;
+    const before = lastTap.current;
+    if (before) clearTimeout(before.timer);
+    lastTap.current = null;
+    if (before && Math.hypot(before.x - x, before.y - y) < 40) {
+      if (touch) zoomTo(zoom > 1.05 ? 1 : 2.2, x, y); // a mouse picks a word this way
+      return;
+    }
+    lastTap.current = { x, y, timer: setTimeout(() => {
+      lastTap.current = null;
+      if (bare) showBars();
+      else hideBars();
+    }, 240) };
+  };
+  useEffect(() => () => clearTimeout(lastTap.current?.timer), []);
+
+  // ---- Looks ----
+  const [night, setNight] = useState(() => recall('crayonpdf.nightPages') === 'yes');
+  const [wide, setWide] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    zoomNow.current = zoom;
-  }, [zoom]);
-  useEffect(() => {
-    const target = scroller.current!;
-    const spot = (x: number, y: number) => {
-      const box = target.getBoundingClientRect();
-      return { x: x - box.left, y: y - box.top };
+    const left = () => {
+      if (document.fullscreenElement) return;
+      setWide(false);
+      (window.screen.orientation as Lockable | undefined)?.unlock?.();
     };
-    let pinch: { apart: number; zoom: number } | null = null;
-    const apart = ([a, b]: Touch[]) => Math.hypot(a!.clientX - b!.clientX, a!.clientY - b!.clientY);
-    const touch = (e: TouchEvent) => {
-      if (e.touches.length !== 2) return void (pinch = null);
-      e.preventDefault();
-      const fingers = [...e.touches];
-      if (!pinch) return void (pinch = { apart: apart(fingers), zoom: zoomNow.current });
-      fixed.current = spot((fingers[0]!.clientX + fingers[1]!.clientX) / 2, (fingers[0]!.clientY + fingers[1]!.clientY) / 2);
-      setZoom(limitZoom(pinch.zoom * (apart(fingers) / pinch.apart)));
-    };
-    // Ctrl and the wheel, which is also how a laptop's touchpad reports a pinch.
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      fixed.current = spot(e.clientX, e.clientY);
-      setZoom((z) => limitZoom(z * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.003))));
-    };
-    const quiet = { passive: false };
-    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) target.addEventListener(type, touch, quiet);
-    target.addEventListener('wheel', wheel, quiet);
+    document.addEventListener('fullscreenchange', left);
     return () => {
-      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) target.removeEventListener(type, touch);
-      target.removeEventListener('wheel', wheel);
+      document.removeEventListener('fullscreenchange', left);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     };
   }, []);
+  const landscape = async () => {
+    setOpen(null);
+    if (wide) return void document.exitFullscreen().catch(() => {});
+    try {
+      await stage.current!.requestFullscreen({ navigationUI: 'hide' }); // phones only turn the screen for something that fills it
+      setWide(true);
+      await (window.screen.orientation as Lockable).lock('landscape');
+    } catch {
+      const across = window.matchMedia('(orientation: landscape)').matches;
+      if (!across) setNotice('This device doesn’t let an app turn the screen. Turn on auto-rotate and hold it sideways, or use Turn pages.');
+      if (!across && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    }
+  };
 
   // ---- Search ----
   const startPage = useCallback(() => pageAt(layoutNow.current, place.current.top), []);
@@ -192,15 +264,17 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
       if (!live || !piece) return;
       const target = scroller.current!;
       const at = layoutNow.current;
-      const y = at.tops[hit.page]! + piece.y * at.heights[hit.page]!;
-      const x = at.left + piece.x * at.width;
-      if (y < target.scrollTop + 20 || y > target.scrollTop + target.clientHeight * 0.75) target.scrollTop = y - target.clientHeight / 3;
+      const spot = turnSpot(piece, turn);
+      const y = at.tops[hit.page]! + spot.y * at.heights[hit.page]!;
+      const x = at.left + spot.x * at.width;
+      if (y < target.scrollTop + roomNow.current + 20 || y > target.scrollTop + target.clientHeight * 0.75) target.scrollTop = y - target.clientHeight / 3;
       if (x < target.scrollLeft || x > target.scrollLeft + target.clientWidth * 0.8) target.scrollLeft = x - target.clientWidth / 4;
+      settle();
     });
     return () => {
       live = false;
     };
-  }, [hit, text]);
+  }, [hit, text, turn]);
   const stopFinding = () => {
     setFinding(false);
     scroller.current?.focus({ preventScroll: true });
@@ -219,7 +293,7 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
     if (!(await shareFiles([shared]))) setNotice('Sharing didn’t work. Save the PDF, then attach it where you need it.');
   };
   const actions: { label: string; icon: 'pencil' | 'tools' | 'save' | 'share' | 'print'; run: () => void }[] = [
-    { label: 'Edit', icon: 'pencil', run: () => { window.location.hash = `#/edit/${id}`; } },
+    { label: 'Edit', icon: 'pencil', run: () => { rememberPage(id, range.current); window.location.hash = `#/edit/${id}`; } },
     { label: 'Tools', icon: 'tools', run: () => setOpen('tools') },
     { label: 'Save', icon: 'save', run: () => { saveBlob(file, file.name); setNotice('Saved to your downloads.'); } },
     { label: 'Share', icon: 'share', run: () => void share() },
@@ -240,8 +314,21 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
   };
 
   return (
-    <div className="flex h-full flex-col" onKeyDown={keys}>
-      <header className="z-10 flex min-h-15 shrink-0 items-center gap-1 border-b border-line bg-solid px-2 pt-[env(safe-area-inset-top)]">
+    <div ref={stage} className={cx('relative h-full overflow-hidden bg-(--base)', night && 'night')} onKeyDown={keys}
+      onPointerMove={(e) => { if (bare && e.pointerType === 'mouse' && !e.buttons && (e.clientY < 24 || e.clientY > window.innerHeight - 24)) showBars(); }}>
+      <div ref={scroller} tabIndex={0} role="region" aria-label="Pages" data-testid="view-scroller" onScroll={() => track(layoutNow.current, true)}
+        onPointerDown={(e) => { press.current = { selecting: !getSelection()?.isCollapsed, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; }} onClick={tap}
+        className="absolute inset-0 overflow-auto overscroll-contain outline-none [touch-action:pan-x_pan-y]">
+        <div ref={content} className="relative" style={layout.total}>
+          {Array.from({ length: range.last - range.first + 1 }, (_, i) => range.first + i).map((index) => screen.width > 0 && index < sizes.length && (
+            <PageView key={index} doc={doc} index={index} thumbs={thumbs} text={text} hits={search.byPage.get(index)} onPage={goTo} turn={turn} zoom={zoom} seen={zoom > 1.02 && seen?.width === layout.width ? seen : null}
+              plain={turn % 180 ? (layout.width / zoom) * (sizes[index]!.width / sizes[index]!.height) : layout.width / zoom}
+              box={{ left: layout.left, top: layout.tops[index]!, width: layout.width, height: layout.heights[index]! }} />
+          ))}
+        </div>
+      </div>
+
+      <header ref={(el) => { bars.current[0] = el; }} data-testid="view-top" onFocus={showBars} className={cx(bar, 'top-0 flex min-h-15 items-center gap-1 border-b border-line bg-solid px-2 pt-[env(safe-area-inset-top)]', bare && !finding && '-translate-y-[110%]')}>
         {finding ? (
           <SearchBar query={query} setQuery={setQuery} found={found} canStep={search.hits.length > 1} step={search.step} onClose={stopFinding} />
         ) : (
@@ -249,6 +336,7 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
             <IconButton label="Close" onClick={close}><Glyph name="back" /></IconButton>
             <h1 className="min-w-0 flex-1 truncate px-1 text-lg font-bold" title={file.name}>{file.name}</h1>
             <IconButton label="Search" className="text-ink" onClick={() => setFinding(true)}><Glyph name="search" /></IconButton>
+            <IconButton label="How it looks" className="text-ink" onClick={() => setOpen('look')}><Glyph name="look" /></IconButton>
             <button type="button" aria-label={`Open files: ${docs.length}`} title="Open files" onClick={() => setOpen('files')} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-tile-hover">
               <span className="grid size-6 place-items-center rounded-lg border-2 border-current text-sm font-bold">{docs.length}</span>
             </button>
@@ -257,34 +345,49 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
         )}
       </header>
 
-      <div className="relative min-h-0 flex-1">
-        <div ref={scroller} tabIndex={0} role="region" aria-label="Pages" data-testid="view-scroller" onScroll={() => track(layoutNow.current)} className="absolute inset-0 overflow-auto overscroll-contain outline-none [touch-action:pan-x_pan-y]">
-          <div className="relative" style={layout.total}>
-            {Array.from({ length: range.last - range.first + 1 }, (_, i) => range.first + i).map((index) => screen.width > 0 && index < sizes.length && (
-              <PageView key={index} doc={doc} index={index} thumbs={thumbs} text={text} hits={search.byPage.get(index)} onPage={goTo}
-                box={{ left: layout.left, top: layout.tops[index]!, width: layout.width, height: layout.heights[index]! }} />
-            ))}
-          </div>
+      <p role="status" className={cx('pointer-events-none absolute inset-x-3 z-20 mx-auto w-fit max-w-md rounded-xl transition-[bottom] duration-300', bare ? 'bottom-[max(1.5rem,env(safe-area-inset-bottom))]' : 'bottom-35 sm:bottom-20', notice && 'border border-line bg-solid px-4 py-2.5 shadow-lg')}>{notice}</p>
+      <div ref={(el) => { bars.current[1] = el; }} data-testid="view-bottom" onFocus={showBars} className={cx(bar, 'pointer-events-none bottom-0 grid justify-items-center gap-3 pt-3', bare && 'translate-y-[110%]')}>
+        <div role="group" aria-label="Page and zoom" className="pointer-events-auto flex items-center rounded-2xl border border-line bg-solid px-1 shadow-[0_6px_20px_var(--shade)] sm:mb-3">
+          <PageBox page={range.current + 1} count={sizes.length} onGo={(n) => goTo(n - 1)} />
+          <span aria-hidden="true" className="mx-1 h-6 w-px bg-line" />
+          <IconButton label="Zoom out" onClick={() => zoomTo(furtherZoom(zoom))}><Glyph name="minus" /></IconButton>
+          <button type="button" title="Fit to width" aria-label={`Zoom ${Math.round(zoom * 100)}%. Fit to width`} className="min-h-11 min-w-14 rounded-xl hover:bg-tile-hover" onClick={() => zoomTo(1)}>{Math.round(zoom * 100)}%</button>
+          <IconButton label="Zoom in" onClick={() => zoomTo(closerZoom(zoom))}><Glyph name="plus" /></IconButton>
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 grid justify-items-center gap-2 px-3">
-          <p role="status" className={cx('max-w-md rounded-xl', notice && 'border border-line bg-solid px-4 py-2.5 shadow-lg')}>{notice}</p>
-          <div role="group" aria-label="Page and zoom" className="pointer-events-auto flex items-center rounded-2xl border border-line bg-solid px-1 shadow-[0_6px_20px_var(--shade)]">
-            <PageBox page={range.current + 1} count={sizes.length} onGo={(n) => goTo(n - 1)} />
-            <span aria-hidden="true" className="mx-1 h-6 w-px bg-line" />
-            <IconButton label="Zoom out" onClick={() => setZoom(furtherZoom)}><Glyph name="minus" /></IconButton>
-            <button type="button" title="Fit to width" aria-label={`Zoom ${Math.round(zoom * 100)}%. Fit to width`} className="min-h-11 min-w-14 rounded-xl hover:bg-tile-hover" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-            <IconButton label="Zoom in" onClick={() => setZoom(closerZoom)}><Glyph name="plus" /></IconButton>
-          </div>
-        </div>
+        <nav aria-label="Actions" className="pointer-events-auto grid w-full grid-cols-5 border-t border-line bg-solid px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">{buttons('flex min-h-13 flex-col gap-0.5 text-sm')}</nav>
       </div>
-
-      <nav aria-label="Actions" className="grid shrink-0 grid-cols-5 border-t border-line bg-solid px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">{buttons('flex min-h-13 flex-col gap-0.5 text-sm')}</nav>
+      {open === 'look' && (
+        <Modal title="How it looks" onClose={() => setOpen(null)}>
+          <div className="grid gap-3">
+            <Button onClick={() => void landscape()}><Glyph name="landscape" /> {wide ? 'Back to portrait' : 'Landscape, full screen'}</Button>
+            <Button onClick={() => { setOpen(null); zoomTo(1); setTurn((t) => ((t + 90) % 360) as Turn); }}><Glyph name="turn" /> Turn pages</Button>
+            <p className="text-sm text-muted">Turning pages here is only for reading. To save them turned, use Edit.</p>
+            <Checkbox label="Dark pages" hint="Light words on black, easier on the eyes at night." checked={night} onChange={(on) => { setNight(on); keep('crayonpdf.nightPages', on ? 'yes' : 'no'); }} />
+          </div>
+        </Modal>
+      )}
       {open === 'tools' && <ToolsSheet onClose={() => setOpen(null)} onPick={(tool) => { window.location.hash = `#/${tool}/${id}`; }} />}
       {open === 'files' && <FilesSheet current={id} onClose={() => setOpen(null)} />}
       {open === 'print' && <PrintDialog doc={doc} name={file.name} sizes={sizes} page={range.current} thumbs={thumbs} onClose={() => setOpen(null)} />}
     </div>
   );
 }
+
+const HOW_BACK = 'Tap the page to bring the buttons back.';
+const bar = 'absolute inset-x-0 z-10 transition-transform duration-300 ease-out will-change-transform';
+type Lockable = ScreenOrientation & { lock: (to: 'landscape') => Promise<void> };
+const recall = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null; // storage is blocked
+  }
+};
+const keep = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch { /* storage is blocked */ }
+};
 
 /** The other open PDFs, and a way to open more. */
 function FilesSheet({ current, onClose }: { current: string; onClose: () => void }) {

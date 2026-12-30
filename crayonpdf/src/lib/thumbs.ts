@@ -1,5 +1,8 @@
 import type { OpenedPdf, ThumbRequest } from '../workers/thumbs.worker';
-import type { Size } from './edit';
+import type { Box, OwnPicture, Size } from './edit';
+import type { Matrix } from './processors/matrix';
+import type { OwnPictureBox } from './processors/pictures';
+import type { Part } from './processors/pdfToImages';
 import type { PageText } from './processors/pageText';
 import type { PageRuns, Show } from './processors/textRuns';
 import { createThumbsWorker } from './jobs';
@@ -15,11 +18,11 @@ export class Thumbnailer {
   }
 
   /** Object URL of a page preview. Cached, so scrolling back is instant. */
-  page(doc: string, index: number, longSide?: number, without: Show[] = []): Promise<string> {
-    const key = `${doc}/${index}/${longSide}/${without.map(([show]) => show).sort((a, b) => a - b).join()}`;
+  page(doc: string, index: number, longSide?: number, without: Show[] = [], pulled: Matrix[] = []): Promise<string> {
+    const key = `${doc}/${index}/${longSide}/${without.map(([show]) => show).sort((a, b) => a - b).join()}/${pulled.join(' ')}`;
     let url = this.#urls.get(key);
     if (!url) {
-      url = this.#rpc.ask({ type: 'page', doc, index, longSide, without }).then((blob) => URL.createObjectURL(blob as Blob));
+      url = this.#rpc.ask({ type: 'page', doc, index, longSide, without, pulled }).then((blob) => URL.createObjectURL(blob as Blob));
       this.#urls.set(key, url);
     }
     return url;
@@ -34,8 +37,28 @@ export class Thumbnailer {
   }
 
   /** Not cached: a whole page at reading size takes several megabytes. */
-  bitmap(doc: string, index: number, width: number): Promise<ImageBitmap> {
-    return this.#rpc.ask({ type: 'bitmap', doc, index, width }) as Promise<ImageBitmap>;
+  bitmap(doc: string, index: number, width: number, key: string, part: Part = { x: 0, y: 0, w: 1, h: 1 }): Promise<ImageBitmap> {
+    return this.#rpc.ask({ type: 'bitmap', doc, index, width, part, key }) as Promise<ImageBitmap>;
+  }
+
+  /** A page drawn with `bitmap` is no longer near the screen. */
+  leave(doc: string, index: number) {
+    if (this.#rpc.running) this.#rpc.ask({ type: 'leave', doc, index }).catch(() => {});
+  }
+
+  pictures(doc: string, index: number): Promise<OwnPictureBox[]> {
+    return this.#rpc.ask({ type: 'pictures', doc, index }) as Promise<OwnPictureBox[]>;
+  }
+
+  /** Object URL of one of the page's own pictures. */
+  picture(doc: string, { src, at }: OwnPicture, box: Box): Promise<string> {
+    const key = `${doc}/${src}/picture/${at.join()}`;
+    let url = this.#urls.get(key);
+    if (!url) {
+      url = this.#rpc.ask({ type: 'picture', doc, index: src, at, box }).then((blob) => URL.createObjectURL(blob as Blob));
+      this.#urls.set(key, url);
+    }
+    return url;
   }
 
   text(doc: string, index: number): Promise<PageText> {

@@ -34,10 +34,10 @@ test.describe('View PDF', () => {
     const before = await width();
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await page.getByRole('button', { name: 'Zoom in' }).click();
-    expect(await width()).toBeCloseTo(before * 1.5, -1);
+    await expect.poll(width).toBeCloseTo(before * 1.5, -1);
     await expect(box).toHaveValue('250');
     await page.getByRole('button', { name: /Fit to width/ }).click();
-    expect(await width()).toBeCloseTo(before, 0);
+    await expect.poll(width).toBeCloseTo(before, 0);
   });
 
   test('search finds words through the whole file and steps between them', async ({ page }) => {

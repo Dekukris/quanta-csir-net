@@ -1,14 +1,20 @@
-import { BASELINE, cssFont, LINE_HEIGHT, outline, ownLetters, toSvg, type Item, type TextItem } from '../../lib/edit';
-import { useOwnFamily } from './pageFonts';
+import { BASELINE, cssFont, LINE_HEIGHT, outline, ownLetters, toSvg, type Item, type OwnPicture, type TextItem } from '../../lib/edit';
+import { useOwnFamily, useOwnPicture } from './pageFonts';
 
 /** One item, drawn in its own frame exactly as it will be in the file. */
 export function ItemView({ item }: { item: Item }) {
+  if (item.kind === 'image' && item.own) return <OwnPictureView own={item.own} w={item.w} h={item.h} />;
   if (item.kind === 'image') return <image href={item.src} width={item.w} height={item.h} preserveAspectRatio="none" />;
   if (item.kind === 'text') return <TextView item={item} />;
   const d = toSvg(outline(item));
   if (item.kind === 'highlight') return <path d={d} fill={item.color} style={{ mixBlendMode: 'multiply' }} />;
   if ('fill' in item && item.fill) return <path d={d} fill={item.color} />;
   return <path d={d} fill="none" stroke={item.color} strokeWidth={item.width} strokeLinecap="round" strokeLinejoin="round" />;
+}
+
+function OwnPictureView({ own, w, h }: { own: OwnPicture; w: number; h: number }) {
+  const url = useOwnPicture(own);
+  return url && <image href={url} width={w} height={h} preserveAspectRatio="none" />;
 }
 
 function TextView({ item }: { item: TextItem }) {

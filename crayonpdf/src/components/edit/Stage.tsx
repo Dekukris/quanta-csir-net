@@ -87,7 +87,7 @@ export function describe(item: Item) {
 }
 
 /** The page being edited. Everything is drawn in points, in the page's own frame. */
-export function Stage({ page, size, url, zoom, mode, style, words, runs, selected, writing, label, onSelect, onRetype, onCreate, onErase, onChange, onRemove, onWrite }: {
+export function Stage({ page, size, url, zoom, mode, style, words, runs, spots, selected, writing, caret, label, onSelect, onRetype, onCreate, onErase, onChange, onRemove, onWrite }: {
   page: EditPage;
   size: Size;
   /** Picture of the page; null while it's being drawn. */
@@ -99,13 +99,17 @@ export function Stage({ page, size, url, zoom, mode, style, words, runs, selecte
   words: Line[] | null;
   /** The page's own lines of text that can be changed, while that tool is in hand. */
   runs: TextRun[];
+  /** The page's own pictures that are where they always were. */
+  spots: Item[];
   selected: string | null;
   /** The text box being typed in. It isn't part of the page until it's finished. */
   writing: TextItem | null;
+  /** Where typing starts in it. At the end if it isn't given. */
+  caret: number | null;
   label: string;
   onSelect: (id: string | null) => void;
-  /** `spot` is where the line is on screen. */
-  onRetype: (run: TextRun, spot: DOMRect) => void;
+  /** `spot` is where the line is on screen, and `along` how far along it was tapped, as a share of its width. */
+  onRetype: (run: TextRun, spot: DOMRect, along: number) => void;
   onCreate: (items: Item[]) => void;
   /** `gesture` is the same for one stroke of the eraser. */
   onErase: (at: Point, reach: number, gesture: string) => void;
@@ -125,6 +129,8 @@ export function Stage({ page, size, url, zoom, mode, style, words, runs, selecte
   }, []);
   const first = useRef(0); // the finger that came first
   const shown = shownSize(page.turn, size);
+  /** One of the PDF's own pictures is drawn as an item while it's selected. */
+  const items = [...page.items, ...spots.filter((s) => s.id === selected)];
   /** Screen pixels per point. */
   const scale = frameWidth / shown.width || 1;
 
@@ -160,7 +166,8 @@ export function Stage({ page, size, url, zoom, mode, style, words, runs, selecte
       return setLive({ doing: 'create', points: [inPage(at(e))] });
     }
     const target = e.target as Element;
-    const item = page.items.find((i) => i.id === target.closest('[data-item]')?.getAttribute('data-item'));
+    if (target.closest('[data-spot]')) return; // the first tap picks it, so that scrolling still works over it
+    const item = items.find((i) => i.id === target.closest('[data-item]')?.getAttribute('data-item'));
     if (!item) return onSelect(null);
     e.currentTarget.setPointerCapture(e.pointerId);
     target.closest<SVGElement>('[data-item]')?.focus({ preventScroll: true });
@@ -277,7 +284,17 @@ export function Stage({ page, size, url, zoom, mode, style, words, runs, selecte
           {/* Also gives the layer its full size, so that positions are right before the picture arrives. */}
           <rect width={size.width} height={size.height} fill="#fff" />
           {url && <image href={url} width={size.width} height={size.height} preserveAspectRatio="none" data-testid="page-picture" />}
-          {page.items.map((saved) => {
+          {mode === 'select' && spots.map((spot) => spot.id !== selected && (
+            <rect key={spot.id} data-spot={spot.id} role="button" tabIndex={0} aria-label="Picture in the PDF" data-testid="spot" className="spot" width={spot.w} height={spot.h}
+              transform={`translate(${spot.x} ${spot.y}) rotate(${spot.angle})`} vectorEffect="non-scaling-stroke" onClick={() => onSelect(spot.id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                onSelect(spot.id);
+                requestAnimationFrame(() => layer.current?.querySelector<SVGElement>(`[data-item="${spot.id}"]`)?.focus());
+              }} />
+          ))}
+          {items.map((saved) => {
             if (saved.id === writing?.id) return null;
             const item = live && 'item' in live && live.item.id === saved.id ? changed(live) : saved;
             const active = saved.id === selected;
@@ -319,18 +336,18 @@ export function Stage({ page, size, url, zoom, mode, style, words, runs, selecte
           {mode === 'retype' && runs.map((run) => (
             <rect key={run.shows[0]![0]} role="button" tabIndex={0} aria-label={`Change text: ${run.text}`} data-testid="run" className="run"
               x={-2} y={-run.size} width={run.width + 4} height={run.size * 1.3} transform={`translate(${run.x} ${run.y}) rotate(${run.angle})`}
-              vectorEffect="non-scaling-stroke" onClick={(e) => onRetype(run, e.currentTarget.getBoundingClientRect())}
+              vectorEffect="non-scaling-stroke" onClick={(e) => onRetype(run, e.currentTarget.getBoundingClientRect(), rotate({ x: at(e).x - run.x, y: at(e).y - run.y }, -run.angle).x / run.width)}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
                 e.preventDefault();
-                onRetype(run, e.currentTarget.getBoundingClientRect());
+                onRetype(run, e.currentTarget.getBoundingClientRect(), 1);
               }} />
           ))}
           {preview.map((item, i) => <g key={i} transform={`translate(${item.x} ${item.y}) rotate(${item.angle})`} pointerEvents="none"><ItemView item={item} /></g>)}
           {live?.doing === 'erase' && <circle cx={live.at.x} cy={live.at.y} r={RUBBER / scale} fill="rgb(255 255 255 / 0.6)" stroke="#171a29" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
         </g>
       </svg>
-      {writing && <Writer key={writing.id} item={writing} page={page} size={size} scale={scale} onWrite={onWrite} onDone={() => onWrite(null)} />}
+      {writing && <Writer key={writing.id} item={writing} caret={caret} page={page} size={size} scale={scale} onWrite={onWrite} onDone={() => onWrite(null)} />}
     </div>
   );
 }
@@ -361,11 +378,21 @@ function TurnHandle({ item, size, scale, gap }: { item: Item; size: Size; scale:
 }
 
 /** Typing happens in a real text field laid over the page, which brings the phone's keyboard and spell checking. */
-function Writer({ item, page, size, scale, onWrite, onDone }: { item: TextItem; page: EditPage; size: Size; scale: number; onWrite: (item: TextItem) => void; onDone: () => void }) {
+function Writer({ item, caret, page, size, scale, onWrite, onDone }: { item: TextItem; caret: number | null; page: EditPage; size: Size; scale: number; onWrite: (item: TextItem) => void; onDone: () => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const begin = useRef(caret ?? item.text.length);
   useEffect(() => {
     field.current?.focus({ preventScroll: true });
-    field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
+    field.current?.setSelectionRange(begin.current, begin.current);
+    // The keyboard takes half of a phone's screen, and what's being typed must stay in the other half.
+    const keyboard = () => field.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const view = window.visualViewport;
+    window.addEventListener('resize', keyboard);
+    view?.addEventListener('resize', keyboard);
+    return () => {
+      window.removeEventListener('resize', keyboard);
+      view?.removeEventListener('resize', keyboard);
+    };
   }, []);
   // Finished once they move on to anything but the text's own settings.
   const done = useRef(onDone);
@@ -406,7 +433,7 @@ function Writer({ item, page, size, scale, onWrite, onDone }: { item: TextItem; 
         e.preventDefault(); // or it would go on to the editor
         onDone();
       }}
-      className="absolute top-0 left-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-2 outline-offset-4 outline-[#1d4fc4] outline-dashed"
+      className="absolute top-0 left-0 resize-none scroll-my-16 overflow-hidden border-0 bg-transparent p-0 outline-2 outline-offset-4 outline-[#1d4fc4] outline-dashed"
       style={{
         // The PDF's own words aren't in a box, so there's room to go on typing.
         ...(item.font ? { width: (item.lines.length > 1 ? item.font.room : item.w * 1.2 + item.size * 2) * scale, background: paper(item.color), whiteSpace: item.lines.length > 1 ? 'pre-wrap' : 'pre' } : { width: item.w * scale + 1 }), height: item.h * scale, color: item.color, caretColor: '#1d4fc4',

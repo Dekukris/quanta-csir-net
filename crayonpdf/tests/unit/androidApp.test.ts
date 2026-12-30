@@ -16,6 +16,11 @@ it('the Android app shares the same kinds of file, in the same way, as the site 
   expect(target).toMatchObject({ action: 'https://crayonpdf.pages.dev/share', method: 'POST', enctype: 'multipart/form-data' });
   expect(target.params.files[0].name).toBe('files');
   expect(manifest).toContain('trusted.ManageDataLauncherActivity'); // the library crashes at start without it
+  // Without this, opening a second file only brings the first one back.
+  expect(/<activity [^>]*FileActivity[^>]*>/.exec(manifest)![0]).toContain('documentLaunchMode="always"');
+  // And without this, the library restarts that window for ever.
+  expect(read('android/app/src/main/java/dev/pages/crayonpdf/FileActivity.java')).toContain('~Intent.FLAG_ACTIVITY_NEW_DOCUMENT');
+  expect(manifest.indexOf('intent.action.VIEW')).toBeGreaterThan(manifest.indexOf('.FileActivity'));
   for (const type of types) expect(manifest).toContain(`android:mimeType="${type}"`);
 });
 

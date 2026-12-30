@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fromErrorShape, toAppError, type AppError } from './errors';
 import { isFinished } from './history';
+import { useOnScreen } from './handover';
 import { estimateJob, runJob } from './jobs';
 import { enqueue, forget, laneOf, onScreen, peekResult, queue } from './queue';
 import { useStore } from './store';
@@ -16,13 +17,12 @@ export type JobState =
 
 /**
  * Runs a tool's work through the queue. Leaving the screen lets it carry on; it can be found under Jobs.
- * `inputs` describes the current files and options: when it changes, old work no longer matches what's on
- * screen, so unfinished jobs are cancelled and results are put away.
+ * `inputs` describes the current files and options: when it changes, work in progress carries on and
+ * results stay to hand, marked as `stale`, because they no longer match what's on screen.
  */
 export function useJob(inputs: string) {
   const [batch, setBatch] = useState<{ inputs: string; ids: string[] }>({ inputs, ids: [] });
   const jobs = useStore(queue);
-  const ids = batch.inputs === inputs ? batch.ids : [];
 
   const own = useRef<string[]>([]);
   const cancel = useCallback(() => {
@@ -32,24 +32,23 @@ export function useJob(inputs: string) {
     if (unfinished.length) forget(unfinished.map((j) => j.id));
   }, []);
 
+  const visible = useOnScreen();
   useEffect(() => {
+    if (!visible) return; // then a pop-up says how it went
     batch.ids.forEach((id) => onScreen.add(id));
     return () => batch.ids.forEach((id) => onScreen.delete(id));
-  }, [batch]);
-
-  const previous = useRef(inputs);
-  useEffect(() => {
-    if (previous.current !== inputs) cancel();
-    previous.current = inputs;
-  }, [inputs, cancel]);
+  }, [batch, visible]);
 
   const run = <K extends JobKind>(kind: K, payloads: JobMap[K][]) => {
     own.current = enqueue(kind, payloads);
     setBatch({ inputs, ids: own.current });
   };
 
-  const mine = jobs.filter((j) => ids.includes(j.id));
-  return { state: summarise(mine, jobs), run, cancel };
+  const mine = jobs.filter((j) => batch.ids.includes(j.id));
+  const state = summarise(mine, jobs);
+  const stale = batch.inputs !== inputs;
+  // What went wrong with other settings says nothing about these.
+  return { state: stale && state.status === 'error' ? { status: 'idle' as const } : state, stale, run, cancel };
 }
 export type Job = ReturnType<typeof useJob>;
 

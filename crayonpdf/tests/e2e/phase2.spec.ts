@@ -45,7 +45,7 @@ test.describe('Compress PDF', () => {
 test.describe('Quality on every export', () => {
   for (const [tool, files, quality] of [
     ['merge', ['photos.pdf', 'report.pdf'], 'Low'], ['split', ['photos.pdf'], 'Low'], ['jpg-to-pdf', ['photo.jpg'], 'Medium'],
-    ['pdf-to-jpg', ['report.pdf'], 'Low'], ['resize', ['photo.jpg'], 'Low'], ['scan-to-jpg', ['desk.jpg'], 'Low'],
+    ['pdf-to-jpg', ['report.pdf'], 'Low'], ['resize', ['photo.jpg'], 'Low'], ['scan', ['desk.jpg'], 'Low'],
   ] as const) {
     test(`${tool} offers four levels, and a lower one lowers the estimate`, async ({ page }) => {
       await openTool(page, tool, [...files]);
@@ -98,15 +98,16 @@ test.describe('Resize image', () => {
 
 test.describe('Scan', () => {
   test('crops and straightens a photo of a page', async ({ page }) => {
-    await openTool(page, 'scan-to-jpg', ['desk.jpg']);
+    await openTool(page, 'scan-to-jpg', ['desk.jpg']); // its address before the two scan tools became one
     await expect(page.getByText('Cropped to the page')).toBeVisible();
+    await page.getByText('JPG', { exact: true }).click();
     await page.getByRole('button', { name: 'Make 1 JPG' }).click();
     const file = await download(page, page.getByRole('button', downloadButton));
     expect(await quarters(new Blob([file.bytes]))).toEqual(['red', 'green', 'blue', 'yellow']);
   });
 
   test('edges can be adjusted by dragging and by keyboard', async ({ page }) => {
-    await openTool(page, 'scan-to-pdf', ['desk.jpg']);
+    await openTool(page, 'scan', ['desk.jpg']);
     await page.getByRole('button', { name: /Adjust edges/ }).click();
     const corner = page.getByRole('button', { name: /^Top left corner/ });
     await expect(corner).toHaveAccessibleName(/19% across, 13% down/);
@@ -125,7 +126,7 @@ test.describe('Scan', () => {
   });
 
   test('takes pages with the camera and makes one PDF', async ({ page }) => {
-    await openTool(page, 'scan-to-pdf');
+    await openTool(page, 'scan');
     await page.getByRole('button', { name: 'Use camera' }).click();
     const shoot = page.getByRole('button', { name: 'Take photo' });
     await shoot.click();
@@ -133,7 +134,7 @@ test.describe('Scan', () => {
     await shoot.click();
     await expect(page.getByText('2 photos added')).toBeVisible();
     await page.getByRole('button', { name: 'Done' }).click();
-    await page.getByText('B&W', { exact: true }).click();
+    await page.getByRole('radio', { name: 'B&W' }).check({ force: true });
     await page.getByRole('button', { name: 'Make PDF' }).click();
     const file = await download(page, page.getByRole('button', downloadButton));
     expect((await PDFDocument.load(file.bytes)).getPageCount()).toBe(2);
@@ -143,7 +144,7 @@ test.describe('Scan', () => {
     await page.addInitScript(() => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
     });
-    await openTool(page, 'scan-to-pdf');
+    await openTool(page, 'scan');
     await page.getByRole('button', { name: 'Use camera' }).click();
     await expect(page.getByRole('alert')).toContainText('The camera is blocked for this site.');
   });
@@ -155,7 +156,7 @@ test.describe('Queue and history', () => {
     await page.getByTestId('file-input').first().setInputFiles(await heavyPdf(12));
     await page.getByText('72', { exact: true }).click();
     await page.getByRole('button', { name: 'Make 12 JPGs' }).click();
-    await page.getByRole('link', { name: /^Jobs/ }).click();
+    await page.getByRole('link', { name: /^My files/ }).click();
     const active = page.getByTestId('active-job');
     await expect(active).toContainText('heavy.pdf');
     // Wait for the autosave, then pull the rug out mid-job.
@@ -184,7 +185,7 @@ test.describe('Queue and history', () => {
     await page.waitForTimeout(500);
     const second = await context.newPage();
     await second.goto('/#/jobs');
-    await expect(second.getByText('Finished jobs show up here')).toBeVisible();
+    await expect(second.getByText('What you make shows up here')).toBeVisible();
     await second.waitForTimeout(700);
     await expect(second.getByTestId('active-job')).toHaveCount(0);
     await second.close();
@@ -198,7 +199,7 @@ test.describe('Queue and history', () => {
     await openTool(page, 'jobs');
     await expect(page.getByTestId('finished-job')).toContainText('photo.jpg and 1 more');
     await page.getByRole('button', { name: 'Clear all' }).click();
-    await expect(page.getByText('Finished jobs show up here')).toBeVisible();
+    await expect(page.getByText('What you make shows up here')).toBeVisible();
     await page.waitForTimeout(300);
     await page.reload();
     await expect(page.getByTestId('finished-job')).toHaveCount(0);

@@ -2,7 +2,7 @@
 
 PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded. The two Office converters and Unlock PDF can use the small server in `server/` instead, which is how the Docker setup works.
 
-**Status: all five phases are done, and every tool also works without a server.** Working now: View PDF, Edit PDF, Unlock PDF, Office to PDF, PDF to Office, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan to PDF, Scan to JPG, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
+**Status: all five phases are done, and every tool also works without a server.** Working now: View PDF, Edit PDF, Unlock PDF, Word/PowerPoint to PDF, PDF to Word/PowerPoint, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -28,7 +28,7 @@ npm run preview    # serve dist/
 
 `dist/` is a static site with relative paths, so it can be hosted anywhere, including a subfolder. Every tool works there without a server.
 
-Office to PDF needs the host to send two headers with every file: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. `public/_headers` does that on Cloudflare Pages and Netlify; elsewhere, set them yourself. Other tools work without them.
+Word/PowerPoint to PDF needs the host to send two headers with every file: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. `public/_headers` does that on Cloudflare Pages and Netlify; elsewhere, set them yourself. Other tools work without them.
 
 `npm run build:server` makes the version for the [conversion server](#conversion-server) instead (`VITE_SERVER_TOOLS=on`). It has the feedback form too, which needs a server.
 
@@ -43,7 +43,7 @@ npm run typecheck
 ```
 
 Playwright reuses anything already running on ports 4173 (app), 4174 (conversion server) and 4175 (app built for the server), so stop old ones before testing new code. Tests of real conversions need LibreOffice and qpdf; the Vitest ones are skipped without them, the Playwright ones fail.
-`npm run fixtures` regenerates the test files and the sample PDF; `locked.pdf` comes from `scripts/make-locked-fixture.py`, and the Office files from `scripts/make-office-fixtures.py`.
+`npm run fixtures` regenerates the test files; `locked.pdf` comes from `scripts/make-locked-fixture.py`, and the Office files from `scripts/make-office-fixtures.py`.
 
 ## How it fits together
 
@@ -54,12 +54,16 @@ Playwright reuses anything already running on ports 4173 (app), 4174 (conversion
 | `src/lib/edit.ts` | What can be placed on a page, and the geometry shared by the screen and the saved file. |
 | `src/components/edit/` | The Edit PDF screen. |
 | `src/components/view/` | The View PDF reader. Only the pages near the screen exist at any time, so long files stay quick. |
+| `src/lib/desk.ts` | The PDFs that are open. Kept in IndexedDB (8 files, 7 days, 400 MB) and shared by all windows. Passwords stay in memory. |
+| `src/lib/handover.ts` | Carries files from one tool into another. Addresses look like `#/edit/<open file>`; `App.tsx` keeps the last few tools as they were left. |
+| `src/lib/words.ts` | Finds the words on a page, for highlighting. |
+| `src/components/LiquidBackground.tsx` | The moving background: 40 by 40 pixels, stretched. Stops for reduced motion, busy jobs and the reader. |
 | `src/lib/incoming.ts` | Takes files from the Share menu (by way of `public/sw-share.js`) and from "Open with". |
 | `src/lib/pwa.ts` | Offline use, installing, and switching to a new version. The service worker itself is set up in `vite.config.ts`. |
 | `src/lib/notify.ts` | The pop-up when a job finishes, and browser notifications. |
 | `src/lib/config.ts` | Settings read from `config.json` while the app runs. |
 | `src/lib/serverJobs.ts` | Runs a job on the conversion server: sends, waits, fetches, and carries on after a refresh, a lost connection or a server restart. |
-| `src/lib/officeEngine.ts` | Office to PDF on the device: checks the file, starts LibreOffice in a worker, and explains what went wrong. |
+| `src/lib/officeEngine.ts` | Word/PowerPoint to PDF on the device: checks the file, starts LibreOffice in a worker, and explains what went wrong. |
 | `scripts/office-engine.mjs` | Packs LibreOffice's WebAssembly build into `public/office/` (not in Git) when the app is built. `office-worker.js` is what runs it. |
 | `server/` | The conversion server. |
 | `src/lib/queue.ts` | Runs jobs one at a time on the device, and server jobs in a lane of their own. Saves them to IndexedDB, and resumes them after a refresh or crash. |
@@ -73,19 +77,21 @@ Playwright reuses anything already running on ports 4173 (app), 4174 (conversion
 
 **Adding a tool:** write a processor, add its payload type to `JobMap` in `src/lib/types.ts`, map it to a worker in `src/lib/jobs.ts`, add an estimator in `src/lib/processors/estimate.ts`, build a screen, and list it in `src/tools/registry.ts`.
 
+**Reviewing:** `.claude/agents/critic.md` is an agent that compares the app with others and says what to add, change or drop.
+
 **Changing colours:** `tests/unit/contrast.test.ts` reads the tokens from `index.css` and checks text against every background wash, because axe can't judge text over gradients.
 
 ## Without a server
 
 - **Unlock PDF** runs qpdf as WebAssembly. The password is never saved.
-- **PDF to Office** reads the page with pdf.js and writes the Word or PowerPoint file itself: text in boxes, and everything else as one picture behind.
-- **Office to PDF** runs LibreOffice as WebAssembly. The first use downloads it, about 64 MB in pieces under Cloudflare's 25 MB limit per file, and it's kept in the browser's storage for next time.
+- **PDF to Word/PowerPoint** reads the page with pdf.js and writes the Word or PowerPoint file itself: text in boxes, and everything else as one picture behind.
+- **Word/PowerPoint to PDF** runs LibreOffice as WebAssembly. The first use downloads it, about 64 MB in pieces under Cloudflare's 25 MB limit per file, and it's kept in the browser's storage for next time.
 
 These parts have licences of their own: LibreOffice (MPL-2.0, from `@matbee/libreoffice-converter`, with a larger thread pool and fewer fonts), qpdf (Apache-2.0), and the Noto and Liberation fonts (OFL).
 
 ## Android app
 
-An installed web app can be in Android's Share menu, but only a real Android app can be in its "Open with" list. `android/` is that app: about 0.5 MB that opens the site full screen in the phone's browser (a Trusted Web Activity) and hands it the file. Everything else is the site, so the app only needs a new build when something in `android/` changes.
+An installed web app can be in Android's Share menu, but only a real Android app can be in its "Open with" list. `android/` is that app: about 0.5 MB that opens the site full screen in the phone's browser (a Trusted Web Activity) and hands it the file. Each file opens in a window of its own (`FileActivity`, with `documentLaunchMode`), because Android otherwise brings the old window forward and drops the new file. Everything else is the site, so the app only needs a new build when something in `android/` changes.
 
 ```sh
 cd android
@@ -165,14 +171,15 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 - View PDF prints pages as 200 DPI pictures, up to 200 at a time, because phone browsers can't print a PDF from inside a page.
 - Searching needs real text in the file. Scans have none, and View PDF says so. Form fields can be read there but not filled in.
 - Text you add is set in Helvetica. Letters it lacks, such as Hindi, are saved as a sharp picture that can't be searched or copied.
-- Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. One draft is kept, for up to 7 days, in the browser it was made in.
+- Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. Drafts of the last five files are kept in the browser they were made in, and open again with the file.
 - Drawing on a page with fillable fields flattens the whole form. Removing a page also flattens forms and drops bookmarks, because the rest is copied into a new file to leave nothing of the removed page behind. Turning and moving pages keeps both.
+- White-out covers what's underneath but doesn't remove it. Existing text can't be rewritten: cover it and type on top. Highlighting follows words only on pages with real, upright text.
 - A signature is a drawing or picture on the page, not a certified digital signature.
 - Unlock PDF needs a password that opens the file. A PDF that opens freely but restricts editing needs its owner's password. Files locked with a certificate instead of a password aren't supported.
 - If the page is refreshed before a locked file is done, the password has to be typed again, because it's never saved.
-- PDF to Office is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
-- Office to PDF needs roughly 1 GB of free memory on the device, so it can fail on older phones and with very large documents. It hasn't been tried on an iPhone.
-- Office to PDF can look different when a document uses fonts the converter doesn't have. On the device it covers Latin, Greek, Cyrillic, Arabic, Hebrew and Hindi, but not Chinese, Japanese or Korean. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
+- PDF to Word/PowerPoint is best effort. Text can be edited but arrives in separate text boxes, layouts can shift, and scanned pages stay pictures (there's no text recognition).
+- Word/PowerPoint to PDF needs roughly 1 GB of free memory on the device, so it can fail on older phones and with very large documents. It hasn't been tried on an iPhone.
+- Word/PowerPoint to PDF can look different when a document uses fonts the converter doesn't have. On the device it covers Latin, Greek, Cyrillic, Arabic, Hebrew and Hindi, but not Chinese, Japanese or Korean. Free lookalikes stand in for Calibri, Cambria, Arial and Times New Roman.
 - Office conversions show no size estimate beforehand, because that would mean converting the file first.
 - Pictures an Office file only links to, rather than contains, are left out.
 - With the server, a restart loses the jobs on it. Browsers notice and send their files again.

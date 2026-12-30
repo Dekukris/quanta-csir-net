@@ -20,7 +20,7 @@ const HINTS: Record<Exclude<Level, 'target'>, string> = {
 };
 
 export default function CompressTool({ initialFiles }: ToolProps) {
-  const { items, setItems, add } = usePdfFiles();
+  const { items, setItems, add, unlock } = usePdfFiles();
   const intake = useFileIntake('pdf', add);
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
@@ -72,7 +72,7 @@ export default function CompressTool({ initialFiles }: ToolProps) {
       }
     >
       {intake.problems}
-      <FileTabs items={items} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} onAdd={intake.add} />
+      <FileTabs items={items} onUnlock={unlock} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} onAdd={intake.add} />
       {items.length > 1 && <p className="text-muted">{formatBytes(before)} in total</p>}
       <DropOverlay show={over} text="Drop to add" />
     </ToolLayout>

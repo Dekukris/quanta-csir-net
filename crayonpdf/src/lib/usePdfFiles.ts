@@ -66,7 +66,19 @@ export function usePdfFiles({ allowRestricted = false, wantLocked = false } = {}
     },
     [start],
   );
-  return { items, setItems, add, open: start, thumbs };
+  /** Swap a locked file for a copy without its password, made on this device. */
+  const unlock = useCallback(async ({ id, file }: Pick<PdfItem, 'id' | 'file'>, password: string) => {
+    const patch = (change: Partial<PdfItem>) => setItems((all) => all.map((i) => (i.id === id ? { ...i, ...change } : i)));
+    try {
+      const { unlockHere } = await import('./jobs');
+      const copy = await unlockHere(file, password);
+      patch({ file: copy, error: null, pageCount: null });
+      await start({ id, file: copy });
+    } catch (error) {
+      patch({ error: toAppError(error, file.name) });
+    }
+  }, [start]);
+  return { items, setItems, add, open: start, unlock, thumbs };
 }
 
 const withName = (error: AppError, file: File) => (error.code === 'corrupt' ? errors.corrupt(file.name) : error);

@@ -77,11 +77,24 @@ const GLYPHS = {
   save: 'M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14',
   share: 'M12 15V4M8 7.500 12 3.500l4 4M7 11H5v9h14v-9h-2',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
+  underline: 'M7 4v7a5 5 0 0 0 10 0V4M5 20h14',
+  strike: 'M4 12h16M16.500 7c-.8-1.800-2.400-3-4.500-3-2.600 0-4.500 1.500-4.500 3.700 0 1 .4 1.800 1.200 2.400M7.500 16.500c.8 2.200 2.500 3.500 4.700 3.500 2.700 0 4.600-1.500 4.600-3.800 0-.7-.2-1.300-.5-1.800',
+  erase: 'M8 19h12M5.500 13.500 13 6l6 6-7 7H8.500l-3-3a1.800 1.800 0 0 1 0-2.500ZM9.500 9.500l6 6',
+  tick: 'm5 13 4.500 5L19 6',
+  cross: 'M6 6l12 12M18 6 6 18',
+  dot: 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12.500 12h-1',
+  date: 'M5 6h14v14H5zM5 10.500h14M9 3.500V7M15 3.500V7',
+  picture: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01',
+  cover: 'M4 8h16v8H4zM7 8l-2 8M12 8l-2 8M17 8l-2 8',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  pages: 'M8 4h11v13H8zM5 8v12h11',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  tools: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17h6M17 14v6',
   search: 'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
 };
 export function Glyph({ name, className = 'size-5' }: { name: keyof typeof GLYPHS; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={name === 'grip' ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={name === 'grip' || name === 'more' ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={GLYPHS[name]} />
     </svg>
   );
@@ -92,7 +105,7 @@ interface Choice<T> {
   label: string;
 }
 /** A radio group that looks like a row of buttons. Native radios bring arrow-key support for free. */
-export function Choices<T extends string | number>({ legend, options, value, onChange, stacked, compact }: {
+export function Choices<T extends string | number>({ legend, options, value, onChange, stacked, compact, pairs }: {
   legend: string;
   options: Choice<T>[];
   /** null when the current settings match none of the options. */
@@ -101,11 +114,13 @@ export function Choices<T extends string | number>({ legend, options, value, onC
   stacked?: boolean;
   /** Tighter padding, for four options in a narrow panel. */
   compact?: boolean;
+  /** Two to a row. */
+  pairs?: boolean;
 }) {
   return (
     <fieldset>
       <legend className="mb-2 font-medium">{legend}</legend>
-      <div className={cx('grid gap-1.5', !stacked && 'auto-cols-fr grid-flow-col')}>
+      <div className={cx('grid gap-1.5', pairs ? 'grid-cols-2' : !stacked && 'auto-cols-fr grid-flow-col')}>
         {options.map((o) => (
           <label
             key={o.value}

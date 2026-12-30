@@ -156,8 +156,17 @@ test.describe('Problems with files', () => {
     await openTool(page, 'pdf-to-jpg', ['corrupt.pdf']);
     await expect(page.getByRole('alert')).toContainText('“corrupt.pdf” is damaged');
     await page.getByRole('button', { name: 'Remove corrupt.pdf' }).click();
-    await page.getByTestId('file-input').setInputFiles(fixturePath('locked.pdf'));
-    await expect(page.getByRole('alert')).toContainText('Remove the password with Unlock PDF first');
+    await page.locator('[data-screen]').getByTestId('file-input').setInputFiles(fixturePath('locked.pdf'));
+    // A locked file asks for its password right there.
+    const screen = page.locator('[data-screen]');
+    await expect(screen.getByRole('alert')).toContainText('“locked.pdf” is password-protected.');
+    await screen.getByLabel('Password').fill('wrong');
+    await screen.getByRole('button', { name: 'Unlock and use' }).click();
+    await expect(screen.getByText('That password doesn’t open this file.')).toBeVisible();
+    await screen.getByLabel('Password').fill('crayon');
+    await screen.getByRole('button', { name: 'Unlock and use' }).click();
+    await screen.getByRole('button', { name: 'Make 2 JPGs' }).click();
+    await expect(screen.getByText('2 files ready')).toBeVisible();
   });
 
   test('a file over the limit is refused before any work starts', async ({ page }) => {

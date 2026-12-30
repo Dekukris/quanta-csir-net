@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { download, expect, fixturePath, openTool, test, textsOf } from './helpers';
+import { download, expect, fileInput, fixturePath, openTool, test, textsOf } from './helpers';
 
 const downloadButton = { name: 'Download', exact: true } as const;
 
@@ -63,7 +63,7 @@ test.describe('Office conversions @server', () => {
     hold = false;
     await page.goto('/#/jobs');
     await page.reload();
-    await expect(page.getByTestId('finished-job')).toContainText('Office to PDF: letter.docx', { timeout: 15_000 });
+    await expect(page.getByTestId('finished-job')).toContainText('To PDF: letter.docx', { timeout: 15_000 });
     expect(sent).toBe(1);
   });
 
@@ -91,10 +91,10 @@ test.describe('Without a connection @server', () => {
     await expect(page.getByText('You’re offline. This will carry on when you’re back.')).toBeVisible();
 
     await page.evaluate(() => (location.hash = '#/resize'));
-    await page.getByTestId('file-input').first().setInputFiles(fixturePath('photo.jpg'));
+    await fileInput(page).setInputFiles(fixturePath('photo.jpg'));
     await expect(page.getByLabel('Width')).toHaveValue('900');
     await context.setOffline(false);
-    await page.getByRole('link', { name: /^Jobs/ }).click();
+    await page.getByRole('link', { name: /^My files/ }).click();
     await expect(page.getByTestId('finished-job')).toContainText('letter.docx', { timeout: 15_000 });
   });
 

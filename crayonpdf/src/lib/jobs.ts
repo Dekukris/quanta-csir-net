@@ -44,6 +44,14 @@ export async function runJob<K extends JobKind>(
   return reply.result;
 }
 
+/** A copy without its password, made on this device whichever build this is. */
+export async function unlockHere(file: File, password: string): Promise<File> {
+  const reply = await callWorker({ kind: 'unlock', payload: { file, password } } as WorkerRequest, new AbortController().signal, () => {});
+  if (reply.type !== 'done') throw new Error('Unexpected reply');
+  // Same name and date, so that it's recognised as the same file.
+  return new File([reply.result.outputs[0]!.blob], file.name, { type: 'application/pdf', lastModified: file.lastModified });
+}
+
 /** Predict a job's output size in bytes by doing a small sample of the work. */
 export async function estimateJob<K extends JobKind>(kind: K, payload: JobMap[K], signal: AbortSignal): Promise<number> {
   const reply = await callWorker({ kind, payload, estimate: true } as WorkerRequest, signal, () => {});

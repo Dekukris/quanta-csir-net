@@ -57,9 +57,9 @@ export async function scanPages({ pages, options }: JobMap['scan'], onProgress: 
   const { dpi, quality } = SCAN[options.quality];
   const stem = pages.length === 1 ? `${baseName(pages[0]!.file.name)}-scan` : 'scan';
   const images: File[] = [];
-  for (const [i, { file, quad }] of pages.entries()) {
+  for (const [i, { file, quad, filter = 'original' }] of pages.entries()) {
     onProgress(i / (pages.length + 1), `Page ${i + 1} of ${pages.length}`);
-    const jpeg = await renderScan(file, quad, options.filter, dpi * PAGE_INCHES, quality, codec);
+    const jpeg = await renderScan(file, quad, filter, dpi * PAGE_INCHES, quality, codec);
     const name = pages.length === 1 ? `${stem}.jpg` : `${stem}-page-${padIndex(i + 1, pages.length)}.jpg`;
     images.push(new File([jpeg as Uint8Array<ArrayBuffer>], name, { type: 'image/jpeg' }));
   }

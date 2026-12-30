@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Progress, Result } from './components/JobPanel';
 import { Button, Glyph, IconButton, ProblemBox } from './components/ui';
+import { OpenDocs } from './components/OpenDocs';
 import { formatBytes, plural } from './lib/format';
 import { isFinished, KEEP_DAYS, KEEP_JOBS } from './lib/history';
 import { clearHistory, forget, loadResult, queue, restoreQueue, retry, type QueueJob } from './lib/queue';
@@ -9,7 +10,7 @@ import type { JobKind, JobResult } from './lib/types';
 
 const KIND: Record<JobKind, string> = {
   merge: 'Merge', split: 'Split', compress: 'Compress', imagesToPdf: 'JPG to PDF', pdfToImages: 'PDF to JPG',
-  resize: 'Resize', scan: 'Scan', officeToPdf: 'Office to PDF', pdfToOffice: 'PDF to Office', unlock: 'Unlock', edit: 'Edit', zip: 'ZIP',
+  resize: 'Resize', scan: 'Scan', officeToPdf: 'To PDF', pdfToOffice: 'To Word/PowerPoint', unlock: 'Unlock', edit: 'Edit', zip: 'ZIP',
 };
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -22,8 +23,8 @@ export default function JobsPage() {
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8">
       <div>
         <a href="#/" className="inline-flex min-h-11 items-center gap-1.5 pr-3 text-muted hover:text-ink"><Glyph name="back" /> All tools</a>
-        <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Jobs</h1>
-        <p className="mt-1 text-muted">Saved in this browser only: your last {KEEP_JOBS} jobs, for up to {KEEP_DAYS} days.</p>
+        <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">My files</h1>
+        <p className="mt-1 text-muted">What’s open, and what you’ve made: your last {KEEP_JOBS} results, for up to {KEEP_DAYS} days. Kept on this device only.</p>
       </div>
       {active.length > 0 && (
         <section aria-labelledby="active">
@@ -31,13 +32,14 @@ export default function JobsPage() {
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">{active.map((job) => <ActiveJob key={job.id} job={job} />)}</ul>
         </section>
       )}
+      <OpenDocs />
       <section aria-labelledby="recent">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="recent" className="text-xl font-bold">Recent</h2>
+          <h2 id="recent" className="text-xl font-bold">Results</h2>
           {finished.length > 0 && <Button onClick={clearHistory}>Clear all</Button>}
         </div>
         {finished.length === 0
-          ? <p className="text-muted">Finished jobs show up here, so you can download them again.</p>
+          ? <p className="text-muted">What you make shows up here, so you can use it again.</p>
           : <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">{finished.map((job) => <FinishedJob key={job.id} job={job} />)}</ul>}
       </section>
     </div>
@@ -84,7 +86,7 @@ function FinishedJob({ job }: { job: QueueJob }) {
       </div>
       {(missing || !job.filesKept) && job.status === 'done' && <p className="mt-2 text-sm">The files are no longer saved, to free up space. Run the tool again to make them.</p>}
       {job.error && <div className="mt-3"><ProblemBox message={job.error.message} hint={job.error.hint}><Button onClick={() => retry(job.id)}>Try again</Button></ProblemBox></div>}
-      {result && <div className="mt-4"><Result result={result} zipName={`${KIND[job.kind].toLowerCase().replaceAll(' ', '-')}.zip`} /></div>}
+      {result && <div className="mt-4"><Result result={result} zipName={`${KIND[job.kind].toLowerCase().replaceAll(/[^a-z]+/g, '-')}.zip`} /></div>}
     </li>
   );
 }

@@ -30,7 +30,7 @@ const contrast = (a: Rgba, b: Rgba) => {
 
 describe.each([['light', ':root'], ['dark', "[data-theme='dark']"]])('%s theme', (theme, selector) => {
   const t = tokens(selector);
-  const washes = ['base', 'blob-1', 'blob-2', 'blob-3', 'blob-4'].map((n) => t[n]!);
+  const washes = ['base', 'blob-1', 'blob-2', 'blob-3', 'blob-4', 'blob-5'].map((n) => t[n]!);
   const surfaces = washes.flatMap((w) => {
     const glass = over(t.glass!, w);
     return [w, glass, over(t.tile!, glass), over(t['tile-hover']!, glass), t.solid!];

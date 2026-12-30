@@ -23,6 +23,7 @@ interface ScanItem {
   id: string;
   file: File;
   quad: Quad | null;
+  filter: ScanFilter;
   note: string;
   error: AppError | null;
 }
@@ -32,7 +33,19 @@ const NOTES: Record<Detection['found'], string> = {
   none: 'No edges found, using the whole photo',
 };
 
-export default function ScanTool({ initialFiles, toolId }: ToolProps) {
+const LOOKS: { value: ScanFilter; label: string }[] = [
+  { value: 'doc', label: 'Doc' }, { value: 'original', label: 'Original' }, { value: 'gray', label: 'Greyscale' }, { value: 'bw', label: 'B&W' },
+];
+const LOOK_HINTS: Record<ScanFilter, string> = {
+  doc: 'Like an office scanner: white paper, no shadows, colours kept.',
+  original: 'The photo as it is, just cropped and straightened.',
+  gray: 'Shades of grey. Good for pencil and photos.',
+  bw: 'Pure black and white. The smallest file, best for plain text.',
+};
+/** A quarter turn clockwise: the bottom left corner becomes the top left. */
+const turnQuad = ([a, b, c, d]: Quad): Quad => [d, a, b, c];
+
+export default function ScanTool({ initialFiles }: ToolProps) {
   const [items, setItems] = useState<ScanItem[]>([]);
   const [helper] = useState(() => new WorkerRpc<ScanRequest>(createScanWorker));
   const shutdown = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -43,9 +56,11 @@ export default function ScanTool({ initialFiles, toolId }: ToolProps) {
     };
   }, [helper]);
 
+  /** The look of new pages, and of all of them unless some were changed one by one. */
+  const [filter, setFilter] = useState<ScanFilter>('doc');
   const patch = (id: string, change: Partial<ScanItem>) => setItems((all) => all.map((i) => (i.id === id ? { ...i, ...change } : i)));
   const add = (files: File[]) => {
-    const added = files.map((file): ScanItem => ({ id: crypto.randomUUID(), file, quad: null, note: 'Finding the page…', error: null }));
+    const added = files.map((file): ScanItem => ({ id: crypto.randomUUID(), file, quad: null, filter, note: 'Finding the page…', error: null }));
     setItems((old) => [...old, ...added]);
     for (const { id, file } of added) {
       helper.ask({ type: 'detect', file }).then(
@@ -61,17 +76,16 @@ export default function ScanTool({ initialFiles, toolId }: ToolProps) {
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
 
-  const [output, setOutput] = useState<'pdf' | 'jpg'>(toolId === 'scan-to-jpg' ? 'jpg' : 'pdf');
-  const [filter, setFilter] = useState<ScanFilter>('color');
+  const [output, setOutput] = useState<'pdf' | 'jpg'>('pdf');
   const [quality, setQuality] = useState<Quality>('medium');
   const [camera, setCamera] = useState(false);
   const [editing, setEditing] = useState<ScanItem | null>(null);
 
-  const options = { filter, quality, output };
-  const inputs = `${items.map((i) => `${i.id}:${JSON.stringify(i.quad)}`).join()}|${JSON.stringify(options)}`;
+  const options = { quality, output };
+  const inputs = `${items.map((i) => `${i.id}:${i.filter}:${JSON.stringify(i.quad)}`).join()}|${JSON.stringify(options)}`;
   const job = useJob(inputs);
   const reason = items.some((i) => i.error) ? 'Remove the photo marked in red to continue.' : items.some((i) => !i.quad) ? 'Finding the page edges…' : undefined;
-  const payload = { pages: items.flatMap(({ file, quad }) => (quad ? [{ file, quad }] : [])), options };
+  const payload = { pages: items.flatMap(({ file, quad, filter: own }) => (quad ? [{ file, quad, filter: own }] : [])), options };
   const estimate = useEstimate(inputs, 'scan', reason || !items.length ? null : [payload]);
 
   // The camera sits outside the two layouts, so it keeps running when the first photo switches between them.
@@ -103,8 +117,11 @@ export default function ScanTool({ initialFiles, toolId }: ToolProps) {
       side={
         <>
           <Choices legend="Save as" value={output} onChange={setOutput} options={[{ value: 'pdf', label: 'PDF' }, { value: 'jpg', label: 'JPG' }]} />
-          <Choices legend="Look" value={filter} onChange={setFilter}
-            options={[{ value: 'color', label: 'Color' }, { value: 'gray', label: 'Grayscale' }, { value: 'bw', label: 'B&W' }]} />
+          <div>
+            <Choices legend={items.length > 1 ? 'Look, for all pages' : 'Look'} pairs value={items.every((i) => i.filter === filter) ? filter : null}
+              onChange={(next) => { setFilter(next); setItems((all) => all.map((i) => ({ ...i, filter: next }))); }} options={LOOKS} />
+            <p className="mt-2 text-sm text-muted">{LOOK_HINTS[filter]}</p>
+          </div>
           <QualityPicker value={quality} onChange={setQuality} />
           <JobPanel job={job} zipName="scans.zip" estimate={estimate} disabled={!!reason} reason={reason}
             action={output === 'pdf' ? 'Make PDF' : `Make ${plural(items.length, 'JPG')}`}
@@ -119,8 +136,19 @@ export default function ScanTool({ initialFiles, toolId }: ToolProps) {
         renderDetails={(item) => (item.error ? <span role="alert" className="text-danger">{item.error.message} {item.error.hint}</span> : <span role="status">{item.note}</span>)}
         renderBelow={(item) => item.quad && (
           <div className="flex flex-wrap items-end gap-3 p-2">
-            <ScanPreview helper={helper} item={item} quad={item.quad} filter={filter} />
-            <Button onClick={() => setEditing(item)}>Adjust edges<span className="sr-only"> of {item.file.name}</span></Button>
+            <ScanPreview helper={helper} item={item} quad={item.quad} filter={item.filter} />
+            <div className="grid min-w-44 flex-1 gap-2">
+              <Button onClick={() => setEditing(item)}>Adjust edges<span className="sr-only"> of {item.file.name}</span></Button>
+              <Button onClick={() => item.quad && patch(item.id, { quad: turnQuad(item.quad) })}><Glyph name="turn" /> Turn<span className="sr-only"> {item.file.name}</span></Button>
+              {items.length > 1 && (
+                <label className="flex min-h-12 items-center gap-2 rounded-xl border border-control bg-solid pl-3">
+                  <span className="text-muted">Look<span className="sr-only"> of {item.file.name}</span></span>
+                  <select className="min-h-11 min-w-0 flex-1 rounded-xl bg-solid px-1 font-medium" value={item.filter} onChange={(e) => patch(item.id, { filter: e.target.value as ScanFilter })}>
+                    {LOOKS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
           </div>
         )}
       />

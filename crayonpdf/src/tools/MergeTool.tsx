@@ -4,6 +4,7 @@ import { JobPanel } from '../components/JobPanel';
 import { PageThumb } from '../components/PageThumb';
 import { QualityPicker } from '../components/QualityPicker';
 import { SortableList } from '../components/SortableList';
+import { isLocked, UnlockHere } from '../components/UnlockHere';
 import { cx, Glyph } from '../components/ui';
 import { formatBytes, plural } from '../lib/format';
 import type { Quality } from '../lib/types';
@@ -15,7 +16,7 @@ import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
 
 export default function MergeTool({ initialFiles }: ToolProps) {
-  const { items, setItems, add, thumbs } = usePdfFiles();
+  const { items, setItems, add, unlock, thumbs } = usePdfFiles();
   const intake = useFileIntake('pdf', add);
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
@@ -75,12 +76,12 @@ export default function MergeTool({ initialFiles }: ToolProps) {
         onChange={setItems}
         renderDetails={(item) =>
           item.error ? (
-            <span role="alert" className="text-danger">{item.error.message} {item.error.hint}</span>
+            isLocked(item) ? 'Locked' : <span role="alert" className="text-danger">{item.error.message} {item.error.hint}</span>
           ) : (
             <>{item.pageCount === null ? 'Opening…' : plural(item.pageCount - item.skip.length, 'page')} · {formatBytes(item.file.size)}</>
           )
         }
-        renderBelow={(item) => item.pageCount !== null && <PageStrip item={item} thumbs={thumbs} onToggle={(p) => togglePage(item.id, p)} />}
+        renderBelow={(item) => isLocked(item) ? <UnlockHere item={item} onUnlock={unlock} /> : item.pageCount !== null && <PageStrip item={item} thumbs={thumbs} onToggle={(p) => togglePage(item.id, p)} />}
       />
       <FileButton kinds={['pdf']} multiple onFiles={intake.add}><Glyph name="plus" /> Add more PDFs</FileButton>
       <DropOverlay show={over} text="Drop to add" />

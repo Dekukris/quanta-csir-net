@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { openBlob, saveBlob } from '../lib/files';
+import { isKind, openBlob, saveBlob } from '../lib/files';
+import { asFile, read } from '../lib/handover';
 import { answerAsk, shouldAsk, toast, type Toast } from '../lib/notify';
 import { loadResult } from '../lib/queue';
 import { useStore } from '../lib/store';
@@ -8,7 +9,7 @@ import { useDirectJob } from '../lib/useJob';
 import { Tick } from './Tick';
 import { Button, Glyph, IconButton } from './ui';
 
-const STAY = 10_000;
+const STAY = 8_000;
 
 export function Toaster() {
   const current = useStore(toast);
@@ -16,7 +17,8 @@ export function Toaster() {
     <>
       {/* Announced here, unless the tool's own screen has just said the same thing. */}
       <p role="status" className="sr-only">{current && !current.seen ? `${current.title}. ${current.detail}` : ''}</p>
-      {current && <ToastCard key={current.id} toast={current} />}
+      {/* That screen has the result itself, so only a question is worth covering it for. */}
+      {current && (!current.seen || (!current.failed && shouldAsk())) && <ToastCard key={current.id} toast={current} />}
     </>
   );
 }
@@ -67,19 +69,17 @@ function ToastCard({ toast: { jobIds, title, detail, failed } }: { toast: Toast 
       onBlur={() => setHeld(false)}
       className="toast fixed inset-x-3 bottom-3 z-40 mx-auto max-w-md rounded-[22px] border border-control bg-solid p-3 shadow-xl sm:right-5 sm:bottom-5 sm:left-auto sm:mx-0 sm:w-md"
     >
-      <div className="flex items-center gap-3">
-        {!failed && <Tick className="size-10" />}
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{title}</p>
+      <div className="flex items-center gap-1.5">
+        {!failed && <Tick className="size-9 shrink-0" />}
+        <div className="min-w-0 flex-1 px-1">
+          <p className="truncate font-semibold">{title}</p>
           <p className="truncate text-sm text-muted">{detail}</p>
         </div>
+        {only && <Button className="min-h-11 shrink-0 px-4" onClick={() => { if (!isKind(asFile(only), 'pdf')) return openBlob(only.blob); read([asFile(only)]); close(); }}>Open<span className="sr-only"> {only.name}</span></Button>}
+        {only && <IconButton label={`Download ${only.name}`} onClick={() => saveBlob(only.blob, only.name)}><Glyph name="save" /></IconButton>}
+        {files.length > 1 && <IconButton label="Download ZIP" aria-disabled={zip.state.status === 'running'} onClick={() => zip.state.status !== 'running' && void saveAll()}><Glyph name="save" /></IconButton>}
+        {(failed || files.length > 1) && <Button className="min-h-11 shrink-0 px-3" onClick={() => { window.location.hash = '#/jobs'; close(); }}>{failed ? 'See why' : 'Show files'}</Button>}
         <IconButton label="Dismiss" onClick={close}><Glyph name="close" /></IconButton>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {only && <Button variant="primary" className="flex-1" onClick={() => saveBlob(only.blob, only.name)}>Download<span className="sr-only"> {only.name}</span></Button>}
-        {only && <Button className="flex-1" onClick={() => openBlob(only.blob)}>Open<span className="sr-only"> {only.name}</span></Button>}
-        {files.length > 1 && <Button variant="primary" className="flex-1" disabled={busy && zip.state.status === 'running'} onClick={saveAll}>Download ZIP</Button>}
-        {(failed || files.length > 1) && <Button className="flex-1" onClick={() => { window.location.hash = '#/jobs'; close(); }}>{failed ? 'See what happened' : 'Show files'}</Button>}
       </div>
       {asking && (
         <div className="mt-3 border-t border-line pt-3">

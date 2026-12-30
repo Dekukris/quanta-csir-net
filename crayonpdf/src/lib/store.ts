@@ -49,6 +49,7 @@ export function setTheme(next: Theme) {
 }
 
 const readRoute = () => window.location.hash.replace(/^#\/?/, '');
+/** The hash, e.g. `edit/1a2b3c4d`: a tool, and the open PDF to use it on. */
 export const useRoute = () =>
   useSyncExternalStore((notify) => {
     window.addEventListener('hashchange', notify);

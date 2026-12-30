@@ -87,8 +87,8 @@ test.describe('View PDF', () => {
     await page.getByRole('button', { name: 'Share' }).click();
     await expect(page.getByText('This browser can’t share files.')).toBeVisible();
     await page.getByRole('button', { name: 'Edit' }).click();
-    await expect(page.getByTestId('page-tile').first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Edit PDF' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Editing report.pdf' })).toBeVisible();
+    await expect(page.getByTestId('page-picture')).toBeVisible();
   });
 
   test('prints the chosen pages the chosen way', async ({ page }) => {
@@ -166,7 +166,9 @@ test.describe('View PDF', () => {
     await expect(page.locator(drawn).first()).toBeVisible();
     await expect(page.getByTestId('view-words').first()).toContainText('LETTER-PAGE-1');
     await page.keyboard.press('Escape');
-    await expect(page.getByText('Choose a PDF to read')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your PDF buddy' })).toBeVisible();
+    await page.getByRole('link', { name: 'locked.pdf' }).click(); // still open, and not asked twice
+    await expect(page.locator(drawn).first()).toBeVisible();
   });
 
   test('a damaged file is explained', async ({ page }) => {
@@ -197,7 +199,7 @@ test.describe('Files from other apps', () => {
     await shareTo(page, ['report.pdf']);
     await expect(page.getByRole('heading', { name: 'report.pdf' })).toBeVisible();
     await expect(page.locator(drawn).first()).toBeVisible();
-    await expect(page).toHaveURL(/\/#\/view$/);
+    await expect(page).toHaveURL(/\/#\/view\/\w+$/);
     expect(await page.evaluate(() => caches.has('crayonpdf-shared'))).toBe(false);
     await context.setOffline(true);
     await shareTo(page, ['letter.pdf']);
@@ -207,14 +209,17 @@ test.describe('Files from other apps', () => {
     await context.close();
   });
 
-  test('several shared files wait for a tool', async ({ browser, baseURL }) => {
+  test('several shared PDFs all open, and mixed files wait for a tool', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, serviceWorkers: 'allow' });
     const page = await context.newPage();
     await page.addInitScript(() => localStorage.setItem('crayonpdf.introSeen', 'yes'));
     await shareTo(page, ['report.pdf', 'letter.pdf']);
+    await expect(page.getByRole('heading', { name: 'report.pdf' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open files: 2' })).toBeVisible();
+    await shareTo(page, ['photo.jpg', 'letter.pdf']);
     await expect(page.getByText('2 files')).toBeVisible();
     await page.getByRole('link', { name: /Merge PDF/ }).click();
-    await expect(page.getByTestId('file-row').or(page.getByTestId('page-thumb')).first()).toBeVisible();
+    await expect(page.getByTestId('file-row').first()).toBeVisible();
     await context.close();
   });
 

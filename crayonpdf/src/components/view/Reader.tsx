@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Size } from '../../lib/edit';
 import { toAppError, type AppError } from '../../lib/errors';
-import { saveBlob } from '../../lib/files';
+import { saveBlob, sortFiles } from '../../lib/files';
+import { formatBytes } from '../../lib/format';
 import type { PageText } from '../../lib/processors/pageText';
-import { tray } from '../../lib/store';
+import { closeDoc, desk, rememberPage } from '../../lib/desk';
+import { canShare, read, share as shareFiles } from '../../lib/handover';
+import { useStore } from '../../lib/store';
 import type { Thumbnailer } from '../../lib/thumbs';
+import { FileButton } from '../files';
+import { Modal } from '../Modal';
+import { ToolsSheet } from '../NextTools';
 import { Button, cx, Glyph, IconButton, ProblemBox } from '../ui';
 import { closerZoom, furtherZoom, layOut, limitZoom, pageAt, type Layout } from './layout';
 import { PageView } from './PageView';
@@ -13,13 +19,18 @@ import { useSearch } from './useSearch';
 
 interface ReaderProps {
   file: File;
+  /** Among the open files. */
+  id: string;
+  /** In the thumbnailer. */
   doc: string;
+  /** Page to begin at, zero-based. */
+  start: number;
   thumbs: Thumbnailer;
   onClose: () => void;
 }
 
 /** A PDF filling the whole screen. As a native dialog it keeps the rest of the app out of reach, and Escape or Android's back button closes it. */
-export function Reader({ file, doc, thumbs, onClose }: ReaderProps) {
+export function Reader({ file, id, doc, start, thumbs, onClose }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [sizes, setSizes] = useState<Size[] | null>(null);
   const [problem, setProblem] = useState<AppError | null>(null);
@@ -43,10 +54,12 @@ export function Reader({ file, doc, thumbs, onClose }: ReaderProps) {
 
   const [finding, setFinding] = useState(false);
   return (
-    <dialog ref={dialog} aria-label={file.name} onClose={onClose}
+    <dialog ref={dialog} aria-label={file.name}
+      // A dialog inside this one closing is reported here too.
+      onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onCancel={(e) => { if (finding && e.target === e.currentTarget) { e.preventDefault(); setFinding(false); } }}
       className="m-0 size-full max-h-none max-w-none bg-(--base) text-ink outline-none">
-      {sizes ? <Pages file={file} doc={doc} thumbs={thumbs} sizes={sizes} finding={finding} setFinding={setFinding} close={() => dialog.current?.close()} /> : (
+      {sizes ? <Pages file={file} id={id} doc={doc} start={start} thumbs={thumbs} sizes={sizes} finding={finding} setFinding={setFinding} close={() => dialog.current?.close()} /> : (
         <div className="grid h-full place-items-center p-4">
           <div className="grid justify-items-center gap-4">
             {problem ? <ProblemBox message={problem.message} hint={problem.hint} /> : <p role="status" className="text-muted">Opening {file.name}…</p>}
@@ -58,14 +71,15 @@ export function Reader({ file, doc, thumbs, onClose }: ReaderProps) {
   );
 }
 
-function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<ReaderProps, 'onClose'> & { sizes: Size[]; finding: boolean; setFinding: (on: boolean) => void; close: () => void }) {
+function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close }: Omit<ReaderProps, 'onClose'> & { sizes: Size[]; finding: boolean; setFinding: (on: boolean) => void; close: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [screen, setScreen] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
   const [range, setRange] = useState({ first: 0, last: 0, current: 0 });
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
-  const [printing, setPrinting] = useState(false);
+  const [open, setOpen] = useState<'print' | 'tools' | 'files' | null>(null);
+  const docs = useStore(desk);
   const layout = useMemo(() => layOut(sizes, screen.width || 360, zoom), [sizes, screen.width, zoom]);
 
   const [texts] = useState(() => new Map<number, Promise<PageText>>());
@@ -116,6 +130,19 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
     fixed.current = null;
     track(layout);
   }, [layout, track, screen.height]);
+
+  // Pick up where it was left. After the effect above, so that the layout is the measured one.
+  const begun = useRef(false);
+  useLayoutEffect(() => {
+    if (begun.current || screen.width === 0) return;
+    begun.current = true;
+    if (start > 0 && start < sizes.length) goTo(start);
+  }, [screen.width, start, sizes.length, goTo, layout]);
+  useEffect(() => {
+    if (!begun.current) return;
+    const timer = setTimeout(() => rememberPage(id, range.current), 400);
+    return () => clearTimeout(timer);
+  }, [id, range]);
 
   const zoomNow = useRef(zoom);
   useEffect(() => {
@@ -188,18 +215,15 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
   }, [notice]);
   const share = async () => {
     const shared = file.type ? file : new File([file], file.name, { type: 'application/pdf' });
-    if (!navigator.canShare?.({ files: [shared] })) return setNotice('This browser can’t share files. Save the PDF, then attach it where you need it.');
-    try {
-      await navigator.share({ files: [shared] });
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') setNotice('Sharing didn’t work. Save the PDF, then attach it where you need it.');
-    }
+    if (!canShare([shared])) return setNotice('This browser can’t share files. Save the PDF, then attach it where you need it.');
+    if (!(await shareFiles([shared]))) setNotice('Sharing didn’t work. Save the PDF, then attach it where you need it.');
   };
-  const actions: { label: string; icon: 'pencil' | 'save' | 'share' | 'print'; run: () => void }[] = [
-    { label: 'Edit', icon: 'pencil', run: () => { tray.set([file]); window.location.hash = '#/edit'; } },
+  const actions: { label: string; icon: 'pencil' | 'tools' | 'save' | 'share' | 'print'; run: () => void }[] = [
+    { label: 'Edit', icon: 'pencil', run: () => { window.location.hash = `#/edit/${id}`; } },
+    { label: 'Tools', icon: 'tools', run: () => setOpen('tools') },
     { label: 'Save', icon: 'save', run: () => { saveBlob(file, file.name); setNotice('Saved to your downloads.'); } },
     { label: 'Share', icon: 'share', run: () => void share() },
-    { label: 'Print', icon: 'print', run: () => setPrinting(true) },
+    { label: 'Print', icon: 'print', run: () => setOpen('print') },
   ];
   const buttons = (className: string) => actions.map((a) => (
     <button key={a.label} type="button" onClick={a.run} className={cx('items-center justify-center rounded-xl font-medium hover:bg-tile-hover', className)}>
@@ -207,10 +231,10 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
     </button>
   ));
   const keys = (e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || printing) return;
+    if (!(e.ctrlKey || e.metaKey) || open) return;
     const key = e.key.toLowerCase();
     if (key === 'f') setFinding(true);
-    else if (key === 'p') setPrinting(true);
+    else if (key === 'p') setOpen('print');
     else return;
     e.preventDefault();
   };
@@ -225,6 +249,9 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
             <IconButton label="Close" onClick={close}><Glyph name="back" /></IconButton>
             <h1 className="min-w-0 flex-1 truncate px-1 text-lg font-bold" title={file.name}>{file.name}</h1>
             <IconButton label="Search" className="text-ink" onClick={() => setFinding(true)}><Glyph name="search" /></IconButton>
+            <button type="button" aria-label={`Open files: ${docs.length}`} title="Open files" onClick={() => setOpen('files')} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-tile-hover">
+              <span className="grid size-6 place-items-center rounded-lg border-2 border-current text-sm font-bold">{docs.length}</span>
+            </button>
             <div className="hidden gap-1 sm:flex">{buttons('inline-flex min-h-11 gap-2 px-3')}</div>
           </>
         )}
@@ -251,9 +278,42 @@ function Pages({ file, doc, thumbs, sizes, finding, setFinding, close }: Omit<Re
         </div>
       </div>
 
-      <nav aria-label="Actions" className="grid shrink-0 grid-cols-4 border-t border-line bg-solid px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">{buttons('flex min-h-13 flex-col gap-0.5 text-sm')}</nav>
-      {printing && <PrintDialog doc={doc} name={file.name} sizes={sizes} page={range.current} thumbs={thumbs} onClose={() => setPrinting(false)} />}
+      <nav aria-label="Actions" className="grid shrink-0 grid-cols-5 border-t border-line bg-solid px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">{buttons('flex min-h-13 flex-col gap-0.5 text-sm')}</nav>
+      {open === 'tools' && <ToolsSheet onClose={() => setOpen(null)} onPick={(tool) => { window.location.hash = `#/${tool}/${id}`; }} />}
+      {open === 'files' && <FilesSheet current={id} onClose={() => setOpen(null)} />}
+      {open === 'print' && <PrintDialog doc={doc} name={file.name} sizes={sizes} page={range.current} thumbs={thumbs} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+/** The other open PDFs, and a way to open more. */
+function FilesSheet({ current, onClose }: { current: string; onClose: () => void }) {
+  const docs = useStore(desk);
+  const go = (id: string) => {
+    onClose();
+    if (id !== current) window.location.replace(`#/view/${id}`); // Back leaves the reader, rather than going through every file
+  };
+  const close = (id: string) => {
+    closeDoc(id);
+    if (id !== current) return;
+    const next = desk.get()[0];
+    window.location.replace(next ? `#/view/${next.id}` : '#/');
+  };
+  return (
+    <Modal title="Open files" onClose={onClose}>
+      <ul className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2">
+        {docs.map((d) => (
+          <li key={d.id} className={cx('flex items-center rounded-2xl border bg-tile pr-1', d.id === current ? 'border-primary' : 'border-line')}>
+            <button type="button" aria-current={d.id === current || undefined} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 text-left hover:bg-tile-hover" onClick={() => go(d.id)}>
+              <Glyph name="file" className="size-6 shrink-0 text-primary" />
+              <span className="min-w-0"><span className="block truncate font-semibold">{d.name}</span><span className="block text-sm text-muted">{formatBytes(d.size)}</span></span>
+            </button>
+            <IconButton label={`Close ${d.name}`} onClick={() => close(d.id)}><Glyph name="close" /></IconButton>
+          </li>
+        ))}
+      </ul>
+      <FileButton kinds={['pdf']} multiple variant="primary" className="w-full" onFiles={(files) => { const pdfs = sortFiles(files, 'pdf').good; if (pdfs.length) { onClose(); read(pdfs); } }}><Glyph name="plus" /> Open more PDFs</FileButton>
+    </Modal>
   );
 }
 

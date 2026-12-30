@@ -1,8 +1,8 @@
-// Regenerates tests/fixtures and public/sample.pdf. Run with `npm run fixtures`.
+// Regenerates tests/fixtures. Run with `npm run fixtures`.
 // locked.pdf comes from make-locked-fixture.py, because pdf-lib can't encrypt.
 import { writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
-import { degrees, PDFDocument, PDFName, rgb, StandardFonts } from 'pdf-lib';
+import { degrees, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const fixture = (name, data) => writeFileSync(at(`tests/fixtures/${name}`), data);
@@ -60,33 +60,6 @@ async function form() {
   field.setText('FILLED-IN-VALUE');
   field.addToPage(page, { x: 40, y: 200, width: 220, height: 30 });
   fixture('form.pdf', await doc.save());
-}
-
-async function sample() {
-  const doc = await PDFDocument.create();
-  doc.setTitle('CrayonPDF sample');
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const text = await doc.embedFont(StandardFonts.Helvetica);
-  const ink = rgb(0.1, 0.11, 0.17);
-  const pages = [
-    ['Red', [0.87, 0.24, 0.2], 'This sample has four pages, one per crayon.', 'Try splitting it, or turning it into JPGs.'],
-    ['Blue', [0.14, 0.38, 0.85], 'Drag files into the order you want', 'before you merge them.'],
-    ['Green', [0.13, 0.55, 0.33], 'Everything runs in your browser.', 'This file never leaves your device.'],
-    ['Yellow', [0.95, 0.74, 0.13], 'Last page.', 'Go and draw something.'],
-  ];
-  for (const [i, [title, color, a, b]] of pages.entries()) {
-    const page = doc.addPage([595.28, 841.89]);
-    const fill = rgb(...color);
-    // A crayon scribble: one thick zigzag line.
-    let path = 'M 0 0';
-    for (let s = 1; s <= 16; s++) path += ` L ${s % 2 ? 470 : 6 + ((s * 7) % 11)} ${s * 17}`;
-    page.drawSvgPath(path, { x: 62, y: 740, borderColor: fill, borderWidth: 15, borderLineCap: 1 });
-    page.drawText(title, { x: 60, y: 370, size: 64, font: bold, color: ink });
-    page.drawText(a, { x: 62, y: 318, size: 19, font: text, color: ink });
-    page.drawText(b, { x: 62, y: 290, size: 19, font: text, color: ink });
-    page.drawText(`Page ${i + 1} of ${pages.length}`, { x: 62, y: 60, size: 12, font: text, color: ink });
-  }
-  writeFileSync(at('public/sample.pdf'), await doc.save());
 }
 
 /** Add grain, so a JPG has photo-like detail to compress. Seeded, so the output never changes. */
@@ -147,7 +120,7 @@ function images() {
   fixture('photo.webp', quadrants(600, 300).toBuffer('image/webp', 90));
 }
 
-await Promise.all([report(), letter(), form(), sample(), photos()]);
+await Promise.all([report(), letter(), form(), photos()]);
 images();
 desk();
 fixture('corrupt.pdf', '%PDF-1.7\nthis file stops being a PDF right about here');

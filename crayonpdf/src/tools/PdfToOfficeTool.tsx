@@ -13,7 +13,7 @@ import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
 
 export default function PdfToOfficeTool({ initialFiles }: ToolProps) {
-  const { items, setItems, add } = usePdfFiles();
+  const { items, setItems, add, unlock } = usePdfFiles();
   const intake = useFileIntake('pdf', add);
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
@@ -48,7 +48,7 @@ export default function PdfToOfficeTool({ initialFiles }: ToolProps) {
     >
       <ServerNotice />
       {intake.problems}
-      <FileTabs items={items} onAdd={intake.add} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} />
+      <FileTabs items={items} onUnlock={unlock} onAdd={intake.add} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} />
       <DropOverlay show={over} text="Drop to add" />
     </ToolLayout>
   );

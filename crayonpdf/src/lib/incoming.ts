@@ -1,3 +1,4 @@
+import { openDoc } from './desk';
 import { isKind } from './files';
 import { tray } from './store';
 
@@ -24,7 +25,7 @@ async function incoming(how: string): Promise<File[]> {
   });
 }
 
-/** Runs before the first screen. A single PDF goes straight to the reader; anything else waits for a tool on the home screen. */
+/** Runs before the first screen. PDFs go straight to the reader, the first one in front; anything else waits for a tool on the home screen. */
 export async function takeIncoming() {
   const how = window.location.search;
   if (how !== '?shared' && how !== '?open') return;
@@ -32,7 +33,9 @@ export async function takeIncoming() {
     console.info('Opening files:', error);
     return [];
   });
-  tray.set(files);
-  const read = files.length === 1 && isKind(files[0]!, 'pdf');
-  window.history.replaceState(null, '', `${window.location.pathname}${read ? '#/view' : ''}`);
+  const read = files.length > 0 && files.every((f) => isKind(f, 'pdf') && f.size > 0);
+  if (!read) tray.set(files);
+  // The last one opened ends up in front.
+  const front = read ? files.toReversed().map(openDoc).at(-1) : null;
+  window.history.replaceState(null, '', `${window.location.pathname}${front ? `#/view/${front}` : ''}`);
 }

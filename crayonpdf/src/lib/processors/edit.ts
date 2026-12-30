@@ -114,7 +114,8 @@ class Pen {
   pictured = false;
   readonly #doc: PDFDocument;
   readonly #drawText: DrawText;
-  #font?: PDFFont;
+  #fonts = new Map<StandardFonts, Promise<PDFFont>>();
+  #faint = new Map<number, PDFRef>();
   #multiply?: PDFRef;
   #images = new Map<string, PDFImage>();
 
@@ -150,8 +151,14 @@ class Pen {
   }
 
   async #text(page: PDFPage, item: TextItem) {
-    this.#font ??= await this.#doc.embedFont(StandardFonts.Helvetica);
-    const font = this.#font;
+    const face = item.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica;
+    if (!this.#fonts.has(face)) this.#fonts.set(face, this.#doc.embedFont(face));
+    const font = await this.#fonts.get(face)!;
+    if (item.opacity !== undefined && item.opacity < 1) {
+      let faint = this.#faint.get(item.opacity);
+      if (!faint) this.#faint.set(item.opacity, (faint = this.#doc.context.register(this.#doc.context.obj({ Type: 'ExtGState', ca: item.opacity }))));
+      page.pushOperators(setGraphicsState(page.node.newExtGState('Crayon', faint)));
+    }
     let encoded;
     try {
       encoded = item.lines.map((line) => font.encodeText(line));

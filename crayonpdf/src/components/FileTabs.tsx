@@ -2,6 +2,7 @@ import { formatBytes, plural } from '../lib/format';
 import type { AppError } from '../lib/errors';
 import type { FileKind } from '../lib/files';
 import { FileButton } from './files';
+import { isLocked, UnlockHere } from './UnlockHere';
 import { cx, Glyph, IconButton, ProblemBox } from './ui';
 
 export interface FileItem {
@@ -13,12 +14,13 @@ export interface FileItem {
 }
 
 /** The files in a batch. With more than one, tapping a row chooses which one to preview. */
-export function FileTabs({ items, current, onSelect, onRemove, onAdd, kind = 'pdf', addLabel = 'Add more PDFs' }: {
+export function FileTabs({ items, current, onSelect, onRemove, onAdd, onUnlock, kind = 'pdf', addLabel = 'Add more PDFs' }: {
   items: FileItem[];
   current?: string;
   onSelect?: (id: string) => void;
   onRemove: (id: string) => void;
   onAdd: (files: File[]) => void;
+  onUnlock?: (item: FileItem, password: string) => Promise<void>;
   kind?: FileKind;
   addLabel?: string;
 }) {
@@ -30,7 +32,7 @@ export function FileTabs({ items, current, onSelect, onRemove, onAdd, kind = 'pd
             <>
               <span className="block truncate font-medium" title={item.file.name}>{item.file.name}</span>
               <span className="block text-sm text-muted">
-                {item.error ? 'Couldn’t open · ' : item.pageCount === null ? 'Opening… · ' : item.pageCount !== undefined && `${plural(item.pageCount, 'page')} · `}
+                {item.error ? (onUnlock && isLocked(item) ? 'Locked · ' : 'Couldn’t open · ') : item.pageCount === null ? 'Opening… · ' : item.pageCount !== undefined && `${plural(item.pageCount, 'page')} · `}
                 {formatBytes(item.file.size)}
               </span>
             </>
@@ -48,7 +50,7 @@ export function FileTabs({ items, current, onSelect, onRemove, onAdd, kind = 'pd
                 )}
                 <IconButton label={`Remove ${item.file.name}`} onClick={() => onRemove(item.id)}><Glyph name="close" /></IconButton>
               </div>
-              {item.error && <div className="p-1.5"><ProblemBox message={item.error.message} hint={item.error.hint} /></div>}
+              {item.error && (onUnlock && isLocked(item) ? <UnlockHere item={item} onUnlock={onUnlock} /> : <div className="p-1.5"><ProblemBox message={item.error.message} hint={item.error.hint} /></div>)}
             </li>
           );
         })}
@@ -60,7 +62,7 @@ export function FileTabs({ items, current, onSelect, onRemove, onAdd, kind = 'pd
 
 /** Why a batch can't start yet, if it can't. */
 export function batchProblem(items: FileItem[]): string | undefined {
-  if (items.some((i) => i.error)) return 'Remove the file marked in red to continue.';
+  if (items.some((i) => i.error)) return items.every((i) => !i.error || isLocked(i)) ? 'Type the password above, or remove the locked file.' : 'Remove the file marked in red to continue.';
   if (items.some((i) => i.pageCount === null)) return items.length > 1 ? 'Opening your files…' : 'Opening your file…';
   return undefined;
 }

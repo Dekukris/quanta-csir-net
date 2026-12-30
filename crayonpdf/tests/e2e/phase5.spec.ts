@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { bytesOf } from '../unit/helpers';
-import { download, expect, fixturePath, openTool, test, textsOf } from './helpers';
+import { download, expect, fileInput, fixturePath, openTool, runAndLeave, test, textsOf } from './helpers';
 
 const downloadButton = { name: 'Download', exact: true } as const;
 
@@ -19,14 +19,16 @@ test.describe('Offline', () => {
     await expect(page.getByText('You’re offline.')).toBeVisible();
     await page.reload();
     await page.getByRole('link', { name: /Merge PDF/ }).click();
-    await page.getByTestId('file-input').first().setInputFiles(['report.pdf', 'letter.pdf'].map(fixturePath));
+    await expect(page.locator('[data-screen]')).toBeVisible();
+    await fileInput(page).setInputFiles(['report.pdf', 'letter.pdf'].map(fixturePath));
     await page.getByRole('button', { name: /^Merge/ }).click();
     const merged = await download(page, page.getByRole('button', downloadButton));
     expect(await textsOf(merged.bytes)).toHaveLength(7);
 
     // The one that needs pdf.js, its fonts and its decoders.
     await page.goto('/#/pdf-to-jpg');
-    await page.getByTestId('file-input').first().setInputFiles(fixturePath('report.pdf'));
+    await expect(page.locator('[data-screen]')).toBeVisible();
+    await fileInput(page).setInputFiles(fixturePath('report.pdf'));
     await page.getByRole('button', { name: 'Make 5 JPGs' }).click();
     await expect(page.getByText('5 files ready')).toBeVisible();
     await context.setOffline(false);
@@ -68,6 +70,10 @@ test.describe('When a job finishes', () => {
   test('a pop-up offers Download and Open, then leaves', async ({ page }) => {
     await page.clock.install();
     await resize(page);
+    await expect(page.getByText('Your file is ready')).toBeVisible();
+    await expect(page.getByTestId('toast')).toBeHidden(); // the screen has it already
+    await page.getByLabel('Width').fill('200');
+    await runAndLeave(page, 'Resize image');
     const toast = page.getByTestId('toast');
     await expect(toast).toContainText('photo.jpg');
     await page.clock.runFor(2000);
@@ -112,7 +118,9 @@ test.describe('When a job finishes', () => {
     await resize(page);
     await page.getByRole('button', { name: 'No thanks' }).click();
     await page.reload();
-    await resize(page);
+    await openTool(page, 'resize', ['photo.jpg']);
+    await expect(page.getByRole('button', { name: 'Resize image' })).toBeEnabled();
+    await runAndLeave(page, 'Resize image');
     await expect(page.getByTestId('toast')).toBeVisible();
     await expect(page.getByText('Want a notification')).toBeHidden();
     expect((await log(page)).asked).toBe(0);

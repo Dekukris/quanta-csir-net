@@ -38,9 +38,9 @@ export interface Point {
   x: number;
   y: number;
 }
-export type ScanFilter = 'color' | 'gray' | 'bw';
+/** `doc` looks like it came out of an office scanner: white paper, dark ink, colours kept. */
+export type ScanFilter = 'original' | 'doc' | 'gray' | 'bw';
 export interface ScanOptions {
-  filter: ScanFilter;
   quality: Quality;
   output: 'pdf' | 'jpg';
 }
@@ -78,7 +78,7 @@ export interface JobMap {
   split: { file: File; mode: SplitMode; quality?: Quality };
   compress: { file: File; mode: CompressMode };
   resize: { files: File[]; options: ResizeOptions };
-  scan: { pages: { file: File; quad: Quad }[]; options: ScanOptions };
+  scan: { pages: { file: File; quad: Quad; filter: ScanFilter }[]; options: ScanOptions };
   imagesToPdf: { files: File[]; options: ImagesToPdfOptions };
   pdfToImages: { file: File; options: PdfToImagesOptions };
   officeToPdf: { file: File; quality: Quality };

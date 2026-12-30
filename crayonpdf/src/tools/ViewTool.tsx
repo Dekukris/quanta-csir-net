@@ -1,33 +1,92 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DropOverlay, DropZone, useFileIntake, useWindowDrop } from '../components/files';
-import { Button, Checkbox, ProblemBox, TextField } from '../components/ui';
+import { Button, Checkbox, Glyph, ProblemBox, TextField } from '../components/ui';
 import { Reader } from '../components/view/Reader';
-import { useInitialFiles } from '../lib/useInitialFiles';
+import { closeDoc, docPassword, findDoc, openDoc, type SavedDoc } from '../lib/desk';
+import { isKind } from '../lib/files';
+import { tray } from '../lib/store';
 import { usePdfFiles } from '../lib/usePdfFiles';
 import type { ToolProps } from './registry';
 
-export default function ViewTool({ initialFiles }: ToolProps) {
-  const { items, setItems, add, open, thumbs } = usePdfFiles({ allowRestricted: true });
-  const item = items[0];
-  const intake = useFileIntake('pdf', (files) => {
-    setItems([]);
-    add(files.slice(0, 1));
-  });
-  useInitialFiles(initialFiles, intake.add);
-  const reading = !!item && !item.error && item.pageCount !== null;
-  // While reading, a dropped file is ignored. Letting the browser have it would leave the page.
-  const over = useWindowDrop((files) => !reading && intake.add(files));
+const read = (id: string) => window.location.replace(`#/view/${id}`);
 
-  if (reading) return <Reader key={item.id} file={item.file} doc={item.id} thumbs={thumbs} onClose={() => setItems([])} />;
-  const needsPassword = item?.error?.code === 'locked' || item?.error?.code === 'password';
+/** Reads the open PDF with this id. Without one, asks which. */
+export default function ViewTool({ doc: id = null }: Pick<ToolProps, 'doc'>) {
+  const [found, setFound] = useState<{ id: string; doc: SavedDoc | null } | null>(null);
+  const intake = useFileIntake('pdf', (files) => {
+    const [front] = files.toReversed().map(openDoc).toReversed();
+    read(front!);
+  });
+  // Files waiting on the home screen.
+  useEffect(() => {
+    if (id) return;
+    const waiting = tray.get().filter((f) => isKind(f, 'pdf'));
+    if (tray.get().length) tray.set([]);
+    if (waiting.length) intake.add(waiting);
+  });
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    void findDoc(id).then((doc) => live && setFound({ id, doc }));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  const here = found?.id === id ? found : null;
+  const over = useWindowDrop(intake.add);
+  return (
+    <>
+      {id && here?.doc && <Open key={id} saved={here.doc} />}
+      {id && !here && <p role="status" className="py-16 text-center text-muted">Opening…</p>}
+      {(!id || (here && !here.doc)) && (
+        <div className="grid gap-4">
+          <Heading />
+          {id && <ProblemBox message="That PDF isn’t open any more." hint="Files are kept for a week, or until you close them. Choose it again to carry on." />}
+          {intake.problems}
+          <DropZone kind="pdf" multiple onFiles={intake.add} title="Choose PDFs to read" />
+        </div>
+      )}
+      {id && intake.problems}
+      <DropOverlay show={over} text="Drop to open" />
+    </>
+  );
+}
+
+const Heading = () => (
+  <div>
+    <a href="#/" className="inline-flex min-h-11 items-center gap-1.5 pr-3 text-muted hover:text-ink"><Glyph name="back" /> All tools</a>
+    <h1 tabIndex={-1} className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">View PDF</h1>
+    <p className="mt-1 text-muted">Open as many as you like and switch between them. Nothing is uploaded.</p>
+  </div>
+);
+
+function Open({ saved: { id, file, page } }: { saved: SavedDoc }) {
+  const { items, add, open, thumbs } = usePdfFiles({ allowRestricted: true });
+  const item = items[0];
+  useEffect(() => add([file]), [add, file]);
+  const known = docPassword.get(id);
+  const locked = item?.error?.code === 'locked';
+  useEffect(() => {
+    if (locked && known && item) void open(item, known);
+  }, [locked, known, item, open]);
+
+  const ready = !!item && !item.error && item.pageCount !== null;
+  const tried = useRef<string | null>(null);
+  useEffect(() => {
+    if (ready && tried.current) docPassword.set(id, tried.current);
+  }, [ready, id]);
+  if (ready) {
+    return <Reader file={item.file} id={id} doc={item.id} start={page} thumbs={thumbs} onClose={() => { window.location.hash = '#/'; }} />;
+  }
+  const needsPassword = (locked && !known) || item?.error?.code === 'password';
   return (
     <div className="grid gap-4">
-      {intake.problems}
-      {item && !item.error && <p role="status" className="py-16 text-center text-muted">Opening {item.file.name}…</p>}
-      {item && needsPassword && <PasswordForm key={item.id} name={item.file.name} wrong={item.error?.code === 'password'} onOpen={(password) => open(item, password)} />}
-      {item?.error && !needsPassword && <ProblemBox message={item.error.message} hint={item.error.hint} />}
-      {(!item || item.error) && <DropZone kind="pdf" onFiles={intake.add} title={needsPassword ? 'Choose another PDF' : 'Choose a PDF to read'} />}
-      <DropOverlay show={over} text="Drop to open" />
+      <Heading />
+      {(!item || !item.error || (locked && known)) && <p role="status" className="py-16 text-center text-muted">Opening {file.name}…</p>}
+      {item && needsPassword && <PasswordForm name={file.name} wrong={item.error?.code === 'password'} onOpen={(password) => { tried.current = password; return open(item, password); }} />}
+      {item?.error && !needsPassword && !locked && <ProblemBox message={item.error.message} hint={item.error.hint} />}
+      {item?.error && <div><Button onClick={() => { closeDoc(id); window.location.hash = '#/view'; }}>Choose another PDF</Button></div>}
     </div>
   );
 }

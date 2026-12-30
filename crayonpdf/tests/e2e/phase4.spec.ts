@@ -10,6 +10,10 @@ async function openEditor(page: Page, file = 'report.pdf') {
   await openTool(page, 'edit', [file]);
   await expect(page.getByTestId('page-picture')).toBeVisible();
 }
+async function organise(page: Page) {
+  await page.getByRole('button', { name: /Organise pages/ }).click();
+  await expect(page.getByTestId('page-tile').first()).toBeVisible();
+}
 /** Drag between two spots, given as shares of the element's size. */
 async function drag(page: Page, on: Locator, from: [number, number], to: [number, number]) {
   await on.scrollIntoViewIfNeeded();
@@ -24,14 +28,17 @@ async function tap(on: Locator, x: number, y: number) {
   await on.click({ position: { x: box.width * x, y: box.height * y } });
 }
 async function save(page: Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Save PDF' }).click();
   return download(page, page.getByRole('region', { name: 'Result' }).getByRole('button', downloadButton));
 }
 
 test.describe('Edit PDF', () => {
-  test('text and shapes go in the file, and the result is put away once more is changed', async ({ page }) => {
+  test('text and shapes go in the file, and the result steps aside once more is changed', async ({ page }) => {
     await openEditor(page);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
+    await page.keyboard.press('Escape');
     await pick(page, 'Text');
     await tap(stage(page), 0.2, 0.4);
     // Choosing a colour before typing anything must not lose the box.
@@ -41,13 +48,19 @@ test.describe('Edit PDF', () => {
     await drag(page, stage(page), [0.1, 0.12], [0.8, 0.18]);
     await expect(items(page)).toHaveCount(2);
     await expect(items(page).first().locator('text')).toHaveAttribute('fill', '#d02a1e');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('estimate')).toContainText('About');
+    await page.keyboard.press('Escape');
     const file = await save(page);
+    await page.keyboard.press('Escape');
     expect(file.name).toBe('report-edited.pdf');
     expect((await textsOf(file.bytes))[0]).toBe('REPORT-PAGE-1Approvedby Asha');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(items(page)).toHaveCount(1);
-    await expect(page.getByRole('region', { name: 'Result' })).toBeHidden();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Result', exact: true })).toBeHidden();
+    await page.getByText('Your last result').click(); // put away, not lost
+    await expect(page.getByRole('region', { name: 'Earlier result' })).toContainText('report-edited.pdf');
   });
 
   test('things can be moved, resized, changed and removed, and every step undone', async ({ page }) => {
@@ -79,9 +92,10 @@ test.describe('Edit PDF', () => {
 
   test('pages can be turned, moved and removed', async ({ page }) => {
     await openEditor(page);
+    await organise(page);
     await page.getByRole('button', { name: 'Turn page' }).click();
     await page.getByRole('button', { name: 'Move page later' }).click();
-    await page.getByRole('button', { name: 'Page 5' }).click();
+    await page.getByRole('button', { name: 'Page 5', exact: true }).click();
     await page.getByRole('button', { name: 'Remove page' }).click();
     await expect(page.getByTestId('page-tile')).toHaveCount(4);
     const { bytes } = await save(page);
@@ -91,6 +105,7 @@ test.describe('Edit PDF', () => {
 
   test('pages can be dragged into a new order', async ({ page }) => {
     await openEditor(page);
+    await organise(page);
     const grip = page.getByTestId('page-grip').first();
     await grip.scrollIntoViewIfNeeded();
     await expect(page.getByTestId('page-thumb').first()).toBeVisible();
@@ -114,6 +129,8 @@ test.describe('Edit PDF', () => {
     await page.getByRole('button', { name: 'Carry on' }).click();
     await expect(items(page)).toHaveAccessibleName('Text: Half finished');
     expect((await textsOf((await save(page)).bytes))[0]).toContain('Half finished');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
     await page.getByRole('button', { name: 'Open another PDF' }).click();
     await page.getByRole('button', { name: 'Discard' }).click();
     await expect(page.getByText('Carry on where you left off?')).toBeHidden();
@@ -152,13 +169,13 @@ test.describe('Edit PDF', () => {
     await drag(page, page.getByTestId('signature-pad'), [0.2, 0.6], [0.7, 0.3]);
     await page.getByRole('button', { name: 'Add to page' }).click();
     await expect(items(page)).toHaveAccessibleName('Drawing');
-    await page.getByRole('button', { name: 'Page 2' }).click();
+    await page.getByRole('button', { name: 'Next page' }).click();
     await expect(page.getByTestId('page-picture')).toBeVisible();
     await pick(page, 'Sign');
     await page.getByRole('button', { name: 'Use the last one again' }).click();
     await expect(items(page)).toHaveCount(1);
     await pick(page, 'Sign');
-    await page.getByRole('dialog').getByTestId('file-input').setInputFiles(fixturePath('desk.jpg'));
+    await page.getByRole('dialog', { name: 'Add your signature' }).getByTestId('file-input').setInputFiles(fixturePath('desk.jpg'));
     await expect(page.getByRole('img', { name: 'Your signature' })).toBeVisible();
     await page.getByRole('button', { name: 'Add to page' }).click();
     await expect(items(page).last()).toHaveAccessibleName('Picture');
@@ -172,14 +189,22 @@ test.describe('Edit PDF', () => {
     await tap(stage(page), 0.2, 0.4);
     await page.getByRole('textbox', { name: 'Text on the page' }).fill('स्वीकृत');
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByRole('button', { name: 'Save PDF' }).click();
     await expect(page.getByText('It’s saved as a picture')).toBeVisible();
   });
 
-  test('a locked file points to Unlock PDF, and the next file still opens', async ({ page }) => {
+  test('a locked file asks for its password, and the next file still opens', async ({ page }) => {
     await openTool(page, 'edit', ['locked.pdf']);
-    await expect(page.getByRole('alert')).toContainText('Unlock PDF');
+    await expect(page.getByRole('alert')).toContainText('Type its password');
     await page.getByTestId('file-input').setInputFiles(fixturePath('letter.pdf'));
+    await expect(page.getByTestId('page-picture')).toBeVisible();
+  });
+
+  test('a locked file can be edited once its password is typed', async ({ page }) => {
+    await openTool(page, 'edit', ['locked.pdf']);
+    await page.getByLabel('Password').fill('crayon');
+    await page.keyboard.press('Enter');
     await expect(page.getByTestId('page-picture')).toBeVisible();
   });
 });

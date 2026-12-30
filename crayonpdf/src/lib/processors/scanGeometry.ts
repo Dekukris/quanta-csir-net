@@ -217,23 +217,14 @@ export function flatten(source: Pixels, quad: Quad, width: number, height: numbe
 
 /** Changes the pixels in place. */
 export function applyFilter(pixels: Pixels, filter: ScanFilter): Pixels {
-  if (filter === 'color') return pixels;
+  if (filter === 'original') return pixels;
+  cleanPaper(pixels); // the others all start from white paper
+  if (filter === 'doc') return pixels;
   const { data, width, height } = pixels;
   const gray = toGray(pixels);
   const put = (i: number, v: number) => (data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v);
   if (filter === 'gray') {
-    // Stretch so the paper turns white and the ink dark, ignoring the odd extreme pixel.
-    const histogram = Array.from({ length: 256 }, () => 0);
-    for (const v of gray) histogram[v]!++;
-    const at = (share: number) => {
-      let count = 0;
-      for (let v = 0; v < 256; v++) if ((count += histogram[v]!) >= gray.length * share) return v;
-      return 255;
-    };
-    const [low, high] = [at(0.01), at(0.95)];
-    const gain = high - low > 20 ? 255 / (high - low) : 1;
-    const base = gain === 1 ? 0 : low;
-    gray.forEach((v, i) => put(i, (v - base) * gain));
+    gray.forEach((v, i) => put(i, v));
     return pixels;
   }
   // Black and white: compare each pixel with its neighbourhood, so shadows across the page don't matter.
@@ -246,13 +237,94 @@ export function applyFilter(pixels: Pixels, filter: ScanFilter): Pixels {
     }
   }
   const reach = Math.max(4, Math.round(Math.max(width, height) / 32));
+  const edge = Math.round(Math.max(width, height) * 0.006); // slivers of the table
+  const ink = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
     const [y0, y1] = [Math.max(0, y - reach), Math.min(height, y + reach + 1)];
     for (let x = 0; x < width; x++) {
       const [x0, x1] = [Math.max(0, x - reach), Math.min(width, x + reach + 1)];
       const sum = sums[y1 * (width + 1) + x1]! - sums[y0 * (width + 1) + x1]! - sums[y1 * (width + 1) + x0]! + sums[y0 * (width + 1) + x0]!;
-      put(y * width + x, gray[y * width + x]! * (x1 - x0) * (y1 - y0) < sum * 0.86 ? 0 : 255);
+      const v = gray[y * width + x]!;
+      const outside = x < edge || y < edge || x >= width - edge || y >= height - edge;
+      // The first test keeps large dark or coloured areas solid. The paper is white by now, so nothing else is this dark.
+      if (!outside && (v < 140 || v * (x1 - x0) * (y1 - y0) < sum * 0.86)) ink[y * width + x] = 1;
+    }
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      let black = ink[i]!;
+      if (black) {
+        let near = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near += ink[(y + dy) * width + x + dx] ?? 0;
+        if (near < 3) black = 0; // a speck
+      }
+      put(i, black ? 0 : 255);
     }
   }
   return pixels;
+}
+
+/**
+ * Like a flatbed scanner: works out how bright the bare paper is around every spot, and divides that out. Shadows,
+ * folds and yellow light go, and the paper comes out white, while ink, stamps and pictures keep their colours.
+ */
+function cleanPaper(pixels: Pixels): Pixels {
+  const { data, width, height } = pixels;
+  const cell = Math.max(8, Math.round(Math.max(width, height) / 48));
+  const [across, down] = [Math.ceil(width / cell), Math.ceil(height / cell)];
+  // The paper in each cell: its brighter pixels, per colour.
+  const paper = [0, 1, 2].map((channel) => {
+    const grid = new Float32Array(across * down);
+    const counts = new Uint32Array(256);
+    for (let cy = 0; cy < down; cy++) {
+      for (let cx = 0; cx < across; cx++) {
+        counts.fill(0);
+        let total = 0;
+        for (let y = cy * cell; y < Math.min(height, (cy + 1) * cell); y += 2) {
+          for (let x = cx * cell; x < Math.min(width, (cx + 1) * cell); x += 2) {
+            counts[data[(y * width + x) * 4 + channel]!]!++;
+            total++;
+          }
+        }
+        let value = 255;
+        for (let brighter = 0; value > 0 && (brighter += counts[value]!) < total * 0.2;) value--;
+        grid[cy * across + cx] = value;
+      }
+    }
+    // Reach over large letters and small pictures, then smooth. Big dark areas are pictures, not shadow: they stay dark.
+    const usual = [...grid].sort((a, b) => a - b)[Math.floor(grid.length * 0.8)]!;
+    const spread = around(grid, across, down, 1, (near) => Math.max(...near));
+    return around(spread, across, down, 2, (near) => near.reduce((a, b) => a + b, 0) / near.length).map((v) => Math.max(v, usual * 0.5, 1));
+  });
+  for (let y = 0; y < height; y++) {
+    const gy = Math.min(down - 1, Math.max(0, (y + 0.5) / cell - 0.5));
+    const y0 = Math.floor(gy);
+    const y1 = Math.min(down - 1, y0 + 1);
+    const fy = gy - y0;
+    for (let x = 0; x < width; x++) {
+      const gx = Math.min(across - 1, Math.max(0, (x + 0.5) / cell - 0.5));
+      const x0 = Math.floor(gx);
+      const x1 = Math.min(across - 1, x0 + 1);
+      const fx = gx - x0;
+      for (let c = 0; c < 3; c++) {
+        const grid = paper[c]!;
+        const bare = (grid[y0 * across + x0]! * (1 - fx) + grid[y0 * across + x1]! * fx) * (1 - fy) + (grid[y1 * across + x0]! * (1 - fx) + grid[y1 * across + x1]! * fx) * fy;
+        const i = (y * width + x) * 4 + c;
+        // 0 is black ink and 1 is bare paper. Nearly white becomes white, and ink a little darker.
+        const v = Math.min(1, Math.max(0, (data[i]! / bare - 0.12) / 0.76));
+        data[i] = 255 * v * v * (3 - 2 * v) * 0.5 + 255 * v * 0.5;
+      }
+    }
+  }
+  return pixels;
+}
+function around(grid: Float32Array, across: number, down: number, reach: number, pick: (near: number[]) => number) {
+  return grid.map((_, i) => {
+    const near: number[] = [];
+    for (let y = Math.max(0, Math.floor(i / across) - reach); y <= Math.min(down - 1, Math.floor(i / across) + reach); y++) {
+      for (let x = Math.max(0, (i % across) - reach); x <= Math.min(across - 1, (i % across) + reach); x++) near.push(grid[y * across + x]!);
+    }
+    return pick(near);
+  });
 }

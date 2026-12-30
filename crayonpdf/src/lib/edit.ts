@@ -15,11 +15,17 @@ export interface Box {
   h: number;
   angle: Turn;
 }
+/** Added to every page at once, so adding it again replaces it. */
+export type Stamp = 'number' | 'watermark';
 export type Shape =
   /** `lines` is `text` after wrapping, worked out on screen so that the file breaks in the same places. */
-  | { kind: 'text'; text: string; lines: string[]; size: number; color: string }
+  | { kind: 'text'; text: string; lines: string[]; size: number; color: string; bold?: boolean; opacity?: number; stamp?: Stamp }
   | { kind: 'highlight'; color: string }
   | { kind: 'box' | 'oval'; color: string; width: number; fill: boolean }
+  /** Along the bottom or the middle of its box. */
+  | { kind: 'underline' | 'strike'; color: string; width: number }
+  /** For filling in forms. */
+  | { kind: 'tick' | 'cross'; color: string; width: number }
   /** Ends are corners of the box, as 0 or 1. */
   | { kind: 'line'; color: string; width: number; arrow: boolean; from: Point; to: Point }
   /** Points run from 0 to 1 across the box. */
@@ -79,16 +85,17 @@ export function moveBox<T extends Box>(box: T, by: Point, page: Size): T {
 }
 
 const MIN = 10;
+export const keepsShape = ({ kind }: Shape) => kind === 'image' || kind === 'ink' || kind === 'tick' || kind === 'cross';
 /** Drag the bottom right corner by a distance on the page. Pictures and drawings keep their shape. */
 export function resizeItem(item: Item, by: Point): Item {
   const d = rotate(by, turned(0, -item.angle));
-  if (item.kind === 'image' || item.kind === 'ink') {
+  if (keepsShape(item)) {
     const long = Math.max(item.w, item.h, 0.01);
     const scale = Math.max(MIN / long, (long + (item.w >= item.h ? d.x : d.y)) / long);
     return { ...item, w: item.w * scale, h: item.h * scale };
   }
   if (item.kind === 'text') return { ...item, w: Math.max(item.size * 2, item.w + d.x) };
-  const min = item.kind === 'line' ? 0 : MIN;
+  const min = item.kind === 'line' ? 0 : item.kind === 'underline' || item.kind === 'strike' ? 4 : MIN;
   return { ...item, w: Math.max(min, item.w + d.x), h: Math.max(min, item.h + d.y) };
 }
 
@@ -146,6 +153,10 @@ export function outline(item: Box & Shape): Path {
     case 'highlight':
     case 'box':
       return [['M', 0, 0], ['L', w, 0], ['L', w, h], ['L', 0, h], ['Z']];
+    case 'underline': return [['M', 0, h], ['L', w, h]];
+    case 'strike': return [['M', 0, h * 0.56], ['L', w, h * 0.56]];
+    case 'tick': return [['M', 0, h * 0.55], ['L', w * 0.36, h * 0.95], ['L', w, h * 0.05]];
+    case 'cross': return [['M', w * 0.06, h * 0.06], ['L', w * 0.94, h * 0.94], ['M', w * 0.94, h * 0.06], ['L', w * 0.06, h * 0.94]];
     case 'oval': {
       const [a, b] = [w / 2, h / 2];
       const k = 0.5523; // how far to pull a curve's handles to make a quarter circle
@@ -194,6 +205,100 @@ function smooth(points: Point[]): Path {
     at = end;
   }
   return path;
+}
+
+/** Take away what an eraser touches: whole pen strokes, marks and shapes, but not text or pictures. The same list comes back if it touches nothing. */
+export function rubOut(items: Item[], at: Point, reach: number): Item[] {
+  let changed = false;
+  const kept = items.flatMap((item): Item[] => {
+    if (item.kind === 'text' || item.kind === 'image') return [item];
+    const p = rotate(minus(at, item), turned(0, -item.angle));
+    if (p.x < -reach || p.y < -reach || p.x > item.w + reach || p.y > item.h + reach) return [item];
+    if (item.kind === 'ink') {
+      const strokes = item.strokes.filter((s) => !touches(outline({ ...item, strokes: [s] }), p, reach));
+      if (strokes.length === item.strokes.length) return [item];
+      changed = true;
+      return strokes.length ? [{ ...item, strokes }] : [];
+    }
+    if (item.kind !== 'highlight' && !('fill' in item && item.fill) && !touches(outline(item), p, reach)) return [item];
+    changed = true;
+    return [];
+  });
+  return changed ? kept : items;
+}
+function touches(path: Path, p: Point, reach: number) {
+  let from: Point = { x: 0, y: 0 };
+  let start = from;
+  const near = (a: Point, b: Point) => {
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y) <= reach;
+  };
+  for (const [op, ...n] of path as [string, ...number[]][]) {
+    if (op === 'M') {
+      start = from = { x: n[0]!, y: n[1]! };
+      continue;
+    }
+    if (op !== 'C') {
+      const to = op === 'Z' ? start : { x: n[0]!, y: n[1]! };
+      if (near(from, to)) return true;
+      from = to;
+      continue;
+    }
+    const begin = from;
+    for (let i = 1; i <= 8; i++) {
+      const [t, u] = [i / 8, 1 - i / 8];
+      const along = (a: number, b: number, c: number, d: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+      const to = { x: along(begin.x, n[0]!, n[2]!, n[4]!), y: along(begin.y, n[1]!, n[3]!, n[5]!) };
+      if (near(from, to)) return true;
+      from = to;
+    }
+  }
+  return false;
+}
+
+export const pageNumber = (index: number, count: number) => `${index + 1} / ${count}`;
+/** Page numbers follow along when pages are moved or removed. Ones reworded by hand are left alone. */
+export function renumber(pages: EditPage[]): EditPage[] {
+  return pages.map((page, i) => {
+    const text = pageNumber(i, pages.length);
+    const old = page.items.some((t) => t.kind === 'text' && t.stamp === 'number' && t.text !== text && /^\d+ \/ \d+$/.test(t.text));
+    return old ? { ...page, items: page.items.map((t) => (t.kind === 'text' && t.stamp === 'number' && /^\d+ \/ \d+$/.test(t.text) ? { ...t, text, lines: [text] } : t)) } : page;
+  });
+}
+
+/** Moves something new down or up from where it would go until it isn't on top of anything. */
+export function freeSpot(items: Item[], box: Box, size: Size): Box {
+  const area = (b: Box) => {
+    const far = rotate({ x: b.w, y: b.h }, b.angle);
+    return { left: Math.min(b.x, b.x + far.x), right: Math.max(b.x, b.x + far.x), top: Math.min(b.y, b.y + far.y), bottom: Math.max(b.y, b.y + far.y) };
+  };
+  const taken = items.filter((i) => !(i.kind === 'text' && i.stamp === 'watermark')).map(area);
+  for (const step of [0, 1, -1, 2, -2, 3, -3]) {
+    const by = rotate({ x: 0, y: step * (box.h * 0.5 + 6) }, box.angle);
+    const spot = { ...box, x: box.x + by.x, y: box.y + by.y };
+    const a = area(spot);
+    if (a.left < 0 || a.top < 0 || a.right > size.width || a.bottom > size.height) continue;
+    if (!taken.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) return spot;
+  }
+  return box;
+}
+
+/** The same words on every page: numbers along the bottom, or a watermark across the middle. */
+export function stampPages(pages: EditPage[], sizes: Size[], make: (index: number, shown: Size) => { text: string; size: number; color: string; bold?: boolean; opacity?: number; at: 'bottom' | 'middle'; stamp: Stamp }, measure: (text: string, size: number, bold?: boolean) => number): EditPage[] {
+  return pages.map((page, i) => {
+    const size = sizes[page.src]!;
+    const shown = shownSize(page.turn, size);
+    const { at, ...look } = make(i, shown);
+    const w = measure(look.text, look.size, look.bold) + 2;
+    const h = look.size * LINE_HEIGHT;
+    // Placed as the page is seen, then carried into the page's own frame.
+    const corner = { x: (shown.width - w) / 2, y: at === 'bottom' ? shown.height - h - 18 : (shown.height - h) / 2 };
+    const back = turned(0, -page.turn);
+    const spot = rotate(corner, back);
+    const shift = { 0: { x: 0, y: 0 }, 90: { x: 0, y: size.height }, 180: { x: size.width, y: size.height }, 270: { x: size.width, y: 0 } }[page.turn];
+    return { ...page, items: [...page.items.filter((t) => !(t.kind === 'text' && t.stamp === look.stamp)), { id: crypto.randomUUID(), kind: 'text', x: spot.x + shift.x, y: spot.y + shift.y, w, h, angle: back, lines: [look.text], ...look }] };
+  });
 }
 
 export const newPages = (count: number): EditPage[] => Array.from({ length: count }, (_, src) => ({ id: `p${src}`, src, turn: 0, items: [] }));

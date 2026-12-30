@@ -6,10 +6,11 @@
 :root {
   color-scheme: light;
   --base: #e8edf9;
-  --blob-1: #ffd3c4;
-  --blob-2: #b9dcff;
-  --blob-3: #cdeecb;
-  --blob-4: #ffe8a3;
+  --blob-1: #ffc9b8;
+  --blob-2: #a9d4ff;
+  --blob-3: #b9ecc4;
+  --blob-4: #ffe193;
+  --blob-5: #dccbff;
   --glass: rgb(255 255 255 / 0.58);
   --tile: rgb(255 255 255 / 0.55);
   --tile-hover: rgb(255 255 255 / 0.85);
@@ -33,6 +34,7 @@
   --blob-2: #17416e;
   --blob-3: #15503f;
   --blob-4: #54401a;
+  --blob-5: #41307a;
   --glass: rgb(27 31 49 / 0.62);
   --tile: rgb(255 255 255 / 0.06);
   --tile-hover: rgb(255 255 255 / 0.12);
@@ -72,34 +74,23 @@
     overflow-x: clip;
   }
   h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details[open] .turns { transform: rotate(180deg); }
   button, label, summary, [role='button'] { touch-action: manipulation; }
   button:not(:disabled), select, label, summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   h1:focus-visible { outline: none; }
 }
 
-/* ---- Background: four soft crayon washes that drift slowly ---- */
-.wash { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.wash i {
-  position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--c), transparent);
-  animation: drift 44s ease-in-out infinite alternate; will-change: transform;
-}
-.wash i:nth-child(1) { --c: var(--blob-1); left: -22vmax; top: -30vmax; }
-.wash i:nth-child(2) { --c: var(--blob-2); right: -25vmax; top: -18vmax; animation-duration: 53s; animation-direction: alternate-reverse; }
-.wash i:nth-child(3) { --c: var(--blob-3); left: -8vmax; bottom: -42vmax; animation-duration: 61s; }
-.wash i:nth-child(4) { --c: var(--blob-4); right: -16vmax; bottom: -38vmax; animation-duration: 49s; animation-direction: alternate-reverse; }
-@keyframes drift {
-  to { transform: translate3d(9vmax, 7vmax, 0) scale(1.14); }
-}
+/* ---- Background: see LiquidBackground ---- */
+.wash { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 
 @layer components {
 /* ---- Glass ---- */
 .glass {
   position: relative;
   background: var(--glass);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
-  backdrop-filter: blur(26px) saturate(170%);
   border: 1px solid var(--line);
   box-shadow: 0 18px 44px -18px var(--shade), 0 2px 6px -2px var(--shade);
 }
@@ -111,7 +102,9 @@
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 dialog.glass::after { display: none; } /* It would scroll along with a long dialog. */
-@supports not (backdrop-filter: blur(1px)) { .glass { background: var(--solid); } }
+/* Only where something passes underneath. The background is soft already, and blurring it again on every frame would tire a phone. */
+.glass.over { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+@supports not (backdrop-filter: blur(1px)) { .glass.over { background: var(--solid); } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid); backdrop-filter: none; } }
 
 /* ---- Liquid buttons: a drop of colour wells up under the pointer and the corners flex ---- */
@@ -172,7 +165,15 @@ dialog::backdrop { background: rgb(12 16 34 / 0.45); backdrop-filter: blur(4px);
 .item:focus-visible .ring { stroke: #1d4fc4; stroke-width: 3; stroke-dasharray: none; }
 
 /* ---- View PDF ---- */
+/* Once a file is in, a tool's heading makes room for the work. */
+[data-screen]:has([data-working]) .tool-head { margin-bottom: 1rem; gap: 0.75rem; }
+[data-screen]:has([data-working]) .tool-head [data-blurb] { display: none; }
+[data-screen]:has([data-working]) .tool-head p { margin: 0; font-size: 0.875rem; }
+[data-screen]:has([data-working]) .tool-head svg { width: 2.5rem; height: 2.5rem; }
+[data-screen]:has([data-working]) .tool-head h1 { font-size: 1.5rem; }
+
 html.reading { overflow: hidden; }
+.no-bar { scrollbar-width: none; }
 /* Invisible words over the page's picture, for selecting and searching. */
 .view-words { position: absolute; inset: 0; line-height: 1; font-family: sans-serif; color: transparent; mix-blend-mode: multiply; }
 .view-words > span > span { position: absolute; white-space: pre; transform-origin: 0 0; cursor: text; }

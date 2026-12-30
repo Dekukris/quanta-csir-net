@@ -33,15 +33,24 @@ export const test = base.extend<{ intro: boolean; server: 'never' | 'used' | 'un
 });
 export { expect };
 
+/** The first one on screen, not in a tool that's still there but behind this one. */
+export const fileInput = (page: Page) => page.locator('[data-testid=file-input]:not([hidden] *)').first();
+
 export async function openTool(page: Page, id: string, files: string[] = []) {
   await page.goto(`/#/${id}`);
-  if (files.length) await page.getByTestId('file-input').first().setInputFiles(files.map(fixturePath));
+  if (files.length) await fileInput(page).setInputFiles(files.map(fixturePath));
 }
 
 export async function download(page: Page, button: Locator) {
   const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
   return { name: file.suggestedFilename(), bytes: new Uint8Array(await readFile(await file.path())) };
 }
+
+/** Start a job and leave before it can finish. */
+export const runAndLeave = (page: Page, button: string) => page.getByRole('button', { name: button }).evaluate((el: HTMLButtonElement) => {
+  el.click();
+  window.location.hash = '#/';
+});
 
 export const textsOf = (bytes: Uint8Array) => pageTexts(new Blob([bytes as Uint8Array<ArrayBuffer>]));
 

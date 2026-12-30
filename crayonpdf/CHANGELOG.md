@@ -1,5 +1,15 @@
 # What's new
 
+## 0.10.0 - 2026-12-30
+
+- Keep several PDFs open. One is in front, and the others wait behind it, each at the page you left.
+- Go from one tool to the next without choosing the file again. Results open in the app, and every tool keeps its work while you’re elsewhere.
+- Changing an option no longer throws away what you’ve made.
+- Edit PDF fills the screen, with two-finger zoom. New: highlight, underline and strike that follow the words, ticks, crosses, dates, pictures, an eraser, white-out, bold, page numbers and watermarks. Your signature can be kept for next time.
+- Scan is one tool now, for PDF and JPG. Doc makes a photo look like it came from an office scanner. There’s also Original, Greyscale and B&W, for each page if you like.
+- A new look: colours that flow like liquid, and a simpler home page.
+- Android app: opening a PDF works while the app is in the background, and each PDF gets a window of its own. Install the new version from the bottom of the home page.
+
 ## 0.9.1 - 2026-12-29
 
 - Fixed: the Android app closed as soon as it was opened.

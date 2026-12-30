@@ -1,4 +1,8 @@
+import { Fragment } from 'react';
 import type { Tool } from '../tools/registry';
+
+/** The name, free to break after a slash where there's little room. */
+export const ToolName = ({ tool }: { tool: Tool }) => tool.name.split('/').map((part, i) => <Fragment key={part}>{i > 0 && <>/<wbr /></>}{part}</Fragment>);
 
 export function ToolIcon({ tool, className = 'size-14' }: { tool: Tool; className?: string }) {
   return (

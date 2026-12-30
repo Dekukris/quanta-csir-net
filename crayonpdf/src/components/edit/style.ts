@@ -1,6 +1,13 @@
 import type { ItemKind } from '../../lib/edit';
 
-export type Mode = 'select' | 'text' | 'highlight' | 'ink' | 'box' | 'oval' | 'line' | 'arrow';
+export type Mode = 'select' | 'text' | 'highlight' | 'underline' | 'strike' | 'ink' | 'erase' | 'tick' | 'cross' | 'dot' | 'date' | 'cover' | 'box' | 'oval' | 'line' | 'arrow';
+/** Modes that add something. */
+export type MakeMode = Exclude<Mode, 'select' | 'erase'>;
+/** These follow the words on the page. */
+export type WordMode = 'highlight' | 'underline' | 'strike';
+export const isWordMode = (mode: Mode): mode is WordMode => mode === 'highlight' || mode === 'underline' || mode === 'strike';
+/** Usually wanted several at a time, so the tool stays in hand. Anything else is placed, then adjusted. */
+export const REPEATS = new Set<Mode>(['highlight', 'underline', 'strike', 'ink', 'tick', 'cross', 'dot']);
 
 /** What new items look like. */
 export interface Style {
@@ -10,9 +17,10 @@ export interface Style {
   width: number;
   /** Text size, in points. */
   size: number;
+  bold: boolean;
   fill: boolean;
 }
-export const START: Style = { color: '#171a29', highlight: '#ffe14d', width: 2, size: 16, fill: false };
+export const START: Style = { color: '#171a29', highlight: '#ffe14d', width: 2, size: 16, bold: false, fill: false };
 
 export const COLORS = [
   { value: '#171a29', label: 'Black' }, { value: '#1d4fc4', label: 'Blue' }, { value: '#d02a1e', label: 'Red' },
@@ -23,5 +31,6 @@ export const HIGHLIGHTS = [
 ];
 
 export const KIND_NAMES: Record<ItemKind, string> = {
-  text: 'Text', highlight: 'Highlight', box: 'Box', oval: 'Oval', line: 'Line', ink: 'Drawing', image: 'Picture',
+  text: 'Text', highlight: 'Highlight', underline: 'Underline', strike: 'Strikethrough', tick: 'Tick', cross: 'Cross',
+  box: 'Box', oval: 'Oval', line: 'Line', ink: 'Drawing', image: 'Picture',
 };

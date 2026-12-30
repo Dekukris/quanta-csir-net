@@ -18,7 +18,7 @@ import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
 
 export default function PdfToJpgTool({ initialFiles }: ToolProps) {
-  const { items, setItems, add, thumbs } = usePdfFiles({ allowRestricted: true });
+  const { items, setItems, add, unlock, thumbs } = usePdfFiles({ allowRestricted: true });
   const intake = useFileIntake('pdf', add);
   useInitialFiles(initialFiles, intake.add);
   const over = useWindowDrop(intake.add);
@@ -85,7 +85,7 @@ export default function PdfToJpgTool({ initialFiles }: ToolProps) {
       }
     >
       {intake.problems}
-      <FileTabs items={items} current={item.id} onSelect={setSelected} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} onAdd={intake.add} />
+      <FileTabs items={items} onUnlock={unlock} current={item.id} onSelect={setSelected} onRemove={(id) => setItems((all) => all.filter((i) => i.id !== id))} onAdd={intake.add} />
       {count !== null && (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3" aria-label="Page previews">
           {Array.from({ length: count }, (_, p) => (

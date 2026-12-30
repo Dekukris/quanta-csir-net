@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 
-/** Add the files handed over from the home screen, exactly once. */
+/** Add the files handed over from another screen, exactly once each time. */
 export function useInitialFiles(files: File[], add: (files: File[]) => void) {
-  const pending = useRef(files);
+  const taken = useRef<File[]>([]);
   useEffect(() => {
-    const now = pending.current;
-    pending.current = [];
-    if (now.length) add(now);
+    if (taken.current === files) return;
+    taken.current = files;
+    if (files.length) add(files);
   });
 }

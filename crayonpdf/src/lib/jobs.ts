@@ -20,6 +20,7 @@ const createWorker: Record<Exclude<JobKind, 'officeToPdf'>, () => Worker> = {
   scan: pdfWorker,
   edit: pdfWorker,
   unlock: pdfWorker,
+  protect: pdfWorker,
   pdfToImages: renderWorker,
   pdfToOffice: renderWorker,
   zip: () => new Worker(new URL('../workers/zip.worker.ts', import.meta.url), { type: 'module' }),

@@ -1,7 +1,7 @@
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { degrees, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 import { describe, expect, it, vi } from 'vitest';
-import { boxAround, moveBox, newPages, outline, resizeItem, rotate, shownSize, turned, wrapText, type EditPage, type Item, type Size, type Turn } from '../../src/lib/edit';
+import { boxAround, moveBox, turnItem, zoomItem, newPages, outline, resizeItem, rotate, shownSize, wrapText, type EditPage, type Item, type Size, type Turn } from '../../src/lib/edit';
 import { editPdf } from '../../src/lib/processors/edit';
 import { clearPaper } from '../../src/lib/signature';
 import type { Quality } from '../../src/lib/types';
@@ -157,7 +157,7 @@ describe('placing things', () => {
 
   it.each(TURNS)('a drag on a page turned by %i makes an upright box over the same spot', (turn) => {
     const { inside, ...made } = boxAround([{ x: 50, y: 60 }, { x: 90, y: 160 }], turn);
-    expect(turned(made.angle, turn)).toBe(0);
+    expect((made.angle + turn) % 360).toBe(0);
     const far = rotate({ x: made.w, y: made.h }, made.angle);
     expect([made.x, made.x + far.x].sort((a, b) => a - b)).toEqual([50, 90]);
     expect([made.y, made.y + far.y].sort((a, b) => a - b)).toEqual([60, 160]);
@@ -175,6 +175,28 @@ describe('placing things', () => {
 
   it('a turned box is resized along its own sides', () => {
     expect(resizeItem(box({ angle: 90 }), { x: -10, y: 20 })).toMatchObject({ w: 70, h: 40 });
+  });
+
+  it.each([0, 30, 90, 200])('at %i°, the corner across from the one being dragged stays put, and turning or zooming keeps the middle', (angle) => {
+    const picture: Item = { ...base, angle, kind: 'image', src: '' };
+    const at = (i: Item, x: number, y: number) => {
+      const p = rotate({ x: x * i.w, y: y * i.h }, i.angle);
+      return [i.x + p.x, i.y + p.y];
+    };
+    const near = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, 6));
+    for (const item of [picture, box({ angle })]) {
+      for (const corner of [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }]) {
+        const out = rotate({ x: corner.x ? 20 : -20, y: corner.y ? 12 : -12 }, angle);
+        const next = resizeItem(item, out, corner);
+        expect(next.w).toBeCloseTo(70);
+        expect(next.h).toBeCloseTo(42);
+        near(at(next, 1 - corner.x, 1 - corner.y), at(item, 1 - corner.x, 1 - corner.y));
+      }
+      near(at(turnItem(item, angle + 75), 0.5, 0.5), at(item, 0.5, 0.5));
+      const bigger = zoomItem(item, 2);
+      expect(bigger.w / bigger.h).toBeCloseTo(5 / 3);
+      near(at(bigger, 0.5, 0.5), at(item, 0.5, 0.5));
+    }
   });
 
   it('wraps at spaces, splits long words, and keeps empty lines and whole letters', () => {

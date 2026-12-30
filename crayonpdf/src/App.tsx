@@ -99,6 +99,7 @@ export default function App() {
           <span>CrayonPDF {__APP_VERSION__}</span>
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setIntro(true)}>Show the intro</button>
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('news')}>What’s new</button>
+          <a href="./privacy.html" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy</a>
           {HAS_SERVER && flags.feedback && <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => setDialog('feedback')}>Send feedback</button>}
           {offerAndroidApp && <a href="./crayonpdf.apk" download="CrayonPDF.apk" className="inline-flex min-h-11 items-center underline underline-offset-4">Get the Android app (adds “Open with”)</a>}
           {offerInstall && <Button onClick={offerInstall}>Install the app</Button>}

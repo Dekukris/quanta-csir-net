@@ -2,7 +2,7 @@
 
 PDF and image tools that run in the browser. Files are processed on the user's device and never uploaded. The two Office converters and Unlock PDF can use the small server in `server/` instead, which is how the Docker setup works.
 
-**Status: all five phases are done, and every tool also works without a server.** Working now: View PDF, Edit PDF, Unlock PDF, Word/PowerPoint to PDF, PDF to Word/PowerPoint, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
+**Status: all five phases are done, and every tool also works without a server.** Working now: View PDF, Edit PDF, Protect PDF, Unlock PDF, Word/PowerPoint to PDF, PDF to Word/PowerPoint, Merge, Split and Compress PDF, JPG to PDF, PDF to JPG, Resize image, Scan, plus batches, a queue that survives a refresh, and history. The app can be installed and works offline.
 
 ## Run it
 
@@ -83,6 +83,7 @@ Playwright reuses anything already running on ports 4173 (app), 4174 (conversion
 
 ## Without a server
 
+- **Protect PDF** locks with 256-bit AES, using the same qpdf. The password is never saved.
 - **Unlock PDF** runs qpdf as WebAssembly. The password is never saved.
 - **PDF to Word/PowerPoint** reads the page with pdf.js and writes the Word or PowerPoint file itself: text in boxes, and everything else as one picture behind.
 - **Word/PowerPoint to PDF** runs LibreOffice as WebAssembly. The first use downloads it, about 64 MB in pieces under Cloudflare's 25 MB limit per file, and it's kept in the browser's storage for next time.
@@ -101,6 +102,8 @@ export CRAYONPDF_KEYSTORE_PASSWORD_FILE=/path/to/password.txt
 gradle assembleRelease lintRelease
 cp app/build/outputs/apk/release/app-release.apk ../public/crayonpdf.apk
 ```
+
+**Google Play** takes a bundle instead: `gradle bundleRelease` writes `app/build/outputs/bundle/release/app-release.aab`. Play signs what people install with a key of its own, so once the app is there, add that key's SHA-256 (Play Console, App integrity) to `assetlinks.json` next to ours. The privacy policy it asks for is `public/privacy.html`.
 
 **Keep the key and its password safe, and never commit them.** Android only installs an update signed with the same key. `public/.well-known/assetlinks.json` holds the key's fingerprint; without a match, the browser shows its address bar above the app. The site's address and the file types it accepts are in `android/app/src/main/res/values/strings.xml`.
 
@@ -173,7 +176,7 @@ There is a limit of 5 messages per address per minute, and 2,000 files. Nothing 
 - Text you add is set in Helvetica. Letters it lacks, such as Hindi, are saved as a sharp picture that can't be searched or copied.
 - Saving an edited PDF makes the additions permanent. To change them later, carry on from the draft rather than the saved file. Drafts of the last five files are kept in the browser they were made in, and open again with the file.
 - Drawing on a page with fillable fields flattens the whole form. Removing a page also flattens forms and drops bookmarks, because the rest is copied into a new file to leave nothing of the removed page behind. Turning and moving pages keeps both.
-- White-out covers what's underneath but doesn't remove it. Existing text can't be rewritten: cover it and type on top. Highlighting follows words only on pages with real, upright text.
+- White-out covers what's underneath but doesn't remove it. Edit text rewrites the page's own text line by line and takes the old words out of the file, but it doesn't reflow paragraphs. A line is written in the PDF's own font when that font holds every letter that was typed, and in Helvetica, Times or Courier otherwise. Text inside a reusable block (a form XObject), right-to-left text and scans can't be changed. If a page's instructions can't be matched with what was read, the old words are covered in white and the result says so. Highlighting follows words only on pages with real, upright text.
 - A signature is a drawing or picture on the page, not a certified digital signature.
 - Unlock PDF needs a password that opens the file. A PDF that opens freely but restricts editing needs its owner's password. Files locked with a certificate instead of a password aren't supported.
 - If the page is refreshed before a locked file is done, the password has to be typed again, because it's never saved.

@@ -41,8 +41,8 @@ export const errors = {
     ),
   wrongPassword: (name?: string) =>
     new AppError('password', `That password doesn’t open ${name ? `“${name}”` : 'this file'}.`, 'Check capital letters and spaces, then type it again. If you don’t know it, ask whoever sent you the file.'),
-  passwordAgain: (name: string) =>
-    new AppError('password', `The password for “${name}” is needed again.`, 'It’s never saved, so a refresh forgets it. Open Unlock PDF, then add the file and password again.'),
+  passwordAgain: (name: string, tool = 'Unlock PDF') =>
+    new AppError('password', `The password for “${name}” is needed again.`, `It’s never saved, so a refresh forgets it. Open ${tool}, then add the file and password again.`),
   notLocked: (name?: string) =>
     new AppError('unsupported', `${label(name)} isn’t locked.`, 'There’s nothing to remove. You can use it in any tool as it is.'),
   corrupt: (name?: string) =>

@@ -88,6 +88,12 @@ export const READY: ReadyTool[] = [
     Component: lazy(() => import('./PdfToOfficeTool')),
   },
   {
+    id: 'protect', name: 'Protect PDF', blurb: 'Put a password on a PDF',
+    keywords: 'password lock encrypt secure security private add', color: '#a2185f', accepts: 'pdf',
+    icon: 'M6 11h12v9H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11M12 15v2',
+    Component: lazy(() => import('./ProtectTool')),
+  },
+  {
     id: 'unlock', name: 'Unlock PDF', blurb: 'Remove a password you know',
     keywords: 'password security restriction decrypt protected', color: '#475569', accepts: 'pdf', server: HAS_SERVER,
     icon: 'M6 11h12v9H6zM8.5 11V7.500A3.5 3.5 0 0 1 15 5.700M12 15v2',
@@ -103,7 +109,7 @@ export const READY: ReadyTool[] = [
 
 /** How the home screen sorts them. */
 export const GROUPS = [
-  { name: 'Read and edit', tools: ['view', 'edit', 'scan', 'unlock'] },
+  { name: 'Read and edit', tools: ['view', 'edit', 'scan', 'protect', 'unlock'] },
   { name: 'Organise', tools: ['merge', 'split', 'compress', 'resize'] },
   { name: 'Convert', tools: ['jpg-to-pdf', 'pdf-to-jpg', 'office-to-pdf', 'pdf-to-office'] },
 ];

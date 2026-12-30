@@ -3,12 +3,13 @@ import type { Size } from '../lib/edit';
 import { readPageText } from '../lib/processors/pageText';
 import { safeScale } from '../lib/processors/codec';
 import { openPdf, pageBitmap, renderPage } from '../lib/processors/pdfToImages';
-import { createRenderEnv } from './pdfjsEnv';
+import { fontFor, readRuns, type Show } from '../lib/processors/textRuns';
+import { createRenderEnv, OPS } from './pdfjsEnv';
 import { serveRpc } from './rpc';
 
 export type ThumbRequest =
   | { type: 'open'; doc: string; file: File; password?: string }
-  | { type: 'page'; doc: string; index: number; longSide?: number }
+  | { type: 'page'; doc: string; index: number; longSide?: number; without?: Show[] }
   /** The page's size in points, as it's shown. */
   | { type: 'size'; doc: string; index: number }
   /** Every page's size. */
@@ -17,6 +18,10 @@ export type ThumbRequest =
   | { type: 'bitmap'; doc: string; index: number; width: number }
   /** The page's words and links, and where they are. */
   | { type: 'text'; doc: string; index: number }
+  /** The page's text as lines that can be changed. */
+  | { type: 'runs'; doc: string; index: number }
+  /** The font used by one of the page's "show text" instructions. */
+  | { type: 'font'; doc: string; index: number; show: number }
   | { type: 'close'; doc: string };
 export interface OpenedPdf {
   pageCount: number;
@@ -51,10 +56,12 @@ async function handle(request: ThumbRequest): Promise<unknown> {
   if (request.type === 'sizes') return Promise.all(Array.from({ length: doc.numPages }, async (_, i) => sizeOf(await doc.getPage(i + 1))));
   const page = await doc.getPage(request.index + 1);
   if (request.type === 'text') return readPageText(page, doc);
+  if (request.type === 'runs') return readRuns(page, OPS);
+  if (request.type === 'font') return fontFor(page, OPS, request.show);
   const { width, height } = sizeOf(page);
   if (request.type === 'size') return { width, height } satisfies Size;
   if (request.type === 'bitmap') return pageBitmap(page, safeScale(width, height, request.width / width, SCREEN_PIXELS), env);
-  const jpeg = await renderPage(page, (request.longSide ?? LONG_SIDE) / Math.max(width, height), 0.8, env);
+  const jpeg = await renderPage(page, (request.longSide ?? LONG_SIDE) / Math.max(width, height), 0.8, env, { shows: request.without ?? [], ops: OPS });
   return new Blob([jpeg as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' });
 }
 

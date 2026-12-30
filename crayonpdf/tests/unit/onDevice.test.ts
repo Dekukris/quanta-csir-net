@@ -5,6 +5,7 @@ import { OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { officeToPdf, pdfOptions } from '../../src/lib/officeEngine';
 import { pdfToOffice } from '../../src/lib/processors/pdfToOffice';
+import { protectPdf } from '../../src/lib/processors/protect';
 import { unlockPdf, type LoadQpdf } from '../../src/lib/processors/unlock';
 import { bytesOf, fixture, pageTexts, renderEnv } from './helpers';
 
@@ -38,6 +39,26 @@ describe('unlocking in the browser', () => {
   });
   it.each([['letter.pdf', /isn’t locked/], ['corrupt.pdf', /damaged/], ['photo.jpg', /isn’t a file this tool can use/]])('explains %s', async (name, message) => {
     await expect(unlock(fixture(name), 'x')).rejects.toThrow(message);
+  });
+});
+
+describe('protecting in the browser', () => {
+  const protect = (file: File, password?: string) => protectPdf({ file, password }, () => {}, loadQpdf);
+  it.each(['crayon', '--x y"\'\\=@1', 'नमस्ते', 'x'.repeat(127)])('the copy opens with %s and nothing else, and unlocks again', async (password) => {
+    const { outputs: [locked] } = await protect(fixture('letter.pdf'), password);
+    expect(locked!.name).toBe('letter-protected.pdf');
+    const bytes = async () => new Uint8Array(await locked!.blob.arrayBuffer());
+    await expect(renderEnv.open(await bytes())).rejects.toMatchObject({ name: 'PasswordException' });
+    await expect(renderEnv.open(await bytes(), `${password.slice(0, -1)}!`)).rejects.toMatchObject({ name: 'PasswordException' });
+    expect((await renderEnv.open(await bytes(), password)).numPages).toBe(2);
+    expect(new TextDecoder('latin1').decode(await bytes())).toMatch(/\/AESV3/);
+    const open = await unlock(new File([locked!.blob], locked!.name), password);
+    expect(await pageTexts(open.outputs[0]!.blob)).toEqual(['LETTER-PAGE-1', 'LETTER-PAGE-2']);
+  });
+  it('explains what it can’t lock', async () => {
+    await expect(protect(fixture('locked.pdf'), 'new')).rejects.toMatchObject({ code: 'locked' });
+    await expect(protect(fixture('letter.pdf'))).rejects.toMatchObject({ code: 'password', hint: expect.stringContaining('Protect PDF') });
+    await expect(protect(fixture('photo.jpg'), 'x')).rejects.toThrow(/isn’t a file this tool can use/);
   });
 });
 

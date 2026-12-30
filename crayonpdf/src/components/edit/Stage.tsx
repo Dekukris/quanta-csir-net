@@ -1,14 +1,31 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { boxAround, FONT, keepsShape, LINE_HEIGHT, moveBox, resizeItem, rotate, shownSize, turned, turnTransform, type EditPage, type Item, type Size, type TextItem } from '../../lib/edit';
+import { boxAround, keepsShape, LINE_HEIGHT, moveBox, cssFont, resizeItem, rotate, shownSize, turned, turnItem, turnTransform, zoomItem, type Corner, type EditPage, type Item, type Size, type TextItem } from '../../lib/edit';
 import { fitText } from '../../lib/measure';
+import type { TextRun } from '../../lib/processors/textRuns';
 import type { Point } from '../../lib/types';
 import { between, type Line } from '../../lib/words';
 import { ItemView } from './ItemView';
+import { useOwnFamily } from './pageFonts';
 import { isWordMode, KIND_NAMES, type MakeMode, type Mode, type Style, type WordMode } from './style';
 
-interface Drag { doing: 'move' | 'resize'; item: Item; start: Point; by: Point; moved: boolean; wasSelected: boolean }
-type Live = { doing: 'create'; points: Point[] } | { doing: 'erase'; id: string; at: Point } | Drag;
+interface Drag { doing: 'move' | 'resize' | 'turn'; corner: Corner; item: Item; start: Point; by: Point; moved: boolean; wasSelected: boolean }
+/** Two fingers on what's selected: where they started, and where they are. */
+interface Pinch { doing: 'pinch'; item: Item; from: [Point, Point]; to: [Point, Point]; ids: [number, number] }
+type Live = { doing: 'create'; points: Point[] } | { doing: 'erase'; id: string; at: Point } | Drag | Pinch;
 
+/** How far the turning handle stands off, in screen pixels. */
+const STALK = 34;
+const CORNERS: Corner[] = [{ x: 1, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+const direction = (from: Point, to: Point) => (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+/** Straight and halfway angles are easy to hit. */
+const settle = (angle: number) => {
+  const near = Math.round(angle / 45) * 45;
+  return Math.abs(angle - near) < 4 ? near : angle;
+};
+const middleOf = (item: Item): Point => {
+  const half = rotate({ x: item.w / 2, y: item.h / 2 }, item.angle);
+  return { x: item.x + half.x, y: item.y + half.y };
+};
 const TAP = 4; // screen pixels a finger can slip and still count as a tap
 
 /** The eraser's size on screen, from its middle to its edge. */
@@ -70,7 +87,7 @@ export function describe(item: Item) {
 }
 
 /** The page being edited. Everything is drawn in points, in the page's own frame. */
-export function Stage({ page, size, url, zoom, mode, style, words, selected, writing, label, onSelect, onCreate, onErase, onChange, onRemove, onWrite }: {
+export function Stage({ page, size, url, zoom, mode, style, words, runs, selected, writing, label, onSelect, onRetype, onCreate, onErase, onChange, onRemove, onWrite }: {
   page: EditPage;
   size: Size;
   /** Picture of the page; null while it's being drawn. */
@@ -80,11 +97,15 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
   style: Style;
   /** The page's own text, once it has been read. */
   words: Line[] | null;
+  /** The page's own lines of text that can be changed, while that tool is in hand. */
+  runs: TextRun[];
   selected: string | null;
   /** The text box being typed in. It isn't part of the page until it's finished. */
   writing: TextItem | null;
   label: string;
   onSelect: (id: string | null) => void;
+  /** `spot` is where the line is on screen. */
+  onRetype: (run: TextRun, spot: DOMRect) => void;
   onCreate: (items: Item[]) => void;
   /** `gesture` is the same for one stroke of the eraser. */
   onErase: (at: Point, reach: number, gesture: string) => void;
@@ -102,6 +123,7 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
     observer.observe(frame.current!);
     return () => observer.disconnect();
   }, []);
+  const first = useRef(0); // the finger that came first
   const shown = shownSize(page.turn, size);
   /** Screen pixels per point. */
   const scale = frameWidth / shown.width || 1;
@@ -116,7 +138,16 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
     (isWordMode(mode) && words && markWords(mode, words, points[0]!, points.at(-1)!, style)) || [createItem(mode as MakeMode, points, style, page, size, scale)];
 
   const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (!e.isPrimary) return setLive(null); // a second finger means they're zooming, not drawing
+    if (!e.isPrimary) {
+      // A second finger means they're zooming, not drawing. With something under the first one, it's that they want to size.
+      if (live?.doing !== 'move' || !first.current) return setLive(null);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const from: [Point, Point] = [{ x: live.start.x + live.by.x, y: live.start.y + live.by.y }, at(e)];
+      frame.current!.dataset.held = 'two';
+      return setLive({ doing: 'pinch', item: changed(live), from, to: from, ids: [first.current, e.pointerId] });
+    }
+    first.current = e.pointerId;
+    delete frame.current!.dataset.held;
     if (e.button !== 0) return;
     if (mode === 'erase') {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -124,7 +155,7 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
       onErase(now.at, RUBBER / scale, now.id);
       return setLive(now);
     }
-    if (mode !== 'select') {
+    if (mode !== 'select' && mode !== 'retype') {
       e.currentTarget.setPointerCapture(e.pointerId);
       return setLive({ doing: 'create', points: [inPage(at(e))] });
     }
@@ -134,9 +165,19 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
     e.currentTarget.setPointerCapture(e.pointerId);
     target.closest<SVGElement>('[data-item]')?.focus({ preventScroll: true });
     onSelect(item.id);
-    setLive({ doing: target.closest('[data-handle]') ? 'resize' : 'move', item, start: at(e), by: { x: 0, y: 0 }, moved: false, wasSelected: item.id === selected });
+    frame.current!.dataset.held = 'one';
+    const handle = target.closest<SVGElement>('[data-handle]')?.dataset.handle;
+    const corner = { x: Number(handle?.[0] ?? 1), y: Number(handle?.[1] ?? 1) };
+    setLive({ doing: handle === 'turn' ? 'turn' : handle ? 'resize' : 'move', corner, item, start: at(e), by: { x: 0, y: 0 }, moved: false, wasSelected: item.id === selected });
   };
   const move = (e: PointerEvent<SVGSVGElement>) => {
+    if (live?.doing === 'pinch') {
+      const finger = live.ids.indexOf(e.pointerId);
+      const p = at(e);
+      // Both fingers can move before the next draw, so build on what the other one did.
+      if (finger >= 0) setLive((now) => (now?.doing === 'pinch' ? { ...now, to: finger ? [now.to[0], p] : [p, now.to[1]] } : now));
+      return;
+    }
     if (!live || !e.isPrimary) return;
     if (live.doing === 'erase') {
       const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -152,15 +193,30 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
     const by = { x: p.x - live.start.x, y: p.y - live.start.y };
     setLive({ ...live, by, moved: live.moved || Math.hypot(by.x, by.y) * scale > TAP });
   };
-  const changed = (now: Drag) =>
-    !now.moved ? now.item : now.doing === 'move' ? moveBox(now.item, now.by, size) : fitText(resizeItem(now.item, now.by));
+  const changed = (now: Drag | Pinch): Item => {
+    const { item } = now;
+    if (now.doing === 'pinch') {
+      const [[a, b], [c, d]] = [now.from, now.to];
+      const apart = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const by = { x: (c.x + d.x - a.x - b.x) / 2, y: (c.y + d.y - a.y - b.y) / 2 };
+      const sized = zoomItem(item, Math.hypot(d.x - c.x, d.y - c.y) / apart);
+      return fitText(moveBox(turnItem(sized, settle(item.angle + direction(c, d) - direction(a, b))), by, size));
+    }
+    if (!now.moved) return item;
+    if (now.doing === 'move') return moveBox(item, now.by, size);
+    if (now.doing === 'resize') return fitText(resizeItem(item, now.by, now.corner));
+    const middle = middleOf(item);
+    return turnItem(item, settle(item.angle + direction(middle, { x: now.start.x + now.by.x, y: now.start.y + now.by.y }) - direction(middle, now.start)));
+  };
   const up = () => {
+    delete frame.current!.dataset.held;
     setLive(null);
     if (!live) return;
     if (live.doing === 'create') return onCreate(make(live.points));
     if (live.doing === 'erase') return;
+    if (live.doing === 'pinch') return onChange(changed(live));
     if (live.moved) onChange(changed(live));
-    else if (live.wasSelected && live.item.kind === 'text') onWrite(live.item);
+    else if (live.wasSelected && live.doing === 'move' && live.item.kind === 'text') onWrite(live.item);
   };
 
   const key = (item: Item) => (e: KeyboardEvent) => {
@@ -206,13 +262,16 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
       <svg
         viewBox={`0 0 ${shown.width} ${shown.height}`}
         className="absolute inset-0 size-full select-none"
-        style={{ touchAction: mode === 'select' ? 'pan-x pan-y' : 'none', cursor: mode === 'select' ? 'default' : mode === 'text' ? 'text' : mode === 'erase' ? 'none' : 'crosshair' }}
+        style={{ touchAction: mode === 'select' || mode === 'retype' ? 'pan-x pan-y' : 'none', cursor: mode === 'select' || mode === 'retype' ? 'default' : mode === 'text' ? 'text' : mode === 'erase' ? 'none' : 'crosshair' }}
         onPointerDown={down}
         // Phones send this after the tap is over, which would take the focus from a text box that just opened.
         onMouseDown={(e) => e.preventDefault()}
         onPointerMove={move}
         onPointerUp={up}
-        onPointerCancel={() => setLive(null)}
+        onPointerCancel={() => {
+          delete frame.current!.dataset.held;
+          setLive(null);
+        }}
       >
         <g ref={layer} transform={turnTransform(page.turn, size)} style={{ isolation: 'isolate' }}>
           {/* Also gives the layer its full size, so that positions are right before the picture arrives. */}
@@ -223,6 +282,7 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
             const item = live && 'item' in live && live.item.id === saved.id ? changed(live) : saved;
             const active = saved.id === selected;
             const pad = 4 / scale;
+            const turnable = item.kind !== 'highlight' && item.kind !== 'underline' && item.kind !== 'strike';
             const loose = item.kind === 'line' || item.kind === 'ink' || item.w * scale < 30 ? 12 / scale : 0; // thin things need a bigger target
             return (
               <g
@@ -234,7 +294,7 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
                 aria-pressed={active}
                 aria-label={describe(item)}
                 transform={`translate(${item.x} ${item.y}) rotate(${item.angle})`}
-                style={{ pointerEvents: mode === 'select' ? 'all' : 'none', touchAction: 'none', cursor: 'move', mixBlendMode: item.kind === 'highlight' ? 'multiply' : undefined }}
+                style={{ pointerEvents: mode === 'select' || (mode === 'retype' && item.kind === 'text') ? 'all' : 'none', touchAction: 'none', cursor: 'move', mixBlendMode: item.kind === 'highlight' ? 'multiply' : undefined }}
                 className="item outline-none"
                 onKeyDown={key(saved)}
               >
@@ -242,20 +302,61 @@ export function Stage({ page, size, url, zoom, mode, style, words, selected, wri
                 <rect className="ring" x={-pad - loose} y={-pad - loose} width={item.w + 2 * (pad + loose)} height={item.h + 2 * (pad + loose)}
                   fill="transparent" stroke={active ? '#1d4fc4' : 'none'} strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
                 {active && mode === 'select' && (
-                  <g data-handle transform={`translate(${item.w + pad + loose} ${item.h + pad + loose})`} style={{ cursor: 'nwse-resize' }} data-testid="handle">
-                    <circle r={22 / scale} fill="transparent" />
-                    <circle r={8 / scale} fill="#fff" stroke="#1d4fc4" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-                  </g>
+                  <>
+                    {turnable && <TurnHandle item={item} size={size} scale={scale} gap={pad + loose} />}
+                    {/* Something small keeps one corner, or there'd be nothing left to move it by. */}
+                    {CORNERS.slice(0, Math.min(item.w, item.h) * scale < 64 ? 1 : 4).map(({ x, y }) => (
+                      <g key={`${x}${y}`} data-handle={`${x}${y}`} transform={`translate(${x ? item.w + pad + loose : -pad - loose} ${y ? item.h + pad + loose : -pad - loose})`} style={{ cursor: x === y ? 'nwse-resize' : 'nesw-resize' }} data-testid={x && y ? 'handle' : `handle-${x}${y}`}>
+                        <circle r={22 / scale} fill="transparent" />
+                        <circle r={8 / scale} fill="#fff" stroke="#1d4fc4" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+                      </g>
+                    ))}
+                  </>
                 )}
               </g>
             );
           })}
+          {mode === 'retype' && runs.map((run) => (
+            <rect key={run.shows[0]![0]} role="button" tabIndex={0} aria-label={`Change text: ${run.text}`} data-testid="run" className="run"
+              x={-2} y={-run.size} width={run.width + 4} height={run.size * 1.3} transform={`translate(${run.x} ${run.y}) rotate(${run.angle})`}
+              vectorEffect="non-scaling-stroke" onClick={(e) => onRetype(run, e.currentTarget.getBoundingClientRect())}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                onRetype(run, e.currentTarget.getBoundingClientRect());
+              }} />
+          ))}
           {preview.map((item, i) => <g key={i} transform={`translate(${item.x} ${item.y}) rotate(${item.angle})`} pointerEvents="none"><ItemView item={item} /></g>)}
           {live?.doing === 'erase' && <circle cx={live.at.x} cy={live.at.y} r={RUBBER / scale} fill="rgb(255 255 255 / 0.6)" stroke="#171a29" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />}
         </g>
       </svg>
       {writing && <Writer key={writing.id} item={writing} page={page} size={size} scale={scale} onWrite={onWrite} onDone={() => onWrite(null)} />}
     </div>
+  );
+}
+
+/** Something to read a colour on, over what's already on the page. */
+const paper = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
+  return r * 0.3 + g * 0.6 + b * 0.1 > 170 ? 'rgb(23 26 41 / 0.92)' : 'rgb(255 255 255 / 0.94)';
+};
+
+/** Stands above the item, or below it where there's no room. */
+function TurnHandle({ item, size, scale, gap }: { item: Item; size: Size; scale: number; gap: number }) {
+  const reach = STALK / scale + gap;
+  const top = rotate({ x: item.w / 2, y: -reach }, item.angle);
+  const [x, y] = [item.x + top.x, item.y + top.y];
+  const below = x < 0 || y < 0 || x > size.width || y > size.height;
+  const [near, far] = below ? [item.h + gap, item.h + reach] : [-gap, -reach];
+  return (
+    <g data-handle="turn" data-testid="turn-handle" style={{ cursor: 'grab' }}>
+      <path d={`M${item.w / 2} ${near}V${far}`} stroke="#1d4fc4" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <circle cx={item.w / 2} cy={far} r={22 / scale} fill="transparent" />
+      <g transform={`translate(${item.w / 2} ${far}) scale(${1 / scale})`}>
+        <circle r="13" fill="#1d4fc4" stroke="#fff" strokeWidth="2" />
+        <path d="M5.500-5.500v4h-4M5.500-1.500a6 6 0 1 0 .3 4" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </g>
   );
 }
 
@@ -288,6 +389,8 @@ function Writer({ item, page, size, scale, onWrite, onDone }: { item: TextItem; 
       document.removeEventListener('visibilitychange', hidden);
     };
   }, []);
+  const { style, family } = cssFont(item);
+  const own = useOwnFamily(item.bold === (item.font?.bold || undefined) ? item.font : undefined);
   const corner = rotate(item, page.turn);
   const x = corner.x + (page.turn === 90 ? size.height : page.turn === 180 ? size.width : 0);
   const y = corner.y + (page.turn === 180 ? size.height : page.turn === 270 ? size.width : 0);
@@ -305,9 +408,10 @@ function Writer({ item, page, size, scale, onWrite, onDone }: { item: TextItem; 
       }}
       className="absolute top-0 left-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-2 outline-offset-4 outline-[#1d4fc4] outline-dashed"
       style={{
-        width: item.w * scale + 1, height: item.h * scale, color: item.color, caretColor: '#1d4fc4',
-        font: `${item.bold ? 'bold ' : ''}${item.size * scale}px/${LINE_HEIGHT} ${FONT}`, transformOrigin: '0 0',
-        transform: `translate(${x * scale}px, ${y * scale}px) rotate(${turned(item.angle, page.turn)}deg)`,
+        // The PDF's own words aren't in a box, so there's room to go on typing.
+        ...(item.font ? { width: (item.lines.length > 1 ? item.font.room : item.w * 1.2 + item.size * 2) * scale, background: paper(item.color), whiteSpace: item.lines.length > 1 ? 'pre-wrap' : 'pre' } : { width: item.w * scale + 1 }), height: item.h * scale, color: item.color, caretColor: '#1d4fc4',
+        font: `${own ? '' : style}${item.size * scale}px/${LINE_HEIGHT} ${own ? `"${own}", ` : ''}${family}`, transformOrigin: '0 0',
+        transform: `translate(${x * scale}px, ${y * scale}px) rotate(${item.angle + page.turn}deg)`,
       }}
     />
   );

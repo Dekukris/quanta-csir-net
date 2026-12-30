@@ -10,7 +10,7 @@ import type { JobKind, JobResult } from './lib/types';
 
 const KIND: Record<JobKind, string> = {
   merge: 'Merge', split: 'Split', compress: 'Compress', imagesToPdf: 'JPG to PDF', pdfToImages: 'PDF to JPG',
-  resize: 'Resize', scan: 'Scan', officeToPdf: 'To PDF', pdfToOffice: 'To Word/PowerPoint', unlock: 'Unlock', edit: 'Edit', zip: 'ZIP',
+  resize: 'Resize', scan: 'Scan', officeToPdf: 'To PDF', pdfToOffice: 'To Word/PowerPoint', unlock: 'Unlock', protect: 'Protect', edit: 'Edit', zip: 'ZIP',
 };
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

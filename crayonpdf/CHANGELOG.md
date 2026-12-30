@@ -1,5 +1,12 @@
 # What's new
 
+## 0.11.0 - 2026-12-30
+
+- Edit PDF can change the PDF’s own text. Choose Edit text, tap a line and type. It keeps its font, size, colour and place, the rest of the line makes room, and the old words really leave the file.
+- Pictures, signatures and everything else you add can now be moved, sized and turned with your fingers. Pull any corner, turn with the round arrow, or use two fingers. There are buttons for it too.
+- Fixed: on phones, dragging something on the page often scrolled the page instead.
+- New: Protect PDF puts a password on a PDF, with strong 256-bit encryption, on your device.
+
 ## 0.10.0 - 2026-12-30
 
 - Keep several PDFs open. One is in front, and the others wait behind it, each at the page you left.

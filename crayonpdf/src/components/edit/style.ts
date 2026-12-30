@@ -1,8 +1,8 @@
 import type { ItemKind } from '../../lib/edit';
 
-export type Mode = 'select' | 'text' | 'highlight' | 'underline' | 'strike' | 'ink' | 'erase' | 'tick' | 'cross' | 'dot' | 'date' | 'cover' | 'box' | 'oval' | 'line' | 'arrow';
+export type Mode = 'select' | 'retype' | 'text' | 'highlight' | 'underline' | 'strike' | 'ink' | 'erase' | 'tick' | 'cross' | 'dot' | 'date' | 'cover' | 'box' | 'oval' | 'line' | 'arrow';
 /** Modes that add something. */
-export type MakeMode = Exclude<Mode, 'select' | 'erase'>;
+export type MakeMode = Exclude<Mode, 'select' | 'retype' | 'erase'>;
 /** These follow the words on the page. */
 export type WordMode = 'highlight' | 'underline' | 'strike';
 export const isWordMode = (mode: Mode): mode is WordMode => mode === 'highlight' || mode === 'underline' || mode === 'strike';

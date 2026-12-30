@@ -1,6 +1,7 @@
 import type { OpenedPdf, ThumbRequest } from '../workers/thumbs.worker';
 import type { Size } from './edit';
 import type { PageText } from './processors/pageText';
+import type { PageRuns, Show } from './processors/textRuns';
 import { createThumbsWorker } from './jobs';
 import { WorkerRpc } from './workerRpc';
 
@@ -14,11 +15,11 @@ export class Thumbnailer {
   }
 
   /** Object URL of a page preview. Cached, so scrolling back is instant. */
-  page(doc: string, index: number, longSide?: number): Promise<string> {
-    const key = `${doc}/${index}/${longSide}`;
+  page(doc: string, index: number, longSide?: number, without: Show[] = []): Promise<string> {
+    const key = `${doc}/${index}/${longSide}/${without.map(([show]) => show).sort((a, b) => a - b).join()}`;
     let url = this.#urls.get(key);
     if (!url) {
-      url = this.#rpc.ask({ type: 'page', doc, index, longSide }).then((blob) => URL.createObjectURL(blob as Blob));
+      url = this.#rpc.ask({ type: 'page', doc, index, longSide, without }).then((blob) => URL.createObjectURL(blob as Blob));
       this.#urls.set(key, url);
     }
     return url;
@@ -39,6 +40,14 @@ export class Thumbnailer {
 
   text(doc: string, index: number): Promise<PageText> {
     return this.#rpc.ask({ type: 'text', doc, index }) as Promise<PageText>;
+  }
+
+  runs(doc: string, index: number): Promise<PageRuns> {
+    return this.#rpc.ask({ type: 'runs', doc, index }) as Promise<PageRuns>;
+  }
+
+  font(doc: string, index: number, show: number): Promise<Uint8Array | null> {
+    return this.#rpc.ask({ type: 'font', doc, index, show }) as Promise<Uint8Array | null>;
   }
 
   /** Let go of a document's previews, but keep it open. */

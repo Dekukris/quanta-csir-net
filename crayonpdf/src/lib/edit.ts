@@ -1,6 +1,7 @@
+import type { Glyphs, Show, TextRun } from './processors/textRuns';
 import type { Point } from './types';
 
-/** Clockwise, in degrees. */
+/** How far a page is turned: clockwise, in degrees. */
 export type Turn = 0 | 90 | 180 | 270;
 
 /**
@@ -13,13 +14,37 @@ export interface Box {
   y: number;
   w: number;
   h: number;
-  angle: Turn;
+  /** Clockwise, in degrees. */
+  angle: number;
 }
+/** The look of text that was already in the PDF, for text that takes its place. */
+export interface OwnFont {
+  id: string;
+  face: 'sans' | 'serif' | 'mono';
+  italic: boolean;
+  bold: boolean;
+  /** Where to find the font: a page of the file, and one of the "show text" instructions on it. */
+  src: number;
+  show: number;
+  glyphs: Glyphs;
+  /** Extra room after each letter and each space, and how much letters are widened. All as a share. */
+  track: number;
+  space: number;
+  stretch: number;
+  /** How far the letters lean over, as a share of their height. */
+  slant: number;
+  /** How wide the text can get before it leaves the page. */
+  room: number;
+}
+/** Text taken out of a page, and the box it was in. */
+export type Gone = Box & { shows: Show[]; total: number };
 /** Added to every page at once, so adding it again replaces it. */
 export type Stamp = 'number' | 'watermark';
 export type Shape =
   /** `lines` is `text` after wrapping, worked out on screen so that the file breaks in the same places. */
-  | { kind: 'text'; text: string; lines: string[]; size: number; color: string; bold?: boolean; opacity?: number; stamp?: Stamp }
+  | { kind: 'text'; text: string; lines: string[]; size: number; color: string; bold?: boolean; opacity?: number; stamp?: Stamp; font?: OwnFont;
+    /** Pieces of one line of the PDF's own text share this, and make room for each other. */
+    row?: string }
   | { kind: 'highlight'; color: string }
   | { kind: 'box' | 'oval'; color: string; width: number; fill: boolean }
   /** Along the bottom or the middle of its box. */
@@ -42,6 +67,8 @@ export interface EditPage {
   src: number;
   turn: Turn;
   items: Item[];
+  /** The page's own text that has been removed or replaced. */
+  gone?: Gone[];
 }
 export interface Size {
   width: number;
@@ -49,13 +76,18 @@ export interface Size {
 }
 
 export const turned = (turn: Turn, by: number) => ((((turn + by) % 360) + 360) % 360) as Turn;
+/** The same angle, from 0 up to 360, to a tenth of a degree. */
+const tidy = (angle: number) => ((((Math.round(angle * 10) / 10) % 360) + 360) % 360);
 
 /** Rotate a vector clockwise, with y pointing down. */
-export function rotate({ x, y }: Point, turn: Turn): Point {
+export function rotate({ x, y }: Point, angle: number): Point {
+  const turn = ((angle % 360) + 360) % 360;
+  if (turn === 0) return { x, y };
   if (turn === 90) return { x: -y, y: x };
   if (turn === 180) return { x: -x, y: -y };
   if (turn === 270) return { x: y, y: -x };
-  return { x, y };
+  const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 const minus = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 const plus = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
@@ -86,17 +118,43 @@ export function moveBox<T extends Box>(box: T, by: Point, page: Size): T {
 
 const MIN = 10;
 export const keepsShape = ({ kind }: Shape) => kind === 'image' || kind === 'ink' || kind === 'tick' || kind === 'cross';
-/** Drag the bottom right corner by a distance on the page. Pictures and drawings keep their shape. */
-export function resizeItem(item: Item, by: Point): Item {
-  const d = rotate(by, turned(0, -item.angle));
-  if (keepsShape(item)) {
-    const long = Math.max(item.w, item.h, 0.01);
-    const scale = Math.max(MIN / long, (long + (item.w >= item.h ? d.x : d.y)) / long);
-    return { ...item, w: item.w * scale, h: item.h * scale };
+/** Which corner is being dragged, as 0 or 1 across and down. The one opposite stays where it is. */
+export type Corner = Point;
+/** Drag a corner by a distance on the page. Pictures, drawings and the PDF's own words keep their shape. */
+export function resizeItem(item: Item, by: Point, corner: Corner = { x: 1, y: 1 }): Item {
+  const local = rotate(by, -item.angle);
+  const d = { x: corner.x ? local.x : -local.x, y: corner.y ? local.y : -local.y };
+  let next: Item;
+  if (keepsShape(item) || (item.kind === 'text' && item.font)) {
+    const { w, h } = { w: Math.max(item.w, 0.01), h: Math.max(item.h, 0.01) };
+    const wanted = 1 + (d.x * w + d.y * h) / (w * w + h * h);
+    next = scaleItem(item, item.kind === 'text' ? Math.min(MAX_SIZE / item.size, Math.max(MIN_SIZE / item.size, wanted)) : Math.max(MIN / Math.max(w, h), wanted));
+  } else if (item.kind === 'text') next = { ...item, w: Math.max(item.size * 2, item.w + d.x) };
+  else {
+    const min = item.kind === 'line' ? 0 : item.kind === 'underline' || item.kind === 'strike' ? 4 : MIN;
+    next = { ...item, w: Math.max(min, item.w + d.x), h: Math.max(min, item.h + d.y) };
   }
-  if (item.kind === 'text') return { ...item, w: Math.max(item.size * 2, item.w + d.x) };
-  const min = item.kind === 'line' ? 0 : item.kind === 'underline' || item.kind === 'strike' ? 4 : MIN;
-  return { ...item, w: Math.max(min, item.w + d.x), h: Math.max(min, item.h + d.y) };
+  const shift = rotate({ x: corner.x ? 0 : item.w - next.w, y: corner.y || item.kind === 'text' ? 0 : item.h - next.h }, item.angle);
+  return { ...next, ...plus(item, shift) };
+}
+export const [MIN_SIZE, MAX_SIZE] = [4, 200];
+function scaleItem(item: Item, by: number): Item {
+  const box = { w: item.w * by, h: item.h * by };
+  if (item.kind !== 'text') return { ...item, ...box };
+  return { ...item, ...box, size: item.size * by, ...(item.font && { font: { ...item.font, room: Math.max(item.font.room, box.w) } }) };
+}
+/** Bigger or smaller, about its middle. */
+export function zoomItem(item: Item, by: number): Item {
+  const long = Math.max(item.w, item.h, 0.01);
+  const kept = item.kind === 'text' ? Math.min(MAX_SIZE / item.size, Math.max(MIN_SIZE / item.size, by)) : Math.max(MIN / long, by);
+  const next = scaleItem(item, kept);
+  return { ...next, ...plus(item, rotate({ x: (item.w - next.w) / 2, y: (item.h - next.h) / 2 }, item.angle)) };
+}
+/** Turn to an angle about its middle. */
+export function turnItem<T extends Box>(item: T, to: number): T {
+  const angle = tidy(to);
+  const half = { x: item.w / 2, y: item.h / 2 };
+  return { ...item, angle, ...minus(plus(item, rotate(half, item.angle)), rotate(half, angle)) };
 }
 
 /** Turn a page's own frame into the frame it's shown in, as an SVG transform. */
@@ -110,6 +168,106 @@ export const FONT = 'Helvetica, Arial, "Liberation Sans", sans-serif';
 export const LINE_HEIGHT = 1.2;
 /** From the top of a line to its baseline, as a share of the text size. */
 export const BASELINE = 0.95;
+
+/** By its own shape, or because the page leans it. */
+export const isItalic = ({ italic, slant }: OwnFont) => italic || slant > 0.1;
+const FACES = { sans: FONT, serif: '"Times New Roman", Times, "Liberation Serif", serif', mono: '"Courier New", Courier, "Liberation Mono", monospace' };
+/** The start of a CSS font, and the families to follow the size. */
+export const cssFont = ({ bold, font }: Pick<TextItem, 'bold' | 'font'>) => ({ style: `${font && isItalic(font) ? 'italic ' : ''}${bold ? 'bold ' : ''}`, family: FACES[font?.face ?? 'sans'] });
+
+/**
+ * The text's lines as letters of the PDF's own font. Null when that font can't write them: files usually hold only
+ * the letters they use. Each letter comes with where it starts.
+ */
+export function ownLetters({ lines, size, bold, font }: TextItem): { text: string; code: number; char: string; x: number }[][] | null {
+  if (!font || !!bold !== font.bold || SHAPED.test(lines.join())) return null;
+  const all = [];
+  for (const line of lines) {
+    const letters = [];
+    let x = 0;
+    for (let i = 0; i < line.length; ) {
+      // Some fonts have one shape for pairs like "fi".
+      const text = [3, 2, 1].map((n) => line.slice(i, i + n)).find((t) => font.glyphs[t]);
+      if (!text) return null;
+      const [code, width, char] = font.glyphs[text]!;
+      letters.push({ text, code, char, x });
+      x += (width + font.track + (text === ' ' ? font.space : 0)) * font.stretch * size;
+      i += text.length;
+    }
+    letters.push({ text: '', code: -1, char: '', x });
+    all.push(letters);
+  }
+  return all;
+}
+/** Scripts whose letters change shape or place next to each other. Their fonts can't be written letter by letter. */
+const SHAPED = /[\u0590-\u08ff\u0900-\u0dff\u0e00-\u109f\u1780-\u17ff]/;
+const BACKWARDS = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+/** Letters the file can't name, such as the bullets of a symbol font. */
+const NAMELESS = /[\p{Cc}\p{Co}\ufffd]/u;
+export const canRetype = ({ text }: { text: string }) => !BACKWARDS.test(text) && !NAMELESS.test(text);
+
+const boxOf = (run: TextRun): Box => ({ ...plus(run, rotate({ x: 0, y: -run.size * BASELINE }, run.angle)), w: run.width, h: run.size * LINE_HEIGHT, angle: run.angle });
+export const goneOf = (run: TextRun, total: number): Gone => ({ ...boxOf(run), shows: run.shows, total });
+/** A line of the PDF's own text, as something that can be changed. */
+export function itemOf(run: TextRun, glyphs: Glyphs, src: number, page: Size): TextItem {
+  const along = rotate({ x: 1, y: 0 }, run.angle);
+  const reach = (from: number, by: number, end: number) => (by > 0.01 ? (end - from) / by : by < -0.01 ? -from / by : Infinity);
+  const room = Math.max(run.width, Math.min(reach(run.x, along.x, page.width), reach(run.y, along.y, page.height)) - 4);
+  return {
+    id: crypto.randomUUID(), kind: 'text', ...boxOf(run), text: run.text, lines: [run.text], size: run.size, color: run.color, ...(run.bold && { bold: true }),
+    font: { id: run.font, face: run.face, italic: run.italic, bold: run.bold, src, show: run.shows[0]![0], glyphs, track: run.track, space: run.space, stretch: run.stretch, slant: run.slant, room },
+  };
+}
+/** Some of the page's own text, taken up to be changed: how it was, and what stands after it on the same line. */
+export interface Lifted {
+  was: TextItem;
+  gone: Gone;
+  after: { item: TextItem; gone: Gone }[];
+}
+const sameText = (a: TextItem, b: TextItem) => a.text === b.text && a.size === b.size && a.color === b.color && !!a.bold === !!b.bold;
+const slide = (item: TextItem, by: number): TextItem => ({ ...item, ...plus(item, rotate({ x: by, y: 0 }, item.angle)) });
+/** Finish typing: put the text on the page, and keep the rest of its line next to it. Text that was emptied goes. */
+export function putText(page: EditPage, next: TextItem, lifted: Lifted | null): EditPage {
+  const empty = !next.text.trim();
+  if (lifted) {
+    if (sameText(lifted.was, next)) return page;
+    const by = empty || next.lines.length > 1 ? 0 : next.w - lifted.was.w;
+    const after = Math.abs(by) > 0.01 ? lifted.after : [];
+    const row = after.length ? { row: next.id } : {};
+    return {
+      ...page,
+      gone: [...(page.gone ?? []), lifted.gone, ...after.map((a) => a.gone)],
+      items: [...page.items, ...(empty ? [] : [{ ...next, ...row }]), ...after.map((a) => ({ ...slide(a.item, by), ...row }))],
+    };
+  }
+  const old = page.items.find((i): i is TextItem => i.id === next.id && i.kind === 'text');
+  if (empty) return old ? { ...page, items: page.items.filter((i) => i !== old) } : page;
+  if (!old) return { ...page, items: [...page.items, next] };
+  const by = next.row && next.lines.length === 1 ? next.w - old.w : 0;
+  return {
+    ...page,
+    items: page.items.map((i) => {
+      if (i === old) return next;
+      const follows = by && i.kind === 'text' && i.row === next.row && rotate(minus(i, old), -old.angle).x > 0;
+      return follows ? slide(i, by) : i;
+    }),
+  };
+}
+
+/** The pieces that carry straight on from one, on the same line. */
+export function following(run: TextRun, runs: TextRun[]): TextRun[] {
+  const found: TextRun[] = [];
+  let last = run;
+  for (;;) {
+    const next = runs.find((r) => {
+      if (r === last || found.includes(r) || Math.abs(r.angle - run.angle) > 0.5) return false;
+      const d = rotate(minus(r, last), -run.angle);
+      return Math.abs(d.y) < run.size * 0.15 && d.x > last.width * 0.5 && d.x - last.width < run.size * 0.9;
+    });
+    if (!next) return found;
+    found.push((last = next));
+  }
+}
 
 /** Text as a PNG with a clear background, `TEXT_MARGIN` times the text size larger than its box on every side. */
 export type DrawText = (item: TextItem) => Promise<Uint8Array>;
@@ -212,7 +370,7 @@ export function rubOut(items: Item[], at: Point, reach: number): Item[] {
   let changed = false;
   const kept = items.flatMap((item): Item[] => {
     if (item.kind === 'text' || item.kind === 'image') return [item];
-    const p = rotate(minus(at, item), turned(0, -item.angle));
+    const p = rotate(minus(at, item), -item.angle);
     if (p.x < -reach || p.y < -reach || p.x > item.w + reach || p.y > item.h + reach) return [item];
     if (item.kind === 'ink') {
       const strokes = item.strokes.filter((s) => !touches(outline({ ...item, strokes: [s] }), p, reach));
@@ -270,8 +428,9 @@ export function renumber(pages: EditPage[]): EditPage[] {
 /** Moves something new down or up from where it would go until it isn't on top of anything. */
 export function freeSpot(items: Item[], box: Box, size: Size): Box {
   const area = (b: Box) => {
-    const far = rotate({ x: b.w, y: b.h }, b.angle);
-    return { left: Math.min(b.x, b.x + far.x), right: Math.max(b.x, b.x + far.x), top: Math.min(b.y, b.y + far.y), bottom: Math.max(b.y, b.y + far.y) };
+    const corners = [[0, 0], [b.w, 0], [b.w, b.h], [0, b.h]].map(([x, y]) => plus(b, rotate({ x: x!, y: y! }, b.angle)));
+    const [xs, ys] = [corners.map((c) => c.x), corners.map((c) => c.y)];
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
   };
   const taken = items.filter((i) => !(i.kind === 'text' && i.stamp === 'watermark')).map(area);
   for (const step of [0, 1, -1, 2, -2, 3, -3]) {
@@ -302,4 +461,4 @@ export function stampPages(pages: EditPage[], sizes: Size[], make: (index: numbe
 }
 
 export const newPages = (count: number): EditPage[] => Array.from({ length: count }, (_, src) => ({ id: `p${src}`, src, turn: 0, items: [] }));
-export const isChanged = (pages: EditPage[], count: number) => pages.length !== count || pages.some((p, i) => p.src !== i || p.turn !== 0 || p.items.length > 0);
+export const isChanged = (pages: EditPage[], count: number) => pages.length !== count || pages.some((p, i) => p.src !== i || p.turn !== 0 || p.items.length > 0 || !!p.gone?.length);

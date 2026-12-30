@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clearDraft, draftKey, DraftSaver } from '../../lib/draft';
-import { freeSpot, isChanged, moveBox, newPages, pageNumber, renumber, rotate, rubOut, shownSize, stampPages, turned, type EditPage, type Item, type Size, type TextItem } from '../../lib/edit';
+import { canRetype, following, freeSpot, goneOf, isChanged, itemOf, moveBox, ownLetters, putText, zoomItem, turnItem, type Lifted, newPages, pageNumber, renumber, rotate, rubOut, shownSize, stampPages, turned, type EditPage, type Item, type Size, type TextItem } from '../../lib/edit';
 import { toAppError, type AppError } from '../../lib/errors';
 import { plural } from '../../lib/format';
 import { useOnScreen } from '../../lib/handover';
 import { fitText, textWidth } from '../../lib/measure';
 import { readPicture } from '../../lib/signature';
+import type { PageRuns, Show, TextRun } from '../../lib/processors/textRuns';
 import type { Thumbnailer } from '../../lib/thumbs';
 import type { Point, Quality } from '../../lib/types';
 import { useHistory } from '../../lib/useHistory';
@@ -17,6 +18,7 @@ import { Modal } from '../Modal';
 import { QualityPicker } from '../QualityPicker';
 import { Button, cx, Glyph, IconButton, ProblemBox, TextField } from '../ui';
 import { PageRail } from './PageRail';
+import { PageFonts } from './pageFonts';
 import { SIGNATURE_WIDTH, SignatureDialog, type Signature } from './SignatureDialog';
 import { createItem, describe, Stage } from './Stage';
 import { isWordMode, REPEATS, START, type MakeMode, type Mode, type Style } from './style';
@@ -25,8 +27,9 @@ import { StyleBar } from './StyleBar';
 type GlyphName = Parameters<typeof Glyph>[0]['name'];
 const WORDS = 'Drag over the words, or tap one.';
 const MODES: { mode: Mode; label: string; hint: string }[] = [
-  { mode: 'select', label: 'Select', hint: 'Tap something you’ve added to move, resize or change it.' },
-  { mode: 'text', label: 'Text', hint: 'Tap the page where the text should start.' },
+  { mode: 'select', label: 'Select', hint: 'Tap something you’ve added to move, size or turn it. To change the PDF’s own words, choose Edit text.' },
+  { mode: 'retype', label: 'Edit text', hint: 'Tap a line of the PDF’s own text to change it.' },
+  { mode: 'text', label: 'Add text', hint: 'Tap the page where the text should start.' },
   { mode: 'highlight', label: 'Highlight', hint: WORDS },
   { mode: 'underline', label: 'Underline', hint: WORDS },
   { mode: 'strike', label: 'Strike', hint: WORDS },
@@ -36,13 +39,15 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'cross', label: 'Cross', hint: 'Tap where the cross should go.' },
   { mode: 'dot', label: 'Dot', hint: 'Tap the circle to fill in.' },
   { mode: 'date', label: 'Date', hint: 'Tap where today’s date should go. You can change it.' },
-  { mode: 'cover', label: 'White-out', hint: 'Drag over what you want to cover, then type on top with Text.' },
+  { mode: 'cover', label: 'White-out', hint: 'Drag over what you want to cover, then type on top with Add text.' },
   { mode: 'box', label: 'Box', hint: 'Drag on the page to draw a box.' },
   { mode: 'oval', label: 'Oval', hint: 'Drag on the page to draw an oval.' },
   { mode: 'line', label: 'Line', hint: 'Drag on the page to draw a line.' },
   { mode: 'arrow', label: 'Arrow', hint: 'Drag towards what the arrow should point at.' },
 ];
 const MAX_ZOOM = 5;
+/** How tall a line should be on screen while it's being changed, in pixels. */
+const READABLE = 24;
 const limit = (zoom: number) => Math.min(MAX_ZOOM, Math.max(1, Math.round(zoom * 100) / 100));
 
 interface EditorProps {
@@ -70,6 +75,8 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
   const [style, setStyle] = useState<Style>(START);
   const [selected, setSelected] = useState<string | null>(null);
   const [writing, setWriting] = useState<TextItem | null>(null);
+  /** The PDF's own text that's being typed over. */
+  const [lifted, setLifted] = useState<Lifted | null>(null);
   const [sheet, setSheet] = useState<'sign' | 'save' | 'more' | null>(null);
   const [signature, setSignature] = useState<Signature | null>(null);
   const [organising, setOrganising] = useState(() => window.matchMedia('(min-width: 40rem) and (min-height: 58rem)').matches);
@@ -85,7 +92,19 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
   useEffect(() => {
     lastIndex.current = index;
   });
-  const picture = usePagePicture(thumbs, doc, page.src);
+  const without = useMemo(() => [...(page.gone ?? []), ...(lifted ? [lifted.gone] : [])].flatMap((g) => g.shows), [page.gone, lifted]);
+  const picture = usePagePicture(thumbs, doc, page.src, without);
+  const read = useRuns(thumbs, doc, page.src, mode === 'retype');
+  const runs = useMemo(() => {
+    const gone = new Set(without.map(([show]) => show));
+    return (read?.runs ?? []).filter((r) => canRetype(r) && !gone.has(r.shows[0]![0]));
+  }, [read, without]);
+  // Messages make way for the hints again.
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(''), 6000);
+    return () => clearTimeout(timer);
+  }, [said]);
   const words = useWords(thumbs, doc, page.src, picture.size, isWordMode(mode));
   const item = page.items.find((i) => i.id === selected) ?? null;
   const changed = isChanged(pages, pageCount);
@@ -96,12 +115,18 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     return !next || next === target ? all : all.map((p) => (p === target ? next : p));
   }, tag);
   // The draft includes text that's still being typed.
-  const drafted = useMemo(() => (writing?.text.trim() ? withItem(pages, page.id, writing) : pages), [pages, page.id, writing]);
+  const drafted = useMemo(() => (writing && (writing.text.trim() || lifted) ? pages.map((p) => (p.id === page.id ? putText(p, writing, lifted) : p)) : pages), [pages, page.id, writing, lifted]);
   useDraft(file, drafted, isChanged(drafted, pageCount));
   const setItem = (next: Item, tag?: string) => setPage((p) => ({ ...p, items: p.items.map((i) => (i.id === next.id ? next : i)) }), tag);
   const add = (...next: Item[]) => {
     setPage((p) => ({ ...p, items: [...p.items, ...next] }));
-    setSelected(next.at(-1)!.id);
+    pick(next.at(-1)!.id);
+  };
+  const pick = (id: string | null) => {
+    setSelected(id);
+    if (!id) return;
+    setSaid('');
+    if (mode === 'retype') setMode('select');
   };
   const remove = (id: string) => {
     setPage((p) => ({ ...p, items: p.items.filter((i) => i.id !== id) }));
@@ -130,25 +155,49 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     if (next) return setWriting(next);
     if (!writing) return;
     setWriting(null);
+    setLifted(null);
     const known = page.items.find((i) => i.id === writing.id);
-    if (!writing.text.trim()) return known && remove(known.id);
-    if (!known) return add(writing);
-    if (known !== writing) setItem(writing);
-    setSelected(writing.id);
+    if (known !== writing) setPage((p) => putText(p, writing, lifted));
+    if (!writing.text.trim()) return known || lifted ? (setSelected(null), setSaid('Removed')) : undefined;
+    // Changing the PDF's own text usually goes on to the next line. Anything new can be moved first.
+    if (!lifted) setSelected(writing.id);
+    if (writing.font && !!writing.bold === writing.font.bold && !ownLetters(writing)) setSaid('The PDF’s own font doesn’t have every letter you typed, so this line uses a similar one.');
   };
-  const middle = () => ({ x: picture.size!.width / 2, y: picture.size!.height / 2 });
+  const retype = (run: TextRun, spot: DOMRect) => {
+    if (!read || !picture.size) return;
+    const size = picture.size;
+    const make = (r: TextRun) => ({ item: fitText(itemOf(r, read.fonts[r.font]!, page.src, size)), gone: goneOf(r, read.shows) });
+    const { item: was, gone } = make(run);
+    setSelected(null);
+    setSaid('');
+    zoomTo(limit(Math.max(zoom, zoom * Math.min(4, READABLE / spot.height))), spot.left, spot.top);
+    setLifted({ was, gone, after: following(run, runs).map(make) });
+    setWriting(was);
+  };
+  /** The middle of the part of the page that's on screen, and how much of its width that is. */
+  const inView = () => {
+    const [view, sheet] = [scroller.current!.getBoundingClientRect(), scroller.current!.querySelector('[data-testid=stage]')!.getBoundingClientRect()];
+    const [left, right] = [Math.max(view.left, sheet.left), Math.min(view.right, sheet.right)];
+    const [top, bottom] = [Math.max(view.top, sheet.top), Math.min(view.bottom, sheet.bottom)];
+    const { width, height } = picture.size!;
+    const shown = shownSize(page.turn, picture.size!);
+    const at = { x: (((left + right) / 2 - sheet.left) / sheet.width) * shown.width, y: (((top + bottom) / 2 - sheet.top) / sheet.height) * shown.height };
+    const middle = { 0: at, 90: { x: at.y, y: height - at.x }, 180: { x: width - at.x, y: height - at.y }, 270: { x: width - at.y, y: at.x } }[page.turn];
+    return { middle, width: (shown.width * (right - left)) / sheet.width, height: (shown.height * (bottom - top)) / sheet.height };
+  };
   /** For those who can't point at the page. */
   const addInMiddle = () => {
-    const made = createItem(mode as MakeMode, [middle()], style, page, picture.size!, 1);
+    const made = createItem(mode as MakeMode, [inView().middle], style, page, picture.size!, 1);
     const half = rotate({ x: made.w / 2, y: made.h / 2 }, made.angle);
-    create([{ ...made, x: middle().x - half.x, y: middle().y - half.y }]);
+    const { middle } = inView();
+    create([{ ...made, x: middle.x - half.x, y: middle.y - half.y }]);
   };
   const place = ({ shape, ratio }: Signature, widest: number) => {
-    const shown = shownSize(page.turn, picture.size!);
-    const w = Math.min(widest, shown.width * 0.6, (shown.height * 0.6) / ratio);
+    const { middle, width, height } = inView();
+    const w = Math.min(widest, width * 0.6, (height * 0.6) / ratio);
     const angle = turned(0, -page.turn);
     const half = rotate({ x: w / 2, y: (w * ratio) / 2 }, angle);
-    const spot = freeSpot(page.items, { x: middle().x - half.x, y: middle().y - half.y, w, h: w * ratio, angle }, picture.size!);
+    const spot = freeSpot(page.items, { x: middle.x - half.x, y: middle.y - half.y, w, h: w * ratio, angle }, picture.size!);
     add({ id: crypto.randomUUID(), ...spot, ...shape });
     setMode('select');
   };
@@ -234,21 +283,27 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo, onScreen]);
   const scroller = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = usePinch(scroller);
+  const [zoom, setZoom, zoomTo] = usePinch(scroller);
+
+  const inTheWay = useInTheWay(scroller, item, zoom);
 
   const inputs = `${history.version}|${quality}`;
   const job = useJob(inputs);
   const reason = changed ? undefined : 'Add something, or change a page, first.';
   const payload = { file, pages, quality };
   const estimate = useEstimate(inputs, 'edit', reason || sheet !== 'save' ? null : [payload]);
-  const { hint } = MODES.find((m) => m.mode === mode)!;
+  const hint = mode !== 'retype' || read?.runs.some(canRetype) ? MODES.find((m) => m.mode === mode)!.hint
+    : !read ? 'Reading the text on this page…' : 'There’s no text here that can be changed. If this page is a scan, cover the words with White-out and type on top with Add text.';
   const pickMode = (next: Mode) => {
     setMode(next);
+    setSaid('');
     if (next !== 'select') setSelected(null);
   };
   const bar = 'shrink-0 border-line bg-solid px-2';
 
+  const fonts = useMemo(() => ({ thumbs, doc }), [thumbs, doc]);
   return (
+    <PageFonts.Provider value={fonts}>
     <dialog ref={dialog} aria-label={`Editing ${file.name}`}
       // Also closed when another screen comes up, which isn't leaving.
       onClose={(e) => { if (e.target === e.currentTarget && showing.current) onClose(); }}
@@ -273,11 +328,12 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
           <div ref={scroller} className="absolute inset-0 overflow-auto overscroll-contain p-2 pb-18 outline-none sm:p-4 sm:pb-18 [container-type:size] [touch-action:pan-x_pan-y]" tabIndex={0} role="region" aria-label="Page view">
             {picture.failed ? <ProblemBox message="This page can’t be shown." hint="You can still turn, move or remove it. To draw on it, try a fresh copy of the file." />
               : picture.size ? (
-                <Stage key={page.id} page={page} size={picture.size} url={picture.url} zoom={zoom} mode={mode} style={style} words={words} selected={selected} writing={writing} label={`Page ${index + 1} of ${pages.length}`}
-                  onSelect={setSelected} onCreate={create} onErase={erase} onChange={setItem} onRemove={remove} onWrite={write} />
+                <Stage key={page.id} page={page} size={picture.size} url={picture.url} zoom={zoom} mode={mode} style={style} words={words} runs={runs} selected={selected} writing={writing} label={`Page ${index + 1} of ${pages.length}`}
+                  onSelect={pick} onRetype={retype} onCreate={create} onErase={erase} onChange={setItem} onRemove={remove} onWrite={write} />
               ) : <p role="status" className="py-24 text-center text-muted">Opening the page…</p>}
           </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-2">
+          {/* Goes to the top when it would cover what's selected, and the corners to pull. */}
+          <div className={cx('pointer-events-none absolute inset-x-0 flex justify-center px-2', inTheWay ? 'top-3' : 'bottom-3')}>
             <div role="group" aria-label="Page and zoom" className="pointer-events-auto flex items-center rounded-2xl border border-line bg-solid px-1 shadow-[0_6px_20px_var(--shade)]">
               <IconButton label="Previous page" aria-disabled={index === 0} onClick={() => index > 0 && goTo(pages[index - 1]!.id)}><Glyph name="back" /></IconButton>
               <button type="button" aria-pressed={organising} aria-label={`Page ${index + 1} of ${pages.length}. Organise pages`} title="Organise pages" className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-semibold tabular-nums hover:bg-tile-hover" onClick={() => setOrganising(!organising)}>
@@ -309,28 +365,36 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
         <div className={cx(bar, 'grid grid-cols-[minmax(0,1fr)] items-center gap-1 border-t py-1.5 lg:flex lg:flex-row-reverse')}>
           {problem && <ProblemBox message={problem.message} hint={problem.hint}><Button onClick={() => setProblem(null)}>OK</Button></ProblemBox>}
           <StyleBar mode={mode} item={writing ?? item} style={style} onStyle={restyle} />
-          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5">
-            {item ? (
+          <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-1 sm:flex-nowrap">
+            {writing ? (
               <>
-                <p className="min-w-0 flex-1 truncate px-1 text-sm"><span className="sr-only">Selected: </span>{describe(item)}</p>
+                <p className="min-w-0 flex-1 px-1 text-sm text-muted">{lifted ? 'Change the words, or empty the line to remove it.' : 'Type your text.'}</p>
+                <Button data-writing variant="primary" className="min-h-11 px-4 text-sm" onClick={() => write(null)}>Done</Button>
+              </>
+            ) : item ? (
+              <>
+                <p className="min-w-0 basis-full px-1 text-sm sm:flex-1 sm:basis-0"><span className="sr-only">Selected: </span><b className="font-semibold">{item.kind === 'text' ? 'Text' : describe(item)}:</b> <span className="text-muted">drag to move, pull a corner to size, use the round arrow to turn.</span></p>
+                <IconButton label="Smaller" onClick={() => setItem(fitText(zoomItem(item, 1 / 1.1)), `zoom ${item.id}`)}><Glyph name="minus" /></IconButton>
+                <IconButton label="Bigger" onClick={() => setItem(fitText(zoomItem(item, 1.1)), `zoom ${item.id}`)}><Glyph name="plus" /></IconButton>
+                <IconButton label="Turn a quarter" onClick={() => setItem(turnItem(item, item.angle + 90))}><Glyph name="turn" /></IconButton>
                 {item.kind === 'text' && <Button className="min-h-11 px-3 text-sm" onClick={() => setWriting(item)}>Change text</Button>}
-                <Button className="min-h-11 px-3 text-sm" onClick={copy}>Copy</Button>
-                <Button className="min-h-11 px-3 text-sm" onClick={() => remove(item.id)}>Remove</Button>
+                <IconButton label="Copy" onClick={copy}><Glyph name="copy" /></IconButton>
+                <IconButton label="Remove" onClick={() => remove(item.id)}><Glyph name="trash" /></IconButton>
               </>
             ) : (
               <>
-                <p className="min-w-0 flex-1 px-1 text-sm text-muted">{said && mode === 'select' ? said : hint}</p>
-                {mode !== 'select' && mode !== 'ink' && mode !== 'erase' && <Button className="min-h-11 px-3 text-sm" disabled={!picture.size} onClick={addInMiddle}>Put it in the middle</Button>}
+                <p className="min-w-0 flex-1 px-1 text-sm text-muted">{said || hint}</p>
+                {mode !== 'select' && mode !== 'retype' && mode !== 'ink' && mode !== 'erase' && <Button className="min-h-11 px-3 text-sm" disabled={!picture.size} onClick={addInMiddle}>Put it in the middle</Button>}
               </>
             )}
           </div>
         </div>
 
         <div role="group" aria-label="Editing tools" className={cx(bar, 'flex gap-1 overflow-x-auto border-t pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] xl:justify-center')}>
-          {MODES.slice(0, 7).map((m) => <ModeButton key={m.mode} label={m.label} glyph={m.mode as GlyphName} pressed={mode === m.mode} onClick={() => pickMode(m.mode)} />)}
+          {MODES.slice(0, 8).map((m) => <ModeButton key={m.mode} label={m.label} glyph={m.mode as GlyphName} pressed={mode === m.mode} onClick={() => pickMode(m.mode)} />)}
           <ModeButton label="Sign" glyph="sign" disabled={!picture.size} onClick={() => setSheet('sign')} />
           <PictureButton disabled={!picture.size} onFiles={(files) => void addPicture(files)} />
-          {MODES.slice(7).map((m) => <ModeButton key={m.mode} label={m.label} glyph={m.mode as GlyphName} pressed={mode === m.mode} onClick={() => pickMode(m.mode)} />)}
+          {MODES.slice(8).map((m) => <ModeButton key={m.mode} label={m.label} glyph={m.mode as GlyphName} pressed={mode === m.mode} onClick={() => pickMode(m.mode)} />)}
           <ModeButton label="More" glyph="more" onClick={() => setSheet('more')} />
         </div>
       </div>
@@ -358,6 +422,7 @@ export function Editor({ file, doc, pageCount, thumbs, draft, onClose, onOpenAno
           onOpenAnother={onOpenAnother} />
       )}
     </dialog>
+    </PageFonts.Provider>
   );
 }
 
@@ -379,10 +444,6 @@ function MoreSheet({ changed, onClose, onNumbers, onWatermark, onRestart, onOpen
   );
 }
 
-/** Replace an item, or add it if it's new. */
-const withItem = (pages: EditPage[], pageId: string, item: Item) => pages.map((p) =>
-  (p.id !== pageId ? p : { ...p, items: p.items.some((i) => i.id === item.id) ? p.items.map((i) => (i.id === item.id ? item : i)) : [...p.items, item] }));
-
 const modeButton = 'grid min-h-14 w-17 shrink-0 place-items-center content-center gap-0.5 rounded-xl border border-transparent px-0.5 py-1 text-xs disabled:opacity-55';
 function ModeButton({ label, glyph, pressed, ...rest }: { label: string; glyph: GlyphName; pressed?: boolean; disabled?: boolean; onClick: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -400,6 +461,28 @@ function PictureButton({ onFiles, disabled }: { onFiles: (files: File[]) => void
   return <FileButton bare kinds={['image']} disabled={disabled} onFiles={onFiles} className={cx(modeButton, 'hover:bg-tile-hover')}><Glyph name="picture" /> Picture</FileButton>;
 }
 
+/** Whether what's selected reaches the bottom of the view, where the page and zoom buttons are, and leaves the top free. */
+function useInTheWay(scroller: React.RefObject<HTMLDivElement | null>, item: Item | null, zoom: number) {
+  const [covered, setCovered] = useState(false);
+  useLayoutEffect(() => {
+    const view = scroller.current!;
+    const look = () => {
+      const spot = item && view.querySelector(`[data-item="${item.id}"]`)?.getBoundingClientRect();
+      const { top, bottom } = view.getBoundingClientRect();
+      setCovered(!!spot && spot.bottom > bottom - 64 && spot.top < bottom && spot.top > top + 64);
+    };
+    look();
+    const observer = new ResizeObserver(look);
+    observer.observe(view);
+    view.addEventListener('scroll', look, { passive: true });
+    return () => {
+      observer.disconnect();
+      view.removeEventListener('scroll', look);
+    };
+  }, [scroller, item, zoom]);
+  return covered;
+}
+
 /** Two fingers, or Ctrl and the wheel, zoom and move the page whatever tool is in hand. The spot under them stays put. */
 function usePinch(scroller: React.RefObject<HTMLDivElement | null>) {
   const [zoom, setZoom] = useState(1);
@@ -415,16 +498,21 @@ function usePinch(scroller: React.RefObject<HTMLDivElement | null>) {
     view.scrollLeft += page.left + spot.across * page.width - spot.x;
     view.scrollTop += page.top + spot.down * page.height - spot.y;
   }, [zoom, scroller]);
+  /** Keep a spot on screen where it is through the next change. */
+  const hold = useCallback((x: number, y: number) => {
+    const page = scroller.current!.querySelector('[data-testid=stage]')?.getBoundingClientRect();
+    fixed.current = page ? { x, y, across: (x - page.left) / page.width, down: (y - page.top) / page.height } : null;
+  }, [scroller]);
   useEffect(() => {
     const view = scroller.current!;
-    const hold = (x: number, y: number) => {
-      const page = view.querySelector('[data-testid=stage]')?.getBoundingClientRect();
-      fixed.current = page ? { x, y, across: (x - page.left) / page.width, down: (y - page.top) / page.height } : null;
-    };
     let pinch: { apart: number; zoom: number; x: number; y: number } | null = null;
     const touch = (e: TouchEvent) => {
+      // Something on the page is being dragged. Without this the browser takes the finger for scrolling, and lets go of it.
+      const held = view.querySelector<HTMLElement>('[data-held]')?.dataset.held;
+      if (held && e.type === 'touchmove' && e.cancelable) e.preventDefault();
       if (e.touches.length !== 2) return void (pinch = null);
       e.preventDefault();
+      if (held === 'two') return void (pinch = null); // they're sizing what's selected
       const [a, b] = [e.touches[0]!, e.touches[1]!];
       const at = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
       const apart = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -450,8 +538,13 @@ function usePinch(scroller: React.RefObject<HTMLDivElement | null>) {
       for (const type of types) view.removeEventListener(type, touch);
       view.removeEventListener('wheel', wheel);
     };
-  }, [scroller]);
-  return [zoom, setZoom] as const;
+  }, [scroller, hold]);
+  const zoomTo = (next: number, x: number, y: number) => {
+    if (next === zoom) return;
+    hold(x, y);
+    setZoom(next);
+  };
+  return [zoom, setZoom, zoomTo] as const;
 }
 
 /** The page's own words, read once they're wanted. */
@@ -469,18 +562,33 @@ function useWords(thumbs: Thumbnailer, doc: string, src: number, size: Size | nu
   return known ? state.lines : null;
 }
 
-/** A sharp picture of one page, and its size. The size arrives first, so the page can be laid out. */
-function usePagePicture(thumbs: Thumbnailer, doc: string, src: number) {
+/** The page's own text as lines that can be changed, read once they're wanted. */
+function useRuns(thumbs: Thumbnailer, doc: string, src: number, wanted: boolean): PageRuns | null {
+  const [state, setState] = useState<{ src: number; read: PageRuns } | null>(null);
+  const known = state?.src === src;
+  useEffect(() => {
+    if (!wanted || known) return;
+    let live = true;
+    thumbs.runs(doc, src).then((read) => live && setState({ src, read }), () => live && setState({ src, read: { runs: [], shows: 0, fonts: {} } }));
+    return () => {
+      live = false;
+    };
+  }, [thumbs, doc, src, wanted, known]);
+  return known ? state.read : null;
+}
+
+/** A sharp picture of one page, without some of its text, and its size. The size arrives first, so the page can be laid out. */
+function usePagePicture(thumbs: Thumbnailer, doc: string, src: number, without: Show[]) {
   const [state, setState] = useState<{ src: number; size: Size | null; url: string | null; failed: boolean }>({ src, size: null, url: null, failed: false });
   useEffect(() => {
     let live = true;
     const set = (change: Partial<typeof state>) => live && setState((s) => ({ ...(s.src === src ? s : { size: null, url: null, failed: false }), src, ...change }));
     thumbs.size(doc, src).then((size) => set({ size }), () => set({ failed: true }));
-    thumbs.page(doc, src, 1800).then((url) => set({ url }), () => set({ failed: true }));
+    thumbs.page(doc, src, 1800, without).then((url) => set({ url }), () => set({ failed: true }));
     return () => {
       live = false;
     };
-  }, [thumbs, doc, src]);
+  }, [thumbs, doc, src, without]);
   return state.src === src ? state : { size: null, url: null, failed: false };
 }
 

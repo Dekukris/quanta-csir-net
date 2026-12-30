@@ -85,6 +85,9 @@ test.describe('Accessibility', () => {
     ['signature', 'edit', ['report.pdf']],
     ['edit-save', 'edit', ['report.pdf']],
     ['edit-more', 'edit', ['report.pdf']],
+    ['edit-text', 'edit', ['report.pdf']],
+    ['edit-picture', 'edit', ['report.pdf']],
+    ['protect', 'protect', ['report.pdf']],
     ['unlock', 'unlock', ['locked.pdf', 'report.pdf']],
     ['news', '', []],
     ['feedback', '', []],
@@ -110,15 +113,27 @@ test.describe('Accessibility', () => {
           await expect(page.getByTestId('page-picture')).toBeVisible();
           if (!(await page.getByTestId('page-tile').first().isVisible())) await page.getByRole('button', { name: /Organise pages/ }).click();
           await expect(page.getByTestId('page-thumb').first()).toBeVisible();
-        } else if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office', 'unlock'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
+        } else if (files.some((f) => f.endsWith('.pdf'))) await expect(page.getByTestId(['compress', 'pdf-to-office', 'protect', 'unlock'].includes(name) ? 'file-row' : 'page-thumb').first()).toBeVisible();
         if (name === 'scan') await expect(page.getByTestId('scan-preview')).toHaveCount(2);
         if (name === 'edit') {
-          await page.getByRole('button', { name: 'Text', exact: true }).click();
+          await page.getByRole('button', { name: 'Add text', exact: true }).click();
           await page.getByRole('button', { name: 'Put it in the middle' }).click();
           await page.keyboard.type('Hello');
           await page.keyboard.press('Escape');
           await expect(page.getByTestId('handle')).toBeVisible();
         }
+        if (name === 'edit-text') {
+          await page.getByRole('button', { name: 'Edit text', exact: true }).click();
+          await page.getByTestId('run').click();
+          await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+        }
+        if (name === 'edit-picture') {
+          const choosing = page.waitForEvent('filechooser');
+          await page.getByRole('button', { name: 'Picture', exact: true }).click();
+          await (await choosing).setFiles(fixturePath('photo.jpg'));
+          await expect(page.getByTestId('turn-handle')).toBeVisible();
+        }
+        if (name === 'protect') await page.getByLabel('New password').fill('short');
         if (name === 'signature') await page.getByRole('button', { name: 'Sign', exact: true }).click();
         if (name === 'edit-save') {
           await page.getByRole('button', { name: 'Turn page' }).click();
@@ -152,7 +167,7 @@ test.describe('Accessibility', () => {
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ; ')}`)).toEqual([]);
 
         // Links inside a PDF are as big as the document makes them.
-        const small = await page.locator('button:visible:not(.sr-only):not([data-pdf-link]), a:visible:not([data-pdf-link]), label:has(input):visible, input[type=search]:visible, select:visible, textarea:visible').evaluateAll((all) =>
+        const small = await page.locator('button:visible:not(.sr-only):not([data-pdf-link]), a:visible:not([data-pdf-link]), label:has(input):visible, input[type=search]:visible, select:visible, textarea:visible:not([data-writing])').evaluateAll((all) =>
           all.map((el) => ({ box: el.getBoundingClientRect(), text: el.textContent || el.getAttribute('aria-label') }))
             .filter(({ box }) => box.width > 1 && (box.height < 43.9 || box.width < 43.9))
             .map(({ box, text }) => `${text} ${box.width}x${box.height}`),

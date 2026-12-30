@@ -4,6 +4,7 @@ import { baseName, padIndex } from '../format';
 import { parseRanges, rangeToIndices } from '../pageRange';
 import type { JobMap, JobResult, OnProgress } from '../types';
 import { safeScale } from './codec';
+import { leaveOut, type Show } from './textRuns';
 import { setJpegDpi } from './imageInfo';
 import { sample } from './sample';
 
@@ -23,10 +24,14 @@ export async function openPdf(file: File, env: RenderEnv, password?: string): Pr
   }
 }
 
-async function drawPage(page: PDFPageProxy, scale: number, env: RenderEnv) {
+/** Some of the page's text to leave out, and pdf.js's list of steps to find it with. */
+type Without = { shows: Show[]; ops: Record<string, number> };
+async function drawPage(page: PDFPageProxy, scale: number, env: RenderEnv, without?: Without) {
   const viewport = page.getViewport({ scale });
   const canvas = env.createCanvas(Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height)));
-  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff' }).promise;
+  const filter = without?.shows.length ? leaveOut(without.shows, without.ops) : null;
+  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff', ...(filter && { operationsFilter: filter.filter as never }) }).promise;
+  filter?.restore();
   return canvas;
 }
 
@@ -37,8 +42,8 @@ export async function pageBitmap(page: PDFPageProxy, scale: number, env: RenderE
   return bitmap;
 }
 
-export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv) {
-  const canvas = await drawPage(page, scale, env);
+export async function renderPage(page: PDFPageProxy, scale: number, quality: number, env: RenderEnv, without?: Without) {
+  const canvas = await drawPage(page, scale, env, without);
   const jpeg = await env.toJpeg(canvas, quality);
   // Free the pixels now; waiting for garbage collection can exhaust memory on long files.
   canvas.width = canvas.height = 1;

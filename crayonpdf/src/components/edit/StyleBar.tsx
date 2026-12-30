@@ -8,7 +8,7 @@ const KINDS: Partial<Record<Mode, Kind>> = { arrow: 'line', date: 'text', cover:
 
 /** Settings for the selected item, or for the next one. */
 export function StyleBar({ mode, item, style, onStyle }: { mode: Mode; item: Item | null; style: Style; onStyle: (change: Partial<Style>, tag: string) => void }) {
-  const kind = item?.kind ?? (mode === 'select' || mode === 'erase' ? null : (KINDS[mode] ?? (mode as Kind)));
+  const kind = item?.kind ?? (mode === 'select' || mode === 'retype' || mode === 'erase' ? null : (KINDS[mode] ?? (mode as Kind)));
   if (!kind || kind === 'image') return null;
   const covering = !item && mode === 'cover';
   const shape = (kind === 'box' || kind === 'oval') && !(mode === 'dot' && !item) && !covering;
@@ -24,7 +24,7 @@ export function StyleBar({ mode, item, style, onStyle }: { mode: Mode; item: Ite
       {kind === 'text' && (
         <>
           <button type="button" aria-pressed={bold} className={cx('min-h-11 min-w-11 rounded-xl border px-3 font-bold', bold ? 'border-primary bg-primary text-on-primary' : 'border-line bg-tile hover:bg-tile-hover')} onClick={() => onStyle({ bold: !bold }, 'bold')}>Bold</button>
-          <Range label="Text size" min={8} max={72} value={item?.kind === 'text' ? item.size : style.size} onChange={(size) => onStyle({ size }, 'size')} />
+          <Range label="Text size" min={8} max={72} value={Math.round(item?.kind === 'text' ? item.size : style.size)} onChange={(size) => onStyle({ size }, 'size')} />
         </>
       )}
       {thick && <Range label="Thickness" min={1} max={20} value={Math.round(item && 'width' in item ? item.width : style.width)} onChange={(width) => onStyle({ width }, 'width')} />}

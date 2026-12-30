@@ -1,15 +1,17 @@
 import {
   appendBezierCurve, beginText, closePath, concatTransformationMatrix, degrees, drawObject, endText, fill, lineTo, moveTo, PDFArray,
-  PDFDict, PDFDocument, PDFName, popGraphicsState, pushGraphicsState, setFillingRgbColor, setFontAndSize, setGraphicsState, setLineCap,
-  setLineJoin, setLineWidth, setStrokingRgbColor, setTextMatrix, showText, StandardFonts, stroke,
-  type PDFFont, type PDFImage, type PDFOperator, type PDFPage, type PDFRef,
+  PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFOperator, PDFOperatorNames, popGraphicsState, pushGraphicsState, setCharacterSpacing, setCharacterSqueeze, setFillingRgbColor, setFontAndSize, setGraphicsState, setLineCap,
+  setLineJoin, setLineWidth, setStrokingRgbColor, setTextMatrix, setTextRenderingMode, setTextRise, showText, StandardFonts, stroke, TextRenderingMode,
+  type PDFFont, type PDFImage, type PDFPage, type PDFRef,
 } from 'pdf-lib';
-import { BASELINE, LINE_HEIGHT, outline, TEXT_MARGIN, turned, type DrawText, type Item, type Path, type TextItem, type Turn } from '../edit';
+import { BASELINE, isItalic, LINE_HEIGHT, outline, ownLetters, rotate, TEXT_MARGIN, turned, type Box, type Gone, type DrawText, type Item, type Path, type TextItem, type Turn } from '../edit';
 import { AppError } from '../errors';
 import { baseName } from '../format';
 import { PDF_IMAGES } from '../quality';
 import type { JobMap, JobResult, OnProgress } from '../types';
 import type { ImageCodec } from './codec';
+import { bytesPerLetter, cutText } from './cutText';
+import { NO_CODE } from './textRuns';
 import { copyPagesInto, flattenForm, formNote, loadPdf, prepareSource, savePdf } from './pdfDoc';
 import { reduceImages } from './pdfImages';
 
@@ -28,14 +30,17 @@ export async function editPdf({ file, pages, quality }: JobMap['edit'], onProgre
   if (formed) notes.push(formNote(file.name));
 
   const pen = new Pen(doc, drawText);
-  for (const [i, { src, turn, items }] of pages.entries()) {
+  const covered: number[] = [];
+  for (const [i, { src, turn, items, gone = [] }] of pages.entries()) {
     const page = originals[src]!;
-    if (items.length) {
+    if (gone.length && !pen.cut(page, src, gone)) covered.push(i + 1);
+    if (items.length || gone.length) {
       onProgress((i / pages.length) * 0.6, `Page ${i + 1} of ${pages.length}`);
       await pen.draw(page, items);
     }
     if (turn) page.setRotation(degrees(turned(ownTurn(page), turn)));
   }
+  if (covered.length) notes.push(`On page ${covered.join(', ')} the old text couldn’t be taken out. It’s covered in white and stays in the file underneath, where others can find it.`);
   if (pen.pictured) notes.push('Some of your text uses letters that PDF’s built-in font doesn’t have. It’s saved as a picture, so it looks right but can’t be searched or copied.');
 
   if (removing) {
@@ -100,6 +105,13 @@ function pageMatrix(page: PDFPage): [number, number, number, number, number, num
   }
 }
 
+/** Plain, bold, italic, both. */
+const STANDARD = {
+  sans: [StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.HelveticaOblique, StandardFonts.HelveticaBoldOblique],
+  serif: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBoldItalic],
+  mono: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique],
+};
+
 const hex = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255) as [number, number, number];
 const trace = (path: Path) =>
   (path as [string, ...number[]][]).map(([op, ...n]): PDFOperator => {
@@ -118,18 +130,38 @@ class Pen {
   #faint = new Map<number, PDFRef>();
   #multiply?: PDFRef;
   #images = new Map<string, PDFImage>();
+  /** The page's own fonts, by the page and the instruction that used them. */
+  #own = new Map<string, { font: string; bytes: 1 | 2; page: PDFPage }>();
 
   constructor(doc: PDFDocument, drawText: DrawText) {
     this.#doc = doc;
     this.#drawText = drawText;
   }
 
+  /** Take some of a page's own text out of the file. Where that can't be done, it's covered up and this returns false. */
+  cut(page: PDFPage, src: number, gone: Gone[]) {
+    const uses = cutText(this.#doc, page, gone.flatMap((g) => g.shows), gone[0]!.total);
+    for (const [show, font] of uses ?? []) {
+      const bytes = bytesPerLetter(page, font);
+      if (bytes) this.#own.set(`${src}/${show}`, { font, bytes, page });
+    }
+    if (uses) return true;
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...pageMatrix(page)), setFillingRgbColor(1, 1, 1));
+    for (const { w, h, ...box } of gone) page.pushOperators(pushGraphicsState(), this.#frame(box), ...trace([['M', 0, 0], ['L', w, 0], ['L', w, h], ['L', 0, h], ['Z']]), fill(), popGraphicsState());
+    page.pushOperators(popGraphicsState());
+    return false;
+  }
+
+  #frame({ x, y, angle }: Omit<Box, 'w' | 'h'>) {
+    const across = rotate({ x: 1, y: 0 }, angle);
+    return concatTransformationMatrix(across.x, across.y, -across.y, across.x, x, y);
+  }
+
   async draw(page: PDFPage, items: Item[]) {
     // The first call also closes off the page's own drawing state, so it can't affect ours.
     page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...pageMatrix(page)));
     for (const item of items) {
-      const [cos, sin] = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }[item.angle] as [number, number];
-      page.pushOperators(pushGraphicsState(), concatTransformationMatrix(cos, sin, -sin, cos, item.x, item.y));
+      page.pushOperators(pushGraphicsState(), this.#frame(item));
       if (item.kind === 'text') await this.#text(page, item);
       else if (item.kind === 'image') await this.#image(page, item.src, 0, 0, item.w, item.h);
       else this.#shape(page, item);
@@ -151,7 +183,8 @@ class Pen {
   }
 
   async #text(page: PDFPage, item: TextItem) {
-    const face = item.bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica;
+    if (this.#written(page, item)) return;
+    const face = STANDARD[item.font?.face ?? 'sans'][(item.bold ? 1 : 0) + (item.font && isItalic(item.font) ? 2 : 0)]!;
     if (!this.#fonts.has(face)) this.#fonts.set(face, this.#doc.embedFont(face));
     const font = await this.#fonts.get(face)!;
     if (item.opacity !== undefined && item.opacity < 1) {
@@ -173,6 +206,35 @@ class Pen {
       ...encoded.flatMap((line, i) => [setTextMatrix(1, 0, 0, -1, 0, item.size * (BASELINE + i * LINE_HEIGHT)), showText(line)]),
       endText(),
     );
+  }
+
+  /** Text that replaces the page's own is written in the same font, if it has the letters. */
+  #written(page: PDFPage, item: TextItem) {
+    const own = item.font && this.#own.get(`${item.font.src}/${item.font.show}`);
+    const lines = own?.page === page && ownLetters(item);
+    if (!own || !lines) return false;
+    const { track, space, stretch, slant, glyphs } = item.font!;
+    const blank = glyphs[' ']?.[0];
+    const { context } = this.#doc;
+    page.pushOperators(beginText(), setFillingRgbColor(...hex(item.color)), setFontAndSize(own.font, item.size), setCharacterSpacing(track * item.size),
+      PDFOperator.of(PDFOperatorNames.SetWordSpacing, [PDFNumber.of(0)]), setCharacterSqueeze(stretch * 100), setTextRenderingMode(TextRenderingMode.Fill), setTextRise(0));
+    lines.forEach((letters, i) => {
+      const parts = context.obj([]) as PDFArray;
+      let codes = '';
+      const flush = () => codes && parts.push(PDFHexString.of(codes));
+      for (const { code } of letters.slice(0, -1)) {
+        if (code !== NO_CODE) codes += code.toString(16).padStart(own.bytes * 2, '0');
+        const gap = code === NO_CODE ? glyphs[' ']![1] + track + space : code === blank ? space : 0;
+        if (!gap) continue;
+        flush();
+        codes = '';
+        parts.push(PDFNumber.of(Math.round(-gap * 1e5) / 100));
+      }
+      flush();
+      page.pushOperators(setTextMatrix(1, 0, slant, -1, 0, item.size * (BASELINE + i * LINE_HEIGHT)), PDFOperator.of(PDFOperatorNames.ShowTextAdjusted, [parts]));
+    });
+    page.pushOperators(endText());
+    return true;
   }
 
   async #image(page: PDFPage, src: string, x: number, y: number, w: number, h: number) {

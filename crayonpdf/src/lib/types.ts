@@ -85,6 +85,7 @@ export interface JobMap {
   pdfToOffice: { file: File; format: OfficeFormat };
   /** The password is missing after a refresh, because it's never saved. */
   unlock: { file: File; password?: string };
+  protect: { file: File; password?: string };
   edit: { file: File; pages: EditPage[]; quality: Quality };
   zip: { files: OutputFile[]; name: string };
 }

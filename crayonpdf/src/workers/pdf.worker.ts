@@ -3,6 +3,7 @@ import { editPdf } from '../lib/processors/edit';
 import { estimators } from '../lib/processors/estimate';
 import { imagesToPdf } from '../lib/processors/imagesToPdf';
 import { mergePdfs } from '../lib/processors/merge';
+import { protectPdf } from '../lib/processors/protect';
 import { resizeImages } from '../lib/processors/resize';
 import { scanPages } from '../lib/processors/scan';
 import { splitPdf } from '../lib/processors/split';
@@ -34,6 +35,7 @@ serveJobs(
       case 'scan': return scanPages(request.payload, onProgress, codec);
       case 'edit': return editPdf(request.payload, onProgress, codec, drawText);
       case 'unlock': return unlockPdf(request.payload, onProgress, loadQpdf);
+      case 'protect': return protectPdf(request.payload, onProgress, loadQpdf);
       default: throw new Error(`pdf.worker can't run ${request.kind}`);
     }
   },

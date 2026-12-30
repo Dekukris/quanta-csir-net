@@ -39,7 +39,7 @@ test.describe('Edit PDF', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
     await page.keyboard.press('Escape');
-    await pick(page, 'Text');
+    await pick(page, 'Add text');
     await tap(stage(page), 0.2, 0.4);
     // Choosing a colour before typing anything must not lose the box.
     await page.getByTitle('Red', { exact: true }).click();
@@ -73,7 +73,7 @@ test.describe('Edit PDF', () => {
     await drag(page, box, [0.5, 0.5], [1, 1.5]);
     const moved = (await box.boundingBox())!;
     expect(moved.x - before.x).toBeGreaterThan(before.width * 0.4);
-    const outline = box.locator('path');
+    const outline = box.locator('path').first();
     const d = await outline.getAttribute('d');
     await drag(page, page.getByTestId('handle'), [0.5, 0.5], [2, 1]);
     expect(await outline.getAttribute('d')).not.toBe(d);
@@ -120,7 +120,7 @@ test.describe('Edit PDF', () => {
 
   test('a refresh loses nothing', async ({ page }) => {
     await openEditor(page);
-    await pick(page, 'Text');
+    await pick(page, 'Add text');
     await tap(stage(page), 0.2, 0.4);
     await page.keyboard.type('Half finished');
     await page.waitForTimeout(800); // saved shortly after each change
@@ -141,7 +141,7 @@ test.describe('Edit PDF', () => {
 
   test('everything but drawing works with the keyboard alone', async ({ page }) => {
     await openEditor(page);
-    await page.getByRole('button', { name: 'Text', exact: true }).focus();
+    await page.getByRole('button', { name: 'Add text', exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Put it in the middle' }).focus();
     await page.keyboard.press('Enter');
@@ -185,7 +185,7 @@ test.describe('Edit PDF', () => {
 
   test('Hindi text is kept, as a picture', async ({ page }) => {
     await openEditor(page);
-    await pick(page, 'Text');
+    await pick(page, 'Add text');
     await tap(stage(page), 0.2, 0.4);
     await page.getByRole('textbox', { name: 'Text on the page' }).fill('स्वीकृत');
     await page.keyboard.press('Escape');
@@ -213,7 +213,7 @@ test.describe('Edit PDF by touch', () => {
   test.skip(({ hasTouch }) => !hasTouch);
   test('tapping adds text and drawing draws, without scrolling the page away', async ({ page }) => {
     await openEditor(page);
-    await pick(page, 'Text');
+    await pick(page, 'Add text');
     await stage(page).scrollIntoViewIfNeeded();
     const box = (await stage(page).boundingBox())!;
     await page.touchscreen.tap(box.x + 80, box.y + 150);

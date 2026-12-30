@@ -1,5 +1,13 @@
 # What's new
 
+## 0.14.0 - 2026-12-30
+
+- The Android app now has CrayonPDF inside it, rather than opening it in your browser. PDFs from WhatsApp and Files open right in the app, even the first time and without internet.
+- The Android app has no permission to use the internet, so your files can't leave your phone unless you share them.
+- In the app, Save puts files in Downloads, and Share and Print use Android's own screens. Word and PowerPoint to PDF is the one tool that opens in your browser.
+- PDFs also open on phones and browsers from as far back as 2023.
+- Files kept in the older Android app stay in your browser, at the address it used. Save them before you remove it.
+
 ## 0.13.0 - 2026-12-30
 
 - The Android app opens CrayonPDF at its new address, crayonpdf.zeromoonlabs.in. It installs next to an older one, so remove that yourself after saving any files you need from it.

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { colourBars } from './android';
 
 export function createStore<T>(initial: T) {
   let value = initial;
@@ -46,7 +47,9 @@ export function setTheme(next: Theme) {
   document.documentElement.dataset.theme = next;
   prefs.set('theme', next);
   theme.set(next);
+  colourBars(next === 'dark');
 }
+colourBars(theme.get() === 'dark');
 
 const readRoute = () => window.location.hash.replace(/^#\/?/, '');
 /** The hash, e.g. `edit/1a2b3c4d`: a tool, and the open PDF to use it on. */

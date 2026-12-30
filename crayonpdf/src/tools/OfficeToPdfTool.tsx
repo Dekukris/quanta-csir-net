@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '../components/ui';
+import { inApp, openInBrowser, WEBSITE } from '../lib/android';
 import { FileTabs } from '../components/FileTabs';
 import { DropOverlay, DropZone, useFileIntake, useWindowDrop } from '../components/files';
 import { JobPanel } from '../components/JobPanel';
@@ -12,7 +14,23 @@ import { useJob } from '../lib/useJob';
 import type { ToolProps } from './registry';
 import { ToolLayout } from './ToolLayout';
 
-export default function OfficeToPdfTool({ initialFiles }: ToolProps) {
+export default function OfficeToPdfTool(props: ToolProps) {
+  return inApp ? <InBrowser /> : <Converter {...props} />;
+}
+
+/** The converter runs on several threads, which Android only allows in a real browser. */
+function InBrowser() {
+  return (
+    <div className="glass grid max-w-xl gap-3 rounded-[28px] p-6">
+      <h2 className="text-xl font-bold">This tool opens in your browser</h2>
+      <p>Its converter needs more than Android gives an app like this one. In your browser it works the same way: your file still stays on your phone.</p>
+      <p className="text-muted">Choose your file again there. The first time, it downloads a converter of about 64 MB, so Wi-Fi is best.</p>
+      <Button variant="primary" className="min-h-14 text-lg" onClick={() => openInBrowser(`${WEBSITE}#/office-to-pdf`)}>Open in browser</Button>
+    </div>
+  );
+}
+
+function Converter({ initialFiles }: ToolProps) {
   const [items, setItems] = useState<{ id: string; file: File }[]>([]);
   const intake = useFileIntake('office', (files) => setItems((old) => [...old, ...files.map((file) => ({ id: crypto.randomUUID(), file }))]));
   useInitialFiles(initialFiles, intake.add);

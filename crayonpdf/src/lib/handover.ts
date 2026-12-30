@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { inApp, shareInApp } from './android';
 import { openDoc } from './desk';
 import { isKind } from './files';
 import { tray } from './store';
@@ -30,9 +31,10 @@ export function sendTo(toolId: string, files: File[]) {
   else window.location.hash = `#/${toolId}`;
 }
 
-export const canShare = (files: File[]) => !!navigator.canShare?.({ files });
+export const canShare = (files: File[]) => inApp || !!navigator.canShare?.({ files });
 /** Resolves to false if sharing failed, rather than being called off. */
 export async function share(files: File[]) {
+  if (inApp) return shareInApp(files).catch(() => false);
   try {
     await navigator.share({ files });
   } catch (error) {

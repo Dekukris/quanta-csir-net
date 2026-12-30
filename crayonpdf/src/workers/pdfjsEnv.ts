@@ -1,5 +1,5 @@
+import '../lib/olderBrowsers';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import parserUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { RenderEnv } from '../lib/processors/pdfToImages';
 import { canvasToJpeg } from './browserCanvas';
 
@@ -43,7 +43,7 @@ class NoFilterFactory {
 // pdf.js needs `window` to start its own parser, and quietly falls back to a slow single-threaded mode
 // without it. Starting the parser here avoids that.
 const parser = new pdfjs.PDFWorker({
-  port: new Worker(new URL(parserUrl, self.location.href), { type: 'module' }) as unknown as null, // mistyped upstream
+  port: new Worker(new URL('./parser.worker.ts', import.meta.url), { type: 'module' }) as unknown as null, // mistyped upstream
   verbosity: pdfjs.VerbosityLevel.ERRORS,
 });
 

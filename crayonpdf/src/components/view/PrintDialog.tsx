@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Size } from '../../lib/edit';
+import { inApp, printInApp } from '../../lib/android';
 import { toAppError, type AppError } from '../../lib/errors';
 import { saveBlob } from '../../lib/files';
 import { baseName, plural } from '../../lib/format';
@@ -69,7 +70,7 @@ export function PrintDialog({ doc, name, sizes, page, thumbs, onClose }: { doc: 
   const actual = scale === 'actual' && perSheet === 1;
   const margin = scale === 'margin' ? MARGIN : 0;
 
-  const saveFile = async () => {
+  const makePdf = async (useFile: (file: Blob) => unknown) => {
     setProblem(null);
     const greys: string[] = [];
     let count = 0;
@@ -85,7 +86,7 @@ export function PrintDialog({ doc, name, sizes, page, thumbs, onClose }: { doc: 
         },
       });
       if (!live.current) return;
-      saveBlob(file, `${baseName(name)}-print.pdf`);
+      await useFile(file);
       onClose();
     } catch (error) {
       if (live.current) setProblem(toAppError(error));
@@ -95,7 +96,11 @@ export function PrintDialog({ doc, name, sizes, page, thumbs, onClose }: { doc: 
     }
   };
 
+  const saveFile = () => makePdf((file) => saveBlob(file, `${baseName(name)}-print.pdf`));
+
   const print = async () => {
+    // Android's own print screen takes a PDF.
+    if (inApp) return makePdf((file) => printInApp(file, `${baseName(name)}.pdf`, paper, plan.landscape));
     setProblem(null);
     const sheets = document.createElement('div');
     sheets.className = 'print-sheets';

@@ -39,6 +39,20 @@ android {
     }
 }
 
+// The site as `npm run build` leaves it, without what only a web host needs. The Office converter is 62 MB and needs
+// threads, which Android's web view doesn't have, so that one tool opens in the browser.
+def site_files = tasks.register('siteFiles', Sync) {
+    def dist = file('../../dist')
+    from(dist) {
+        exclude 'office/**', '*.apk', '_headers', '.well-known/**', 'sw*.js', 'workbox-*.js', 'manifest.webmanifest', '**/*.map'
+        into 'site'
+    }
+    into layout.buildDirectory.dir('site')
+    doFirst { if (!new File(dist, 'index.html').exists()) throw new GradleException('Run "npm run build" first.') }
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('site'))
+tasks.named('preBuild') { dependsOn site_files }
+
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation 'androidx.core:core:1.13.1'
 }

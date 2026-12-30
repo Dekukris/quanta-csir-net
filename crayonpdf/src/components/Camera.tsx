@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { inApp } from '../lib/android';
 import { plural } from '../lib/format';
 import { Button, ProblemBox } from './ui';
 
 function explain(error: unknown): { message: string; hint: string } {
   const name = error instanceof Error ? error.name : '';
-  if (name === 'NotAllowedError') return { message: 'The camera is blocked for this site.', hint: 'Allow it in your browser’s site settings, or choose photos from your device instead.' };
+  if (name === 'NotAllowedError') return { message: inApp ? 'CrayonPDF isn’t allowed to use the camera.' : 'The camera is blocked for this site.', hint: inApp ? 'Allow it in the phone’s settings, under Apps, CrayonPDF, Permissions. Or choose photos from your device instead.' : 'Allow it in your browser’s site settings, or choose photos from your device instead.' };
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return { message: 'No camera was found.', hint: 'Connect one, or choose photos from your device instead.' };
   if (name === 'NotReadableError') return { message: 'Another app is using the camera.', hint: 'Close that app, then try again.' };
   return { message: 'The camera couldn’t start.', hint: 'Choose photos from your device instead.' };

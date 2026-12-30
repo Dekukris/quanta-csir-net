@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { inApp } from './android';
 import { createStore } from './store';
 
 const HOUR = 3_600_000;
@@ -27,8 +28,9 @@ window.addEventListener('appinstalled', () => install.set(null));
 export const offerAndroidApp = /Android/.test(navigator.userAgent) && !insideAndroidApp();
 
 function insideAndroidApp() {
+  if (inApp) return true;
   try {
-    // The second is the name it had before 0.13.0.
+    // Up to 0.13.0 the app only showed the site in the phone's browser.
     if (/^android-app:\/\/(in\.zeromoonlabs|dev\.pages)\.crayonpdf/.test(document.referrer)) sessionStorage.setItem('androidApp', 'yes');
     return sessionStorage.getItem('androidApp') === 'yes';
   } catch {
@@ -48,7 +50,7 @@ export async function hasAndroidApp(): Promise<boolean> {
 
 /** Saves the app for offline use. */
 export function startServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  if (inApp || !('serviceWorker' in navigator)) return; // the app has every file already
   const switchOver = registerSW({
     onNeedRefresh: () => update.set(() => void switchOver(true)),
     onRegisteredSW: (_url, registration) => {

@@ -179,8 +179,8 @@ test.describe('Queue and history', () => {
 
   test('a second tab does not repeat the work', async ({ page, context }) => {
     await page.goto('/#/pdf-to-jpg');
-    await page.getByTestId('file-input').first().setInputFiles(await heavyPdf(40));
-    await page.getByRole('button', { name: 'Make 40 JPGs' }).click();
+    await page.getByTestId('file-input').first().setInputFiles(await heavyPdf(150));
+    await page.getByRole('button', { name: 'Make 150 JPGs' }).click();
     await expect(page.getByRole('progressbar')).toBeVisible();
     await page.waitForTimeout(500);
     const second = await context.newPage();

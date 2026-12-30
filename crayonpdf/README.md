@@ -92,9 +92,14 @@ These parts have licences of their own: LibreOffice (MPL-2.0, from `@matbee/libr
 
 ## Android app
 
-An installed web app can be in Android's Share menu, but only a real Android app can be in its "Open with" list. `android/` is that app: about 0.5 MB that opens the site full screen in the phone's browser (a Trusted Web Activity) and hands it the file. Each file opens in a window of its own (`FileActivity`, with `documentLaunchMode`), because Android otherwise brings the old window forward and drops the new file. Everything else is the site, so the app only needs a new build when something in `android/` changes.
+An installed web app can be in Android's Share menu, but only a real Android app can be in its "Open with" list. `android/` is that app: about 4 MB, with the whole built site inside, shown by the phone's web view. It has no internet permission. `OpenActivity` answers every request from the app's own files and takes in files from other apps; `Bridge` does what a web view can't: save, share and print. `src/lib/android.ts` is the page's side of it. Each file opens in a window of its own (`FileActivity`, with `documentLaunchMode`).
+
+Word and PowerPoint to PDF opens in the browser, because the converter needs threads that Android's web view doesn't allow.
+
+**The app has its own copy of the site, so pushing a change doesn't change the app.** Raise the version, then build and release the app again:
 
 ```sh
+npm run build
 cd android
 export ANDROID_HOME=/path/to/android-sdk      # platform 36 and build tools
 export CRAYONPDF_KEYSTORE=/path/to/crayonpdf.jks
@@ -103,9 +108,9 @@ gradle assembleRelease lintRelease
 cp app/build/outputs/apk/release/app-release.apk ../public/crayonpdf.apk
 ```
 
-**Google Play** takes a bundle instead: `gradle bundleRelease` writes `app/build/outputs/bundle/release/app-release.aab`. Play signs what people install with a key of its own, so once the app is there, add that key's SHA-256 (Play Console, App integrity) to `assetlinks.json` next to ours. The privacy policy it asks for is https://zeromoonlabs.in/privacy-policy, from `../zeromoonlabs`. Its id is `in.zeromoonlabs.crayonpdf`, which can never change once it’s on Play. Before 0.13.0 it was `dev.pages.crayonpdf`, so `assetlinks.json` still lists that one.
+**Google Play** takes a bundle instead: `gradle bundleRelease` writes `app/build/outputs/bundle/release/app-release.aab`. Play signs what people install with a key of its own. Add that key's SHA-256 (Play Console, App integrity) to `assetlinks.json` next to ours, so the site can tell that the app is installed. The app works without it. The privacy policy it asks for is https://zeromoonlabs.in/privacy-policy, from `../zeromoonlabs`. Its id is `in.zeromoonlabs.crayonpdf`, which can never change once it’s on Play. Before 0.13.0 it was `dev.pages.crayonpdf`, so `assetlinks.json` still lists that one.
 
-**Keep the key and its password safe, and never commit them.** Android only installs an update signed with the same key. `public/.well-known/assetlinks.json` holds the key's fingerprint; without a match, the browser shows its address bar above the app. The site's address and the file types it accepts are in `android/app/src/main/res/values/strings.xml`.
+**Keep the key and its password safe, and never commit them.** Android only installs an update signed with the same key. `public/.well-known/assetlinks.json` holds the key's fingerprint. The file types the app accepts are in `AndroidManifest.xml`.
 
 ## Conversion server
 

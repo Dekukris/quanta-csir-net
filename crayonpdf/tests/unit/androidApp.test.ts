@@ -1,32 +1,41 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const config = read('vite.config.ts');
-const strings = read('android/app/src/main/res/values/strings.xml').replaceAll('\\"', '"');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
+const java = (name: string) => read(`android/app/src/main/java/in/zeromoonlabs/crayonpdf/${name}.java`);
 
-it('the Android app shares the same kinds of file, in the same way, as the site accepts', () => {
-  const target = JSON.parse(/name="share_target"[^>]*>(.*)<\/string>/.exec(strings)![1]!);
+it('the Android app takes the same kinds of file as the site', () => {
   const site = /const OPENS[^{]*(\{[\s\S]*?\n\};|\{.*\};)/.exec(config)![1]!;
-  const types = [...site.matchAll(/'([a-z]+\/[^']+)'/g)].map((m) => m[1]!).sort();
+  const types = [...site.matchAll(/'([a-z]+\/[^']+)'/g)].map((m) => m[1]!);
   expect(types.length).toBeGreaterThan(4);
-  expect([...target.params.files[0].accept].filter((t: string) => t.includes('/')).sort()).toEqual(types);
-  expect(target).toMatchObject({ action: 'https://crayonpdf.zeromoonlabs.in/share', method: 'POST', enctype: 'multipart/form-data' });
-  expect(target.params.files[0].name).toBe('files');
-  expect(manifest).toContain('trusted.ManageDataLauncherActivity'); // the library crashes at start without it
+  for (const type of types) expect(manifest).toContain(`android:mimeType="${type}"`);
   // Without this, opening a second file only brings the first one back.
   expect(/<activity [^>]*FileActivity[^>]*>/.exec(manifest)![0]).toContain('documentLaunchMode="always"');
-  // And without this, the library restarts that window for ever.
-  expect(read('android/app/src/main/java/in/zeromoonlabs/crayonpdf/FileActivity.java')).toContain('~Intent.FLAG_ACTIVITY_NEW_DOCUMENT');
   expect(manifest.indexOf('intent.action.VIEW')).toBeGreaterThan(manifest.indexOf('.FileActivity'));
-  for (const type of types) expect(manifest).toContain(`android:mimeType="${type}"`);
 });
 
-it('the app to download is there, for the site that vouches for it', () => {
-  expect(existsSync('public/crayonpdf.apk')).toBe(true);
-  expect(execFileSync('unzip', ['-l', 'public/crayonpdf.apk']).toString()).toContain('AndroidManifest.xml');
+it('page and app agree on what they can ask of each other', () => {
+  const page = /interface AppBridge \{([\s\S]*?)\n\}/.exec(read('src/lib/android.ts'))![1]!;
+  const asked = [...page.matchAll(/^ {2}(\w+)\(/gm)].map((m) => m[1]!).sort();
+  const answered = [...java('Bridge').matchAll(/@JavascriptInterface\s+public \w+ (\w+)\(/g)].map((m) => m[1]!).sort();
+  expect(answered).toEqual(asked);
+});
+
+it('the app to download carries the whole site, for offline use, and can’t reach the internet', () => {
+  const list = execFileSync('unzip', ['-Z1', 'public/crayonpdf.apk']).toString();
+  for (const file of ['index.html', 'privacy.html', 'config.json', 'icon.svg']) expect(list).toContain(`assets/site/${file}\n`);
+  expect(list).not.toMatch(/assets\/site\/(office|sw|.*\.apk)/);
+  // Binary manifests keep their text as UTF-16.
+  const inside = execFileSync('unzip', ['-p', 'public/crayonpdf.apk', 'AndroidManifest.xml']).toString('utf16le') + execFileSync('unzip', ['-p', 'public/crayonpdf.apk', 'AndroidManifest.xml']).subarray(1).toString('utf16le');
+  expect(inside).toContain('android.permission.CAMERA');
+  expect(inside).not.toContain('android.permission.INTERNET');
+  expect(manifest).toMatch(/permission\.INTERNET" tools:node="remove"/);
+});
+
+it('the site vouches for the app', () => {
   const [link] = JSON.parse(read('public/.well-known/assetlinks.json'));
   expect(link.target.package_name).toBe('in.zeromoonlabs.crayonpdf');
   expect(read('android/app/build.gradle')).toContain(`applicationId '${link.target.package_name}'`);

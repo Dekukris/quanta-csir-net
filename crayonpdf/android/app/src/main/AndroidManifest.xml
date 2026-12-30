@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- There is no INTERNET permission here, and there shouldn't be: it's why files opened in the app can't leave the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
-        android:theme="@android:style/Theme.Translucent.NoTitleBar">
-        <!-- With the site's .well-known/assetlinks.json, this proves that app and site belong together. -->
+        android:largeHeap="true"
+        android:theme="@style/App">
+        <!-- With the site's .well-known/assetlinks.json, this lets the site see that the app is on the phone. -->
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
 
-        <activity android:name=".OpenActivity" android:exported="true">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/site" />
-            <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/share_target" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_HANDLING_ACTION_URL" android:value="@string/open_site" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
+        <activity android:name=".OpenActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -24,14 +27,8 @@
         </activity>
 
         <!-- Every file gets a window of its own, so opening one leaves the others open in the background. -->
-        <activity android:name=".FileActivity" android:exported="true" android:documentLaunchMode="always" android:autoRemoveFromRecents="true" android:maxRecents="8">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/site" />
-            <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/share_target" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_HANDLING_ACTION_URL" android:value="@string/open_site" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/bar_dark" />
+        <activity android:name=".FileActivity" android:exported="true" android:documentLaunchMode="always" android:autoRemoveFromRecents="true" android:maxRecents="8" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode">
             <!-- "Open with" -->
             <intent-filter android:label="@string/open_label">
                 <action android:name="android.intent.action.VIEW" />
@@ -55,9 +52,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Opens the browser's settings for the site. The library turns this on or off at every start, and crashes if it isn't here. -->
-        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
-            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/site" />
-        </activity>
+        <!-- Hands a finished file to the app it's shared with. -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/shared_files" />
+        </provider>
     </application>
 </manifest>

@@ -2,13 +2,14 @@
 <resources>
     <string name="app_name">CrayonPDF</string>
     <string name="open_label">CrayonPDF</string>
-    <string name="first_time">CrayonPDF is getting ready. If your file doesn’t open, try it again in half a minute.</string>
-    <string name="site" translatable="false">https://crayonpdf.zeromoonlabs.in/</string>
+    <string name="saved">Saved to Downloads</string>
+    <string name="not_saved">Couldn’t save the file. Check that there is free space on the phone.</string>
+    <string name="not_opened">Couldn’t open that file. Try sharing it again.</string>
+    <string name="nothing_opens">No app on this phone can do that.</string>
+    <string name="no_web_view">CrayonPDF needs “Android System WebView”. Turn it on or update it in the Play Store.</string>
+    <string name="restarted">The phone ran out of memory. Open CrayonPDF again to carry on.</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://crayonpdf.zeromoonlabs.in\"}}]</string>
-    <!-- The same as share_target in vite.config.ts, with a full address. -->
-    <string name="share_target" translatable="false">{\"action\": \"https://crayonpdf.zeromoonlabs.in/share\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"files\", \"accept\": [\"application/pdf\", \"image/jpeg\", \"image/png\", \"image/webp\", \"application/msword\", \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\", \"application/vnd.ms-powerpoint\", \"application/vnd.openxmlformats-officedocument.presentationml.presentation\"]}]}}</string>
-    <string name="open_site" translatable="false">https://crayonpdf.zeromoonlabs.in/?open</string>
-    <color name="bar">#E8EDF9</color>
+    <color name="bar_light">#E8EDF9</color>
     <color name="bar_dark">#11131F</color>
     <color name="icon_background">#1D4FC4</color>
 </resources>

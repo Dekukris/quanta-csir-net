@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { Size } from '../../lib/edit';
 import { toAppError, type AppError } from '../../lib/errors';
+import { inApp, turnScreen } from '../../lib/android';
 import { saveBlob, sortFiles } from '../../lib/files';
 import { formatBytes } from '../../lib/format';
 import type { PageText } from '../../lib/processors/pageText';
@@ -56,7 +57,7 @@ export function Reader({ file, id, doc, start, thumbs, onClose }: ReaderProps) {
 
   const [finding, setFinding] = useState(false);
   return (
-    <dialog ref={dialog} aria-label={file.name}
+    <dialog ref={dialog} data-page aria-label={file.name}
       // A dialog inside this one closing is reported here too.
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onCancel={(e) => { if (finding && e.target === e.currentTarget) { e.preventDefault(); setFinding(false); } }}
@@ -244,6 +245,7 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
     try {
       await stage.current!.requestFullscreen({ navigationUI: 'hide' }); // phones only turn the screen for something that fills it
       setWide(true);
+      if (inApp) return turnScreen(true); // it turns back by itself
       await (window.screen.orientation as Lockable).lock('landscape');
     } catch {
       const across = window.matchMedia('(orientation: landscape)').matches;
@@ -295,7 +297,7 @@ function Pages({ file, id, doc, start, thumbs, sizes, finding, setFinding, close
   const actions: { label: string; icon: 'pencil' | 'tools' | 'save' | 'share' | 'print'; run: () => void }[] = [
     { label: 'Edit', icon: 'pencil', run: () => { rememberPage(id, range.current); window.location.hash = `#/edit/${id}`; } },
     { label: 'Tools', icon: 'tools', run: () => setOpen('tools') },
-    { label: 'Save', icon: 'save', run: () => { saveBlob(file, file.name); setNotice('Saved to your downloads.'); } },
+    { label: 'Save', icon: 'save', run: () => { saveBlob(file, file.name); if (!inApp) setNotice('Saved to your downloads.'); } },
     { label: 'Share', icon: 'share', run: () => void share() },
     { label: 'Print', icon: 'print', run: () => setOpen('print') },
   ];

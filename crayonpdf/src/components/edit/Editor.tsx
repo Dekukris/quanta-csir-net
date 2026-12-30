@@ -325,7 +325,7 @@ export function Editor({ file, doc, pageCount, thumbs, draft, start = 0, onClose
   const fonts = useMemo(() => ({ thumbs, doc }), [thumbs, doc]);
   return (
     <PageFonts.Provider value={fonts}>
-    <dialog ref={dialog} aria-label={`Editing ${file.name}`}
+    <dialog ref={dialog} data-page aria-label={`Editing ${file.name}`}
       // Also closed when another screen comes up, which isn't leaving.
       onClose={(e) => { if (e.target === e.currentTarget && showing.current) onClose(); }}
       onCancel={(e) => {

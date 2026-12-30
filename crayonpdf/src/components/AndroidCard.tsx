@@ -19,7 +19,7 @@ export function AndroidCard() {
       </div>
       {installed ? <p>Tap a PDF in WhatsApp or Files and choose CrayonPDF. New apps are often at the very end of the list, so scroll down.</p> : (
         <>
-          <p>This is the web version. To be in the “Open with” and Share lists, CrayonPDF needs its small Android app.</p>
+          <p>This is the web version. The Android app is in the “Open with” and Share lists, and works without internet.</p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>Download it, then open the downloaded file.</li>
             <li>If Android asks, allow your browser to install apps.</li>

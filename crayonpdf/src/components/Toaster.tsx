@@ -75,7 +75,7 @@ function ToastCard({ toast: { jobIds, title, detail, failed } }: { toast: Toast 
           <p className="truncate font-semibold">{title}</p>
           <p className="truncate text-sm text-muted">{detail}</p>
         </div>
-        {only && <Button className="min-h-11 shrink-0 px-4" onClick={() => { if (!isKind(asFile(only), 'pdf')) return openBlob(only.blob); read([asFile(only)]); close(); }}>Open<span className="sr-only"> {only.name}</span></Button>}
+        {only && <Button className="min-h-11 shrink-0 px-4" onClick={() => { if (!isKind(asFile(only), 'pdf')) return openBlob(only.blob, only.name); read([asFile(only)]); close(); }}>Open<span className="sr-only"> {only.name}</span></Button>}
         {only && <IconButton label={`Download ${only.name}`} onClick={() => saveBlob(only.blob, only.name)}><Glyph name="save" /></IconButton>}
         {files.length > 1 && <IconButton label="Download ZIP" aria-disabled={zip.state.status === 'running'} onClick={() => zip.state.status !== 'running' && void saveAll()}><Glyph name="save" /></IconButton>}
         {(failed || files.length > 1) && <Button className="min-h-11 shrink-0 px-3" onClick={() => { window.location.hash = '#/jobs'; close(); }}>{failed ? 'See why' : 'Show files'}</Button>}

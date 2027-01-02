@@ -77,6 +77,9 @@ for (const m of stages) look.observe(m.box);
 addEventListener('visibilitychange', () => { for (const m of stages) m.last = performance.now(); wake(); });
 let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; for (const m of stages) m.size(); } });
+// A band takes its height from the text beside it, which settles when the fonts arrive.
+const fits = new ResizeObserver((list) => { for (const e of list) stages.find((m) => m.box === e.target).size(); });
+for (const m of stages) if (m.band) fits.observe(m.box);
 document.fonts?.ready.then(() => { for (const m of stages) if (!m.playing || m.demo.still) m.size(); });
 const everything = document.getElementById('all-motion');
 if (everything) { const own = stages.filter((m) => !m.band && !m.demo.still), label = () => { everything.textContent = own.some((m) => m.playing) ? 'Pause them all' : 'Play them all'; }; everything.hidden = false; label(); everything.addEventListener('click', () => { const on = !own.some((m) => m.playing); for (const m of own) m.play(on); label(); }); }

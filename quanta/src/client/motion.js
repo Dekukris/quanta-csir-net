@@ -6,39 +6,31 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const ease = (x) => { const q = clamp(x); return q * q * (3 - 2 * q); };
 const neon = (p, pts, k, w, a = 1) => { p.path(pts, k, w * 4, null, a * 0.22); p.path(pts, k, w, null, a); };
 
-/* Front page: a collision seen end on, with a magnetic field through the detector. Opposite charges curl opposite ways. */
-const KINDS = ['u', 'v', 'u', 'v', 'ink'];
-function collision() {
-  const n = 15 + floor(random() * 8), turn = random() * TAU;
-  return { t: 0, tracks: Array.from({ length: n }, (_, i) => {
-    const k = KINDS[floor(random() * 5)], way = k === 'u' ? 1 : -1, slow = random() < 0.3;
-    let a = turn + (i / n) * TAU + random() * 0.5, x = 0, y = 0, r = slow ? 0.09 + random() * 0.13 : 0.5 + random() * 1.8;
-    const pts = [[0, 0]];
-    for (let s = 0; s < (slow ? 170 : 110); s++) { if (k !== 'ink') a += (way * 0.012) / r; if (slow) r *= 0.988; x += 0.012 * cos(a); y += 0.012 * sin(a); if (hypot(x, y) > 1) break; pts.push([x, y]); }
-    const [ex, ey] = pts.at(-1);
-    return { k, pts, speed: 75 + random() * 45, hit: hypot(ex, ey) > 0.97 ? { a: atan2(ey, ex), h: 0.06 + random() * 0.16 } : null };
-  }) };
-}
+/* Front page: a prism takes white light apart. Red bends least and violet most, and red has the longest waves. */
+const BANDS = [['#ff5a2b', 46], ['#ffd45e', 41], ['#3fd08a', 36], ['#3d8bff', 31], ['#8a4dff', 27]];
+const outlined = (p, pts, k, w) => { p.path(pts, 'ink', w + 4); p.path(pts, k, w); };
+const star = (p, x, y, r, k, turn) => { const pts = Array.from({ length: 9 }, (_, i) => { const a = turn + (i * PI) / 4, q = i % 2 ? r * 0.36 : r; return [x + q * cos(a), y + q * sin(a)]; }); p.fill(pts, k); p.path(pts, 'ink', 1.8); };
 const hero = {
-  make: () => ({ t: 0, wait: 0, events: [] }),
-  hit: (s) => { s.wait = 0; },
-  step(s, dt) { s.t += dt; if ((s.wait -= dt) <= 0) { s.events.push(collision()); s.wait = 3.4; } for (const e of s.events) e.t += dt; s.events = s.events.filter((e) => e.t < 6); },
+  make: () => ({ t: 0 }), step(s, dt) { s.t += dt; },
   draw(p, s) {
-    const wide = p.W > 820, cx = p.W * (wide ? 0.73 : 0.5), cy = p.H * 0.5, R = min(p.H * 0.37, p.W * (wide ? 0.205 : 0.375));
-    const at = (r, a) => [cx + R * r * cos(a), cy + R * r * sin(a)];
-    for (const r of [0.25, 0.5, 0.75]) p.ring(cx, cy, R * r, 'line', 1.2);
-    for (let i = 0; i < 48; i++) { const a = ((i + 0.08) / 48) * TAU, b = ((i + 0.92) / 48) * TAU, turn = s.t * 0.04; p.path([at(1.03, a + turn), at(1.03, b + turn)], 'soft', 3); }
-    const come = clamp(1 - s.wait / 0.7); if (come > 0) for (const q of [-1, 1]) { const x = cx + q * R * 1.35 * (1 - come); neon(p, [[x + q * 46, cy], [x, cy]], 'ink', 2.5, come); p.dot(x, cy, 4, 'ink'); }
-    for (const e of s.events) {
-      const fade = clamp((6 - e.t) / 2);
-      if (e.t < 0.5) p.dot(cx, cy, R * (0.06 + e.t * 0.5), 'ink', 0.8 * (1 - e.t * 2));
-      for (const q of e.tracks) {
-        const n = max(2, floor(e.t * q.speed)), pts = q.pts.slice(0, n).map(([x, y]) => [cx + x * R, cy + y * R]), there = n >= q.pts.length;
-        if (q.k === 'ink') p.path(pts, 'ink', 1.6, [2, 7], fade); else neon(p, pts, q.k, 2.4, fade);
-        if (!there) p.dot(...pts.at(-1), 3.5, 'ink', fade);
-        else if (q.hit) { const g = ease((n - q.pts.length) / 20); neon(p, [at(1.08, q.hit.a), at(1.08 + q.hit.h * g, q.hit.a)], q.k, 5, fade); }
-      }
-    }
+    const S = min(p.H * 0.62, p.W * 0.42), cx = p.W * 0.36, cy = p.H * 0.54, A = [cx, cy - S * 0.56], B = [cx - S * 0.56, cy + S * 0.4], C = [cx + S * 0.56, cy + S * 0.4];
+    const on = (P, Q, q) => [P[0] + (Q[0] - P[0]) * q, P[1] + (Q[1] - P[1]) * q], enter = on(A, B, 0.52);
+    const w = max(7, S * 0.058);
+    // each colour leaves as a travelling wave and spreads from its neighbours
+    BANDS.forEach(([k, L], i) => {
+      const from = on(A, C, 0.47 + i * 0.045), a = 0.1 + i * 0.135, pts = [];
+      for (let d = 0; ; d += 4) { const g = min(1, d / 90), y = sin((TAU * d) / L - s.t * 3.4) * w * 0.62 * g, x = from[0] + d * cos(a) - y * sin(a); if (x > p.W + 20 || d > 1400) break; pts.push([x, from[1] + d * sin(a) + y * cos(a) + (d * d * (i - 1.6)) / 9000]); }
+      outlined(p, pts, k, w);
+    });
+    const start = [-20, enter[1] + (enter[0] + 20) * 0.3]; outlined(p, [start, enter], '#ffffff', w * 1.15);
+    for (let i = 0; i < 4; i++) { const q = (s.t * 0.34 + i / 4) % 1, [x, y] = on(start, enter, q); p.dot(x, y, w * 0.3, 'ink'); }
+    p.fill([A, B, C], '#ffffff', 0.94);
+    for (let i = 0; i < 5; i++) p.fill([enter, on(A, C, 0.47 + i * 0.045 - 0.022), on(A, C, 0.47 + i * 0.045 + 0.023)], BANDS[i][0], 0.75);
+    p.path([A, B, C, A], 'ink', 3.5);
+    // a small planet and two stars
+    const ox = p.W * 0.8, oy = p.H * 0.17, r = S * 0.1; p.oval(ox, oy, r * 2.3, r * 0.85, 'ink', 2); p.dot(ox, oy, r + 2, 'ink'); p.dot(ox, oy, r, '#ffd45e');
+    const o = s.t * 1.1, mx = ox + r * 2.3 * cos(o), my = oy + r * 0.85 * sin(o); if (sin(o) > 0 || abs(cos(o)) > 0.5) { p.dot(mx, my, r * 0.36 + 2, 'ink'); p.dot(mx, my, r * 0.36, '#ff5a2b'); }
+    star(p, p.W * 0.1, p.H * 0.2, S * (0.075 + 0.012 * sin(s.t * 2)), '#ffd45e', s.t * 0.3); star(p, p.W * 0.62, p.H * 0.1, S * (0.045 + 0.01 * sin(s.t * 2.6 + 1)), '#ffffff', -s.t * 0.4);
   },
 };
 
@@ -137,7 +129,7 @@ const electronics = {
 };
 
 /* Atomic physics: an electron falls to level 2 and its photon lands on one of hydrogen's four visible lines. */
-const LINES = { 3: [656, '#ff5468'], 4: [486, '#35f5ff'], 5: [434, '#9fb0ff'], 6: [410, '#dca6ff'] };
+const LINES = { 3: [656, '#f0241c'], 4: [486, '#008fb5'], 5: [434, '#2d46ff'], 6: [410, '#8a2be2'] };
 const atomic = {
   make: () => ({ t: 0, n: 3, a: 0, lit: {} }),
   step(s, dt) { s.t += dt; const n = s.t < 1.3 ? s.n : 2; s.a += (dt * 22) / n ** 1.6; if (s.t > 2.6 && !s.done) { s.lit[s.n] = 1; s.done = true; } for (const k in s.lit) s.lit[k] = max(0, s.lit[k] - dt * 0.14); if (s.t > 3.1) { s.t = 0; s.done = false; s.n = s.n === 6 ? 3 : s.n + 1; } },

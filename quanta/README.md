@@ -13,7 +13,9 @@ The study site at `quanta.zeromoonlabs.in`. CSIR-NET Physical Sciences comes fir
 
 ## Colours
 
-Reading is on white. Moving pictures sit on a field of blue, red or green, set for each unit near the top of `public/style.css` and repeated in `build.mjs` for the browser's own bar. There is no dark theme on purpose.
+An indigo frame holds one pale panel. Each unit has a yellow, lilac, sky or mint field with a thin dark outline, set near the top of `public/style.css`. Canvas drawings read their colours from the same place. There is no dark theme on purpose.
+
+The menu is a rail on the left on wide screens and a bar at the bottom on phones. The front page's "Up next" card and progress bars use what the reader has marked as done, kept in their own browser.
 
 ## Writing a topic
 

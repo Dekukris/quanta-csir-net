@@ -1,12 +1,13 @@
-// Runs the demonstrations on a page: pen, sliders, pause button. They stop when out of view and wait for Play if you prefer less motion.
+// Runs the demonstrations and the moving bands on a page: pen, sliders, pause button. They stop when out of view and wait for Play if you prefer less motion.
 import { demos } from './demos.js';
+import { motions } from './motion.js';
+import { load, save } from './store.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const DARK = { ink: '#f1eff7', soft: '#a5a1b3', line: '#3a3647', bg: '#08070d' };
 
-function pen(canvas) {
+function pen(canvas, fill) {
   const c = canvas.getContext('2d');
-  const colours = { ...DARK, u: getComputedStyle(canvas).color };
+  const css = getComputedStyle(canvas), colours = Object.fromEntries(Object.entries({ ink: 'fi', soft: 'fs', line: 'fl', bg: 'f', u: 'fa', v: 'fv' }).map(([k, name]) => [k, css.getPropertyValue(`--${name}`).trim()]));
   const p = { W: 640, H: 330 };
   const col = (k) => colours[k] ?? k;
   const trace = (pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
@@ -14,7 +15,7 @@ function pen(canvas) {
   Object.assign(p, {
     fit() {
       const w = canvas.clientWidth || 640, dpr = Math.min(2, devicePixelRatio || 1);
-      p.W = Math.max(330, w); p.H = Math.round(Math.min(380, Math.max(270, p.W * 0.5)));
+      p.W = Math.max(fill ? 280 : 330, w); p.H = fill ? Math.round(((canvas.parentElement.clientHeight || 300) * p.W) / w) : Math.round(Math.min(380, Math.max(270, p.W * 0.5)));
       const k = w / p.W; canvas.width = Math.round(w * dpr); canvas.height = Math.round(p.H * k * dpr); p.scale = k * dpr; canvas.style.height = `${p.H * k}px`;
     },
     clear() { c.setTransform(p.scale, 0, 0, p.scale, 0, 0); c.clearRect(0, 0, p.W, p.H); c.lineJoin = c.lineCap = 'round'; },
@@ -29,20 +30,21 @@ function pen(canvas) {
     glow(x, y, r, k) { c.shadowColor = col(k); c.shadowBlur = r * 3 * p.scale; p.dot(x, y, r, k); c.shadowBlur = 0; },
     arrow(x1, y1, x2, y2, k) { const a = Math.atan2(y2 - y1, x2 - x1), h = 7; p.line(x1, y1, x2, y2, k, 1.8); p.path([[x2 - h * Math.cos(a - 0.5), y2 - h * Math.sin(a - 0.5)], [x2, y2], [x2 - h * Math.cos(a + 0.5), y2 - h * Math.sin(a + 0.5)]], k, 1.8); },
     spring(x1, y1, x2, y2, k) { const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, n = 12; p.path([...Array(n + 1).keys()].map((i) => { const q = i / n, s = i && i < n ? (i % 2 ? 5 : -5) : 0; return [x1 + ux * L * q - uy * s, y1 + uy * L * q + ux * s]; }), k, 1.5); },
-    text(s, x, y, k = 'ink', align = 'left') { c.font = '14px Onest, Stix, sans-serif'; c.textAlign = align; c.fillStyle = col(k); const m = /^(.*)_(.)$/.exec(s); if (!m) { c.fillText(s, x, y); return; } c.textAlign = 'left'; c.fillText(m[1], x - 5, y); c.font = '10px Onest'; c.fillText(m[2], x + 1, y + 4); },
+    text(s, x, y, k = 'ink', align = 'left', size = 14, a = 1) { c.globalAlpha = a; c.font = `${size > 14 ? '600 ' : ''}${size}px Onest, Stix, sans-serif`; c.textAlign = align; c.fillStyle = col(k); const m = /^(.*)_(.)$/.exec(s); if (!m) { c.fillText(s, x, y); c.globalAlpha = 1; return; } c.textAlign = 'left'; c.fillText(m[1], x - 5, y); c.font = '10px Onest'; c.fillText(m[2], x + 1, y + 4); },
     tag(s) { c.font = '14px Onest, sans-serif'; const w = c.measureText(s).width; p.box(8, p.H - 36, w + 20, 28, 'bg', 0.85); p.text(s, 18, p.H - 17); },
     clip() { c.save(); c.beginPath(); c.rect(0, 0, p.W, p.H); c.clip(); }, unclip() { c.restore(); },
   });
   return p;
 }
 
-const stages = [...document.querySelectorAll('[data-demo]')].map((box) => {
-  const demo = demos[box.dataset.demo], canvas = box.querySelector('canvas'), p = pen(canvas), s = {};
+let quiet = load('quiet', calm.matches);
+const stages = [...document.querySelectorAll('[data-demo], [data-motion]')].map((box) => {
+  const band = box.dataset.motion, demo = band ? motions[band] : demos[box.dataset.demo], canvas = box.querySelector('canvas'), p = pen(canvas, Boolean(band)), s = {};
   const sliders = [...box.querySelectorAll('input[type=range]')], radios = [...box.querySelectorAll('input[type=radio]')], button = box.querySelector('[data-play]');
   for (const [key, , , , , start] of demo.set ?? []) s[key] = start;
   if (demo.pick) s[demo.pick[0]] = 0;
   Object.assign(s, demo.make?.(s));
-  const me = { playing: !demo.still && !calm.matches, seen: false, last: 0, owed: 0 };
+  const me = { band, playing: !demo.still && (band ? !quiet : !calm.matches), seen: false, last: 0, owed: 0 };
   const draw = () => { p.clear(); demo.draw(p, s); };
   const advance = (dt) => demo.step?.(s, dt, p);
   const gap = demo.rate ? 1 / demo.rate : 1 / 60;
@@ -59,8 +61,9 @@ const stages = [...document.querySelectorAll('[data-demo]')].map((box) => {
   for (const r of radios) r.addEventListener('change', () => { s[demo.pick[0]] = Number(r.value); if ('t' in s) s.t = 0; draw(); });
   button?.addEventListener('click', () => me.play(!me.playing));
   box.querySelector('[data-again]')?.addEventListener('click', () => { Object.assign(s, demo.make(s)); draw(); if (!me.playing) me.play(true); });
+  if (demo.hit) canvas.addEventListener('pointerdown', () => { demo.hit(s); if (!me.playing) { me.warm(); draw(); } });
   box.hidden = false;
-  p.fit(); if (calm.matches) me.warm(); if (button) button.textContent = me.playing ? 'Pause' : 'Play'; draw();
+  p.fit(); if (band || calm.matches) me.warm(); if (button) button.textContent = me.playing ? 'Pause' : 'Play'; draw();
   me.box = box; me.demo = demo; me.state = s;
   return me;
 });
@@ -69,11 +72,14 @@ let raf = 0;
 const moving = () => stages.some((m) => m.playing && m.seen && !m.demo.still);
 function loop(now) { raf = 0; for (const m of stages) m.frame(now); wake(); }
 function wake() { if (!raf && moving() && !document.hidden) raf = requestAnimationFrame(loop); }
-const look = new IntersectionObserver((list) => { for (const e of list) { const m = stages.find((x) => x.box === e.target); m.seen = e.isIntersecting; m.last = performance.now(); } wake(); }, { rootMargin: '80px' });
+const look = new IntersectionObserver((list) => { for (const e of list) { const m = stages.find((x) => x.box === e.target); m.seen = e.isIntersecting; m.last = performance.now(); } wake(); }, { rootMargin: '40px' });
 for (const m of stages) look.observe(m.box);
 addEventListener('visibilitychange', () => { for (const m of stages) m.last = performance.now(); wake(); });
 let width = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; for (const m of stages) m.size(); } });
 document.fonts?.ready.then(() => { for (const m of stages) if (!m.playing || m.demo.still) m.size(); });
 const everything = document.getElementById('all-motion');
-if (everything) { const label = () => { everything.textContent = stages.some((m) => m.playing) ? 'Pause them all' : 'Play them all'; }; everything.hidden = false; label(); everything.addEventListener('click', () => { const on = !stages.some((m) => m.playing); for (const m of stages) if (!m.demo.still) m.play(on); label(); }); }
+if (everything) { const own = stages.filter((m) => !m.band && !m.demo.still), label = () => { everything.textContent = own.some((m) => m.playing) ? 'Pause them all' : 'Play them all'; }; everything.hidden = false; label(); everything.addEventListener('click', () => { const on = !own.some((m) => m.playing); for (const m of own) m.play(on); label(); }); }
+// One button stops the moving bands on every page, and the choice is remembered.
+const hush = document.getElementById('hush');
+if (hush) { const label = () => { hush.textContent = quiet ? 'Play motion' : 'Pause motion'; }; hush.hidden = false; label(); hush.addEventListener('click', () => { quiet = !quiet; save('quiet', quiet); for (const m of stages) if (m.band) m.play(!quiet); label(); }); }

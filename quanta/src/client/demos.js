@@ -1,6 +1,6 @@
 /** The moving demonstrations. Each one is data and two functions, so the build can read the words and the browser can draw.
  *  set: sliders [key, label, min, max, step, start, unit]. make(s): starting state. step(s, dt): move on. draw(p, s, t): one frame.
- *  p is the pen in stage.js: p.W and p.H are the size, and colours are 'u' (unit), 'ink', 'soft' and 'line'. */
+ *  p is the pen in stage.js: p.W and p.H are the size, and colours are 'u' (the accent on the unit's field), 'ink', 'soft' and 'line'. */
 const { sin, cos, tan, PI, exp, sqrt, abs, min, max, floor, round, hypot, atan2, log, random, tanh, pow } = Math;
 const TAU = 2 * PI;
 const mod = (a, n) => ((a % n) + n) % n;

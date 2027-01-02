@@ -5,9 +5,14 @@ The study site at `quanta.zeromoonlabs.in`. CSIR-NET Physical Sciences comes fir
 - `node build.mjs` builds the site into `dist/`. It needs only Node.
 - `content/` holds everything a reader sees in a topic, one text file per unit, plus `links.txt` for free material elsewhere.
 - `src/math.mjs` sets the formulas. `src/plots.mjs` draws each graph from its real function.
+- `src/client/motion.js` draws the moving bands: one for the front page and one for each unit.
 - `src/client/demos.js` holds the moving demonstrations and `stage.js` runs them.
 - The rest of `src/client/` is the browser code. Progress stays in the browser under keys starting with `quanta.`.
 - `node test.mjs` checks the content and every link inside the site, after a build.
+
+## Colours
+
+Reading is on white. Moving pictures sit on a field of blue, red or green, set for each unit near the top of `public/style.css` and repeated in `build.mjs` for the browser's own bar. There is no dark theme on purpose.
 
 ## Writing a topic
 

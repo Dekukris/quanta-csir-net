@@ -28,11 +28,3 @@ for (const q of all('.q')) {
   });
   details.addEventListener('toggle', () => { if (details.open) show(); });
 }
-
-// The hydrogen lines on the front page.
-for (const line of all('.line')) line.addEventListener('click', () => {
-  const { n, nm, ev, colour } = line.dataset;
-  for (const l of all('.line')) l.setAttribute('aria-pressed', l === line);
-  document.getElementById('jump').innerHTML = `<i>n</i> = ${Number(n)} → 2`;
-  document.getElementById('photon').textContent = `An electron falls from level ${n} to level 2 and hydrogen gives out a ${colour} photon: ${nm} nm, ${ev} eV.`;
-});

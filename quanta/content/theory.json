@@ -1,0 +1,1516 @@
+[
+ {
+  "slug": "general-aptitude",
+  "name": "General Aptitude",
+  "about": "Number series, percentages, speed and work, probability, geometry and reasoning. This is Part A, the same for every CSIR-NET subject.",
+  "topics": [
+   {
+    "slug": "number-series-and-sequences",
+    "name": "Number Series and Sequences",
+    "points": [
+     "Check differences first (arithmetic), then ratios (geometric), then second differences (quadratic, e.g. n²+n).",
+     "Common patterns: squares, cubes, primes, Fibonacci (each term = sum of previous two), alternating series (two interleaved series).",
+     "Letter series: convert letters to positions A=1 … Z=26 and look for the same numeric pattern."
+    ],
+    "formulas": [
+     {
+      "name": "Sum of first n naturals",
+      "f": "Σn = n(n+1)/2",
+      "note": "Sum of squares: n(n+1)(2n+1)/6; cubes: [n(n+1)/2]²"
+     },
+     {
+      "name": "AP nth term / sum",
+      "f": "aₙ = a + (n−1)d ; Sₙ = n/2 [2a + (n−1)d]"
+     },
+     {
+      "name": "GP nth term / sum",
+      "f": "aₙ = arⁿ⁻¹ ; Sₙ = a(rⁿ−1)/(r−1) ; S_{∞} = a/(1−r), |r|<1"
+     }
+    ]
+   },
+   {
+    "slug": "percentages-profit-loss-and-ratio",
+    "name": "Percentages, Profit and Loss and Ratio",
+    "points": [
+     "Successive change of a% then b%: net = a + b + ab/100 (use signs). E.g. +20% then −20% → −4%.",
+     "If price rises x%, consumption must fall by 100x/(100+x)% to keep expenditure same.",
+     "Ratio problems: introduce a common multiplier k (quantities = 2k, 3k …) and solve.",
+     "CP/SP: Profit% = (SP−CP)/CP × 100. Discount is always on marked price."
+    ],
+    "formulas": [
+     {
+      "name": "Successive % change",
+      "f": "net% = a + b + ab/100",
+      "note": "works for discounts, growth, areas"
+     },
+     {
+      "name": "Simple / Compound interest",
+      "f": "SI = PRT/100 ; A = P(1 + r/100)ᵗ",
+      "note": "CI−SI (2 yrs) = P(r/100)²"
+     },
+     {
+      "name": "Mixture (alligation)",
+      "f": "cheap : dear = (d − m) : (m − c)",
+      "note": "m = mean price"
+     }
+    ]
+   },
+   {
+    "slug": "time-speed-distance-and-work",
+    "name": "Time, Speed, Distance and Work",
+    "points": [
+     "Average speed over equal distances = harmonic mean: 2v₁v₂/(v₁+v₂): NOT the arithmetic mean.",
+     "Relative speed: opposite directions add, same direction subtract. Train crossing a platform covers (train + platform) length.",
+     "Work: rates add. If A takes a days and B takes b days, together they take ab/(a+b) days.",
+     "Pipes: outlet pipe contributes negative rate.",
+     "Boats: downstream v+u, upstream v−u; stream speed u = (down − up)/2."
+    ],
+    "formulas": [
+     {
+      "name": "Average speed (equal distances)",
+      "f": "v_avg = 2v₁v₂/(v₁+v₂)"
+     },
+     {
+      "name": "Work together",
+      "f": "T = ab/(a+b)",
+      "note": "3 workers: abc/(ab+bc+ca)"
+     },
+     {
+      "name": "Clock angle",
+      "f": "θ = |30H − 5.5M|",
+      "note": "minute hand 6°/min, hour hand 0.5°/min"
+     }
+    ]
+   },
+   {
+    "slug": "probability-and-combinatorics",
+    "name": "Probability and Combinatorics",
+    "points": [
+     "P(at least one) = 1 − P(none). Fastest route for 'at least' questions.",
+     "Independent events multiply; mutually exclusive events add.",
+     "Arrangements of a word with repeated letters: n!/(p!·q!…).",
+     "Two dice: 36 outcomes; sum s (2–7) has (s−1) ways, sum s (8–12) has (13−s) ways."
+    ],
+    "formulas": [
+     {
+      "name": "Permutations / Combinations",
+      "f": "ⁿPᵣ = n!/(n−r)! ; ⁿCᵣ = n!/[r!(n−r)!]",
+      "note": "ⁿCᵣ = ⁿCₙ₋ᵣ"
+     },
+     {
+      "name": "Binomial probability",
+      "f": "P(k) = ⁿCₖ pᵏ(1−p)ⁿ⁻ᵏ",
+      "note": "mean np, variance np(1−p)"
+     },
+     {
+      "name": "At least one success",
+      "f": "P = 1 − (1−p)ⁿ"
+     }
+    ]
+   },
+   {
+    "slug": "geometry-and-mensuration",
+    "name": "Geometry and Mensuration",
+    "points": [
+     "Largest rectangle inscribed in a circle is a square; largest triangle in a circle is equilateral.",
+     "Painted cube n×n×n: 3 faces → 8 (corners), 2 faces → 12(n−2), 1 face → 6(n−2)², none → (n−2)³.",
+     "Angles: sum of interior angles of n-gon = (n−2)×180°. Each angle of regular hexagon = 120°.",
+     "Similar figures: areas scale as (ratio)², volumes as (ratio)³."
+    ],
+    "formulas": [
+     {
+      "name": "Circle / Sphere",
+      "f": "A = πr², C = 2πr ; V = 4πr³/3, S = 4πr²"
+     },
+     {
+      "name": "Cylinder / Cone",
+      "f": "V = πr²h ; V = πr²h/3, slant ℓ = √(r²+h²)"
+     },
+     {
+      "name": "Squares on n×n board",
+      "f": "Σk² = n(n+1)(2n+1)/6",
+      "note": "chessboard (8×8): 204 squares, 1296 rectangles"
+     }
+    ]
+   },
+   {
+    "slug": "logical-reasoning-and-data-interpretation",
+    "name": "Logical Reasoning and Data Interpretation",
+    "points": [
+     "Blood relations: draw a family tree symbolically (△ male, ○ female): never solve in your head.",
+     "Direction sense: track (x,y) displacement; final distance = √(x²+y²).",
+     "Calendar: odd days method: ordinary year shifts weekday by 1, leap year by 2.",
+     "DI: read axis labels & units first; estimate before calculating; percentages of percentages trip most people.",
+     "Venn diagrams: |A∪B| = |A| + |B| − |A∩B|; use it for 'both/only/neither' counting."
+    ],
+    "formulas": [
+     {
+      "name": "Inclusion–Exclusion (3 sets)",
+      "f": "|A∪B∪C| = Σ|A| − Σ|A∩B| + |A∩B∩C|"
+     },
+     {
+      "name": "Handshakes / matches",
+      "f": "ⁿC₂ = n(n−1)/2",
+      "note": "round-robin games among n players"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "mathematical-physics",
+  "name": "Mathematical Physics",
+  "about": "Vector calculus, matrices, complex analysis, special functions, transforms and probability: the tools every other unit uses.",
+  "topics": [
+   {
+    "slug": "vector-calculus",
+    "name": "Vector Calculus",
+    "points": [
+     "∇·(∇×A) = 0 and ∇×(∇f) = 0: identically. Any curl-free field is a gradient; any divergence-free field is a curl.",
+     "∇·(r̂/r²) = 4πδ³(r): zero everywhere except the origin: the key to Gauss's law.",
+     "Gauss (divergence) theorem converts volume ↔ surface integrals; Stokes converts surface ↔ line integrals.",
+     "In curvilinear coordinates remember the scale factors: spherical (1, r, r sinθ), cylindrical (1, ρ, 1)."
+    ],
+    "formulas": [
+     {
+      "name": "Divergence theorem",
+      "f": "∮ₛ A·da = ∫ᵥ (∇·A) dV"
+     },
+     {
+      "name": "Stokes' theorem",
+      "f": "∮ A·dl = ∫ₛ (∇×A)·da"
+     },
+     {
+      "name": "Laplacian (spherical, radial)",
+      "f": "∇²f = (1/r²) ∂/∂r (r² ∂f/∂r) + angular terms",
+      "note": "∇²(1/r) = −4πδ³(r)"
+     },
+     {
+      "name": "BAC–CAB rule",
+      "f": "A×(B×C) = B(A·C) − C(A·B)"
+     }
+    ]
+   },
+   {
+    "slug": "linear-algebra-and-matrices",
+    "name": "Linear Algebra and Matrices",
+    "points": [
+     "Trace = sum of eigenvalues; determinant = product of eigenvalues (works even when not diagonalisable, via characteristic polynomial).",
+     "Hermitian matrices: real eigenvalues, orthogonal eigenvectors. Unitary: eigenvalues on unit circle |λ|=1.",
+     "Pauli matrices: σᵢσⱼ = δᵢⱼI + iεᵢⱼₖσₖ; each has eigenvalues ±1, trace 0, det −1.",
+     "Similar matrices share eigenvalues, trace, determinant and rank.",
+     "Cayley–Hamilton: every matrix satisfies its own characteristic equation: use it to compute high powers or inverses."
+    ],
+    "formulas": [
+     {
+      "name": "Eigenvalue equation",
+      "f": "det(A − λI) = 0"
+     },
+     {
+      "name": "Pauli algebra",
+      "f": "[σᵢ,σⱼ] = 2iεᵢⱼₖσₖ ; {σᵢ,σⱼ} = 2δᵢⱼI",
+      "note": "σᵢ² = I"
+     },
+     {
+      "name": "2×2 eigenvalues",
+      "f": "λ = ½[T ± √(T² − 4D)]",
+      "note": "T = trace, D = det"
+     }
+    ]
+   },
+   {
+    "slug": "complex-analysis",
+    "name": "Complex Analysis",
+    "points": [
+     "Analytic ⇔ Cauchy–Riemann: uₓ = v_y, u_y = −vₓ. Real & imaginary parts are harmonic.",
+     "Residue at simple pole z₀ of f = g/h: g(z₀)/h′(z₀). At pole of order m: differentiate (m−1) times.",
+     "Contour trick: ∫₀^∞ dx/(x²+a²) = π/2a. Jordan's lemma closes contours for eⁱᵏˣ factors (upper half plane if k>0).",
+     "Number of zeros − poles inside contour = (1/2πi)∮ f′/f dz (argument principle)."
+    ],
+    "formulas": [
+     {
+      "name": "Cauchy integral formula",
+      "f": "f(z₀) = (1/2πi) ∮ f(z)/(z−z₀) dz",
+      "note": "fⁿ(z₀) = n!/(2πi) ∮ f/(z−z₀)ⁿ⁺¹ dz"
+     },
+     {
+      "name": "Residue theorem",
+      "f": "∮ f dz = 2πi Σ Res(f)"
+     },
+     {
+      "name": "Standard integral",
+      "f": "∫₋∞^∞ dx/(x²+a²) = π/a",
+      "note": "Res of 1/(z²+a²) at ia is 1/2ia"
+     }
+    ]
+   },
+   {
+    "slug": "differential-equations-and-special-functions",
+    "name": "Differential Equations and Special Functions",
+    "points": [
+     "Second solutions & singular points: x=0 is a regular singular point if xP(x), x²Q(x) analytic (Frobenius applies).",
+     "Legendre Pₗ(x): orthogonal on [−1,1] with weight 1, Pₗ(1)=1. Generating function is the multipole expansion.",
+     "Hermite ↔ harmonic oscillator; Laguerre ↔ hydrogen radial; Bessel ↔ cylindrical problems; spherical harmonics ↔ angular part of ∇².",
+     "Sturm–Liouville: eigenfunctions with different eigenvalues are orthogonal with weight w(x)."
+    ],
+    "formulas": [
+     {
+      "name": "Legendre orthogonality",
+      "f": "∫₋₁¹ Pₗ Pₘ dx = 2δₗₘ/(2l+1)"
+     },
+     {
+      "name": "Legendre generating fn",
+      "f": "(1 − 2xt + t²)^{−1/2} = Σ Pₗ(x) tˡ",
+      "note": "basis of multipole expansion"
+     },
+     {
+      "name": "Rodrigues (Legendre)",
+      "f": "Pₗ(x) = (1/2ˡl!) dˡ/dxˡ (x²−1)ˡ"
+     },
+     {
+      "name": "Gamma function",
+      "f": "Γ(n+1) = nΓ(n) = n! ; Γ(1/2) = √π"
+     }
+    ]
+   },
+   {
+    "slug": "fourier-and-laplace-transforms",
+    "name": "Fourier and Laplace Transforms",
+    "points": [
+     "Fourier transform of a Gaussian is a Gaussian: width in x and width in k are inversely related (Δx·Δk ~ 1): the uncertainty principle in disguise.",
+     "Derivative rule: FT[f′(x)] = ik F(k); turns ODEs into algebra.",
+     "Convolution theorem: FT of a convolution = product of FTs.",
+     "Laplace transform handles initial value problems: L[f′] = sF(s) − f(0).",
+     "Parseval: total power is the same in time and frequency domain."
+    ],
+    "formulas": [
+     {
+      "name": "Fourier pair",
+      "f": "F(k) = ∫ f(x) e^{−ikx} dx ; f(x) = (1/2π) ∫ F(k) e^{ikx} dk"
+     },
+     {
+      "name": "Gaussian FT",
+      "f": "e^{−ax²} → √(π/a) · e^{−k²/4a}"
+     },
+     {
+      "name": "Useful Laplace",
+      "f": "L[tⁿ] = n!/sⁿ⁺¹ ; L[e^{at}] = 1/(s−a) ; L[sin ωt] = ω/(s²+ω²)"
+     },
+     {
+      "name": "Dirac delta",
+      "f": "δ(x) = (1/2π) ∫ e^{ikx} dk ; δ(ax) = δ(x)/|a|",
+      "note": "δ(f(x)) = Σ δ(x−xᵢ)/|f′(xᵢ)|"
+     }
+    ]
+   },
+   {
+    "slug": "probability-and-statistics",
+    "name": "Probability and Statistics",
+    "points": [
+     "Poisson: events at constant rate; mean = variance = λ. Limit of binomial for large n, small p.",
+     "Gaussian: 68–95–99.7% within 1σ–2σ–3σ.",
+     "Central limit theorem: sum of many independent variables → Gaussian, σ of mean = σ/√N.",
+     "Propagation of errors: add relative errors in quadrature for products/quotients."
+    ],
+    "formulas": [
+     {
+      "name": "Poisson distribution",
+      "f": "P(k) = λᵏe^{−λ}/k!",
+      "note": "mean = variance = λ"
+     },
+     {
+      "name": "Gaussian",
+      "f": "P(x) = (1/σ√2π) e^{−(x−μ)²/2σ²}"
+     },
+     {
+      "name": "Error propagation",
+      "f": "(δf/f)² = (δx/x)² + (δy/y)²  for f = xy or x/y",
+      "note": "f = xⁿ → δf/f = n δx/x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "classical-mechanics",
+  "name": "Classical Mechanics",
+  "about": "Rotation, Lagrangians and Hamiltonians, central forces, small oscillations and special relativity.",
+  "topics": [
+   {
+    "slug": "newtonian-and-rotational-dynamics",
+    "name": "Newtonian and Rotational Dynamics",
+    "points": [
+     "Work–energy theorem: W_net = ΔKE. Conservative force ⇔ ∇×F = 0 ⇔ F = −∇V.",
+     "Moment of inertia: solid sphere 2/5 MR², hollow sphere 2/3 MR², disc ½MR², rod (centre) ML²/12, rod (end) ML²/3.",
+     "Parallel axis: I = I_cm + Md². Perpendicular axis (laminar): I_z = I_x + I_y.",
+     "Rolling without slipping: v = ωR; KE = ½mv²(1 + k²/R²) where I = mk²."
+    ],
+    "formulas": [
+     {
+      "name": "Angular momentum and torque",
+      "f": "L = r × p ; τ = dL/dt",
+      "note": "central force ⇒ L conserved"
+     },
+     {
+      "name": "Rolling on incline",
+      "f": "a = g sinθ / (1 + I/mR²)",
+      "note": "sphere beats disc beats hoop"
+     },
+     {
+      "name": "Escape velocity",
+      "f": "v_esc = √(2GM/R)",
+      "note": "11.2 km/s for Earth"
+     }
+    ]
+   },
+   {
+    "slug": "lagrangian-and-hamiltonian-formalism",
+    "name": "Lagrangian and Hamiltonian Formalism",
+    "points": [
+     "L = T − V; Euler–Lagrange: d/dt(∂L/∂q̇) − ∂L/∂q = 0.",
+     "Cyclic coordinate (q absent from L) ⇒ conjugate momentum p = ∂L/∂q̇ is conserved.",
+     "H = Σ pq̇ − L. If L has no explicit time dependence, H is conserved; if also T is quadratic in q̇, then H = T + V = E.",
+     "Poisson brackets: {q,p} = 1; dA/dt = {A,H} + ∂A/∂t. {A,H} = 0 ⇒ A conserved.",
+     "Canonical transformation preserves Poisson brackets; generating functions link old & new variables."
+    ],
+    "formulas": [
+     {
+      "name": "Euler–Lagrange",
+      "f": "d/dt(∂L/∂q̇ᵢ) = ∂L/∂qᵢ"
+     },
+     {
+      "name": "Hamilton's equations",
+      "f": "q̇ = ∂H/∂p ; ṗ = −∂H/∂q"
+     },
+     {
+      "name": "Fundamental Poisson brackets",
+      "f": "{qᵢ,pⱼ} = δᵢⱼ ; {qᵢ,qⱼ} = {pᵢ,pⱼ} = 0",
+      "note": "{Lₓ,L_y} = L_z"
+     },
+     {
+      "name": "Charged particle Lagrangian",
+      "f": "L = ½mv² − qφ + q v·A",
+      "note": "p = mv + qA (canonical ≠ kinetic!)"
+     }
+    ]
+   },
+   {
+    "slug": "central-forces-and-orbits",
+    "name": "Central Forces and Orbits",
+    "points": [
+     "Reduce two-body to one body of reduced mass μ = m₁m₂/(m₁+m₂) moving in V(r).",
+     "Effective potential V_eff = V(r) + L²/2μr²; circular orbit at minimum of V_eff.",
+     "Kepler: bound orbits are ellipses; E < 0 bound, E = 0 parabola, E > 0 hyperbola. T² ∝ a³.",
+     "Closed orbits only for V ∝ r² and V ∝ −1/r (Bertrand's theorem).",
+     "Stable circular orbit for F ∝ −rⁿ requires n > −3."
+    ],
+    "formulas": [
+     {
+      "name": "Effective potential",
+      "f": "V_eff(r) = V(r) + L²/(2μr²)"
+     },
+     {
+      "name": "Kepler energy",
+      "f": "E = −GMm/2a",
+      "note": "a = semi-major axis"
+     },
+     {
+      "name": "Orbit equation",
+      "f": "d²u/dθ² + u = −μF(1/u)/(L²u²),  u = 1/r"
+     },
+     {
+      "name": "Virial theorem",
+      "f": "2⟨T⟩ = n⟨V⟩ for V ∝ rⁿ",
+      "note": "gravity: 2⟨T⟩ = −⟨V⟩, E = −⟨T⟩"
+     }
+    ]
+   },
+   {
+    "slug": "small-oscillations-and-normal-modes",
+    "name": "Small Oscillations and Normal Modes",
+    "points": [
+     "Expand V about minimum: ω = √(V″(x₀)/m).",
+     "N coupled oscillators → N normal modes; solve det(V − ω²T) = 0.",
+     "Two identical coupled pendula: symmetric mode ω₁ = √(g/l), antisymmetric ω₂ = √(g/l + 2k/m).",
+     "Damped oscillator: underdamped ω′ = √(ω₀² − γ²); quality factor Q = ω₀/2γ.",
+     "Driven oscillator: amplitude resonance at ω = √(ω₀² − 2γ²); velocity/power resonance exactly at ω₀."
+    ],
+    "formulas": [
+     {
+      "name": "Damped oscillator",
+      "f": "x(t) = A e^{−γt} cos(ω′t + φ)",
+      "note": "γ = b/2m"
+     },
+     {
+      "name": "Resonance amplitude",
+      "f": "A(ω) = F₀/m / √[(ω₀²−ω²)² + 4γ²ω²]"
+     },
+     {
+      "name": "Q factor",
+      "f": "Q = ω₀/Δω = ω₀/2γ",
+      "note": "energy decays as e^{−ω₀t/Q}"
+     }
+    ]
+   },
+   {
+    "slug": "special-relativity",
+    "name": "Special Relativity",
+    "points": [
+     "Time dilation Δt = γΔτ; length contraction L = L₀/γ. Moving clocks run slow, moving rods shrink along motion.",
+     "Velocity addition: u′ = (u − v)/(1 − uv/c²): never exceeds c.",
+     "Invariant: E² − (pc)² = (mc²)². Photon: E = pc.",
+     "Relativistic Doppler: ν = ν₀√[(1+β)/(1−β)] for approach.",
+     "Kinetic energy T = (γ−1)mc²; for v≪c reduces to ½mv²."
+    ],
+    "formulas": [
+     {
+      "name": "Lorentz factor",
+      "f": "γ = 1/√(1−v²/c²)"
+     },
+     {
+      "name": "Energy–momentum",
+      "f": "E = γmc² ; p = γmv ; E² = p²c² + m²c⁴"
+     },
+     {
+      "name": "Velocity addition",
+      "f": "u′ = (u+v)/(1+uv/c²)"
+     },
+     {
+      "name": "Invariant interval",
+      "f": "s² = c²t² − x²",
+      "note": "same in all inertial frames"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "electromagnetic-theory",
+  "name": "Electromagnetic Theory",
+  "about": "Electrostatics, magnetostatics, Maxwell’s equations, waves in media and radiation.",
+  "topics": [
+   {
+    "slug": "electrostatics",
+    "name": "Electrostatics",
+    "points": [
+     "Gauss's law shines with symmetry: sphere E ∝ 1/r² outside, ∝ r inside (uniform); infinite line E = λ/2πε₀ρ; infinite sheet E = σ/2ε₀ (constant!).",
+     "Conductor: E inside = 0, field just outside = σ/ε₀ n̂, surface is equipotential.",
+     "Method of images: charge q at d above grounded plane → image −q at −d; force = −q²/4πε₀(2d)².",
+     "Multipole expansion: monopole 1/r, dipole 1/r², quadrupole 1/r³. Dipole field falls as 1/r³.",
+     "Energy density u = ε₀E²/2; capacitor energy ½CV²."
+    ],
+    "formulas": [
+     {
+      "name": "Gauss's law",
+      "f": "∮ E·da = Q_enc/ε₀ ; ∇·E = ρ/ε₀"
+     },
+     {
+      "name": "Dipole potential and field",
+      "f": "V = p cosθ/4πε₀r² ; E ∝ (2cosθ r̂ + sinθ θ̂)/r³"
+     },
+     {
+      "name": "Poisson / Laplace",
+      "f": "∇²V = −ρ/ε₀ ; ∇²V = 0",
+      "note": "uniqueness theorem justifies images"
+     },
+     {
+      "name": "Parallel plate capacitor",
+      "f": "C = ε₀εᵣA/d",
+      "note": "dielectric multiplies C by εᵣ"
+     }
+    ]
+   },
+   {
+    "slug": "magnetostatics",
+    "name": "Magnetostatics",
+    "points": [
+     "Biot–Savart for loops/segments; Ampère's law for symmetry: solenoid B = μ₀nI inside (0 outside), toroid B = μ₀NI/2πr.",
+     "No magnetic monopoles: ∇·B = 0 always; B lines close on themselves.",
+     "Force on wire F = IL×B; between parallel wires: μ₀I₁I₂/2πd per length (parallel currents attract).",
+     "Vector potential B = ∇×A; Coulomb gauge ∇·A = 0.",
+     "Magnetic dipole: τ = m×B, U = −m·B, m = IA."
+    ],
+    "formulas": [
+     {
+      "name": "Biot–Savart",
+      "f": "dB = (μ₀/4π) I dl×r̂ / r²",
+      "note": "circular loop centre: B = μ₀I/2R"
+     },
+     {
+      "name": "Ampère's law",
+      "f": "∮ B·dl = μ₀ I_enc",
+      "note": "+ μ₀ε₀ dΦ_E/dt (Maxwell's fix)"
+     },
+     {
+      "name": "Cyclotron motion",
+      "f": "r = mv/qB ; ω_c = qB/m",
+      "note": "frequency independent of speed (non-rel.)"
+     }
+    ]
+   },
+   {
+    "slug": "maxwells-equations-and-em-waves",
+    "name": "Maxwell's Equations and EM Waves",
+    "points": [
+     "The four equations in vacuum give wave equation with c = 1/√(μ₀ε₀).",
+     "Plane wave: E ⊥ B ⊥ k; |E| = c|B|; energy shared equally between E and B fields.",
+     "Poynting vector S = E×B/μ₀ gives energy flux; intensity I = ε₀cE₀²/2.",
+     "Radiation pressure: P = I/c (absorber), 2I/c (perfect reflector).",
+     "Boundary conditions: E∥ and B⊥ continuous; D⊥ jumps by σ_f, H∥ jumps by K_f."
+    ],
+    "formulas": [
+     {
+      "name": "Maxwell (differential)",
+      "f": "∇·E=ρ/ε₀, ∇·B=0, ∇×E=−∂B/∂t, ∇×B=μ₀J+μ₀ε₀∂E/∂t"
+     },
+     {
+      "name": "Wave equation",
+      "f": "∇²E = μ₀ε₀ ∂²E/∂t²",
+      "note": "v = c/n, n = √(εᵣμᵣ)"
+     },
+     {
+      "name": "Poynting / intensity",
+      "f": "S = (E×B)/μ₀ ; ⟨S⟩ = ε₀cE₀²/2"
+     }
+    ]
+   },
+   {
+    "slug": "waves-in-media-reflection-and-polarization",
+    "name": "Waves in Media, Reflection and Polarization",
+    "points": [
+     "In a conductor waves damp with skin depth δ = √(2/μσω): good conductors expel high-frequency fields.",
+     "Brewster angle tanθ_B = n₂/n₁: reflected light fully s-polarized. For glass (n=1.5), θ_B ≈ 56.3°.",
+     "Total internal reflection beyond θ_c = sin⁻¹(n₂/n₁); evanescent wave decays exponentially.",
+     "Normal-incidence reflectance R = [(n₁−n₂)/(n₁+n₂)]²: 4% per glass–air surface.",
+     "Dispersion: group velocity v_g = dω/dk carries energy/information; v_p = ω/k can exceed c."
+    ],
+    "formulas": [
+     {
+      "name": "Skin depth",
+      "f": "δ = √(2/μσω)",
+      "note": "smaller for better conductors & higher ω"
+     },
+     {
+      "name": "Brewster angle",
+      "f": "tan θ_B = n₂/n₁",
+      "note": "θ_B + θ_refr = 90°"
+     },
+     {
+      "name": "Group / phase velocity",
+      "f": "v_g = dω/dk ; v_p = ω/k",
+      "note": "v_g v_p = c² in waveguide/plasma"
+     },
+     {
+      "name": "Plasma frequency",
+      "f": "ωₚ² = ne²/mε₀",
+      "note": "ω < ωₚ ⇒ wave reflected (ionosphere)"
+     }
+    ]
+   },
+   {
+    "slug": "radiation-and-potentials",
+    "name": "Radiation and Potentials",
+    "points": [
+     "Accelerating charges radiate: Larmor P = q²a²/6πε₀c³. No radiation for uniform velocity.",
+     "Dipole radiation power ∝ ω⁴ (Rayleigh scattering, blue sky); pattern ∝ sin²θ, zero along dipole axis.",
+     "Gauge freedom: A → A + ∇χ, V → V − ∂χ/∂t leaves E, B unchanged. Lorenz gauge symmetrises the wave equations.",
+     "Retarded potentials: fields respond after delay r/c: causality built into electrodynamics.",
+     "E and B mix under Lorentz transformation; E·B and E² − c²B² are the invariants."
+    ],
+    "formulas": [
+     {
+      "name": "Larmor power",
+      "f": "P = q²a² / 6πε₀c³",
+      "note": "relativistic: multiply by γ⁶ (linear acc.)"
+     },
+     {
+      "name": "Dipole radiation",
+      "f": "⟨P⟩ = μ₀ p₀² ω⁴ / 12πc",
+      "note": "∝ ω⁴: why sky is blue"
+     },
+     {
+      "name": "Lorenz gauge",
+      "f": "∇·A + (1/c²) ∂V/∂t = 0"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "quantum-mechanics",
+  "name": "Quantum Mechanics",
+  "about": "Operators, one-dimensional potentials, the oscillator, angular momentum, hydrogen, perturbation theory and identical particles.",
+  "topics": [
+   {
+    "slug": "formalism-and-operators",
+    "name": "Formalism and Operators",
+    "points": [
+     "Observables ↔ Hermitian operators: real eigenvalues, orthogonal eigenstates, complete basis.",
+     "[x̂, p̂] = iħ ⇒ Δx·Δp ≥ ħ/2. Generalised: ΔAΔB ≥ |⟨[A,B]⟩|/2.",
+     "Compatible observables (commuting operators) share eigenstates and can be known simultaneously.",
+     "Time evolution: iħ ∂ψ/∂t = Ĥψ; stationary states pick up phase e^{−iEt/ħ}.",
+     "Ehrenfest: d⟨x⟩/dt = ⟨p⟩/m, d⟨p⟩/dt = −⟨∂V/∂x⟩: classical equations for expectation values.",
+     "Probability current j = (ħ/m) Im(ψ*∇ψ) satisfies continuity with |ψ|²."
+    ],
+    "formulas": [
+     {
+      "name": "Canonical commutator",
+      "f": "[x̂, p̂] = iħ",
+      "note": "p̂ = −iħ ∂/∂x"
+     },
+     {
+      "name": "Uncertainty (general)",
+      "f": "ΔA·ΔB ≥ ½|⟨[Â,B̂]⟩|"
+     },
+     {
+      "name": "Expectation value",
+      "f": "⟨Â⟩ = ⟨ψ|Â|ψ⟩ = ∫ψ*Âψ dx"
+     },
+     {
+      "name": "Time evolution of ⟨A⟩",
+      "f": "d⟨A⟩/dt = (i/ħ)⟨[Ĥ,Â]⟩ + ⟨∂Â/∂t⟩",
+      "note": "[Ĥ,Â]=0 ⇒ conserved"
+     }
+    ]
+   },
+   {
+    "slug": "one-dimensional-potentials",
+    "name": "One-Dimensional Potentials",
+    "points": [
+     "Infinite well (width L): Eₙ = n²π²ħ²/2mL², nodes = n−1, no zero-energy state.",
+     "Finite symmetric well: always at least one bound state in 1D, and a finite number of levels.",
+     "Step/barrier: reflection even when E > V₀; tunnelling when E < V₀ with T ≈ e^{−2κa}, κ = √(2m(V₀−E))/ħ.",
+     "Delta potential −αδ(x): exactly one bound state, E = −mα²/2ħ².",
+     "Parity: symmetric V(x) ⇒ eigenstates alternate even/odd; ground state has no nodes."
+    ],
+    "formulas": [
+     {
+      "name": "Infinite square well",
+      "f": "Eₙ = n²π²ħ²/(2mL²) ; ψₙ = √(2/L) sin(nπx/L)"
+     },
+     {
+      "name": "Tunnelling probability",
+      "f": "T ≈ e^{−2κa},  κ = √(2m(V₀−E))/ħ",
+      "note": "basis of α-decay, STM"
+     },
+     {
+      "name": "Delta-well bound state",
+      "f": "E = −mα²/2ħ²",
+      "note": "unique bound state"
+     }
+    ]
+   },
+   {
+    "slug": "harmonic-oscillator",
+    "name": "Harmonic Oscillator",
+    "points": [
+     "Eₙ = (n + ½)ħω: evenly spaced ladder; zero-point energy ħω/2.",
+     "Ladder operators: a|n⟩ = √n|n−1⟩, a†|n⟩ = √(n+1)|n+1⟩, H = ħω(a†a + ½).",
+     "⟨x⟩ = ⟨p⟩ = 0 in |n⟩; ⟨x²⟩ = (n+½)ħ/mω; virial: ⟨T⟩ = ⟨V⟩ = E/2.",
+     "Coherent states (eigenstates of a) are minimum-uncertainty wavepackets that oscillate classically.",
+     "3D isotropic oscillator: E = (n + 3/2)ħω, degeneracy (n+1)(n+2)/2."
+    ],
+    "formulas": [
+     {
+      "name": "Energy levels",
+      "f": "Eₙ = (n + ½)ħω"
+     },
+     {
+      "name": "Ladder algebra",
+      "f": "[a, a†] = 1 ; x = √(ħ/2mω)(a+a†)"
+     },
+     {
+      "name": "Matrix elements",
+      "f": "⟨n|x|n±1⟩ ≠ 0 only",
+      "note": "selection rule Δn = ±1 for dipole"
+     }
+    ]
+   },
+   {
+    "slug": "angular-momentum-spin-and-hydrogen",
+    "name": "Angular Momentum, Spin and Hydrogen",
+    "points": [
+     "L²|l,m⟩ = l(l+1)ħ²|l,m⟩; L_z|l,m⟩ = mħ|l,m⟩; m = −l…+l (2l+1 values).",
+     "Spin-½: any component measures ±ħ/2; Pauli matrices represent S = ħσ/2.",
+     "Addition: j = |j₁−j₂| … j₁+j₂. Two spin-½: singlet (S=0, antisym) + triplet (S=1, sym).",
+     "Hydrogen: Eₙ = −13.6/n² eV, degeneracy n² (2n² with spin). Bohr radius a₀ = 0.529 Å.",
+     "⟨r⟩ for ground state = 3a₀/2; most probable r = a₀.",
+     "Selection rules (E1): Δl = ±1, Δm = 0,±1."
+    ],
+    "formulas": [
+     {
+      "name": "Angular momentum algebra",
+      "f": "[Lₓ, L_y] = iħL_z (cyclic)",
+      "note": "[L², Lᵢ] = 0"
+     },
+     {
+      "name": "Hydrogen energies",
+      "f": "Eₙ = −13.6 eV/n² = −me⁴/(2ħ²n²)·(1/4πε₀)²",
+      "note": "degeneracy n²"
+     },
+     {
+      "name": "Ladder for L",
+      "f": "L±|l,m⟩ = ħ√(l(l+1) − m(m±1)) |l,m±1⟩"
+     },
+     {
+      "name": "Bohr radius",
+      "f": "a₀ = 4πε₀ħ²/me² ≈ 0.529 Å",
+      "note": "rₙ = n²a₀"
+     }
+    ]
+   },
+   {
+    "slug": "approximation-methods",
+    "name": "Approximation Methods",
+    "points": [
+     "1st-order perturbation: E⁽¹⁾ = ⟨n|H′|n⟩: just the expectation value in the unperturbed state.",
+     "2nd order: E⁽²⁾ = Σ |⟨m|H′|n⟩|²/(Eₙ−Eₘ); always lowers the ground state.",
+     "Degenerate case: diagonalise H′ within the degenerate subspace first.",
+     "Variational principle: ⟨H⟩ in any trial state ≥ E_ground: best for ground-state estimates.",
+     "WKB: bound states via ∮p dx = (n+½)h; tunnelling T ≈ exp(−2∫κ dx).",
+     "Fermi's golden rule: transition rate = (2π/ħ)|⟨f|H′|i⟩|² ρ(E_f)."
+    ],
+    "formulas": [
+     {
+      "name": "Perturbation corrections",
+      "f": "E⁽¹⁾ = ⟨n|H′|n⟩ ; E⁽²⁾ = Σ_{m≠n} |H′ₘₙ|²/(Eₙ−Eₘ)"
+     },
+     {
+      "name": "Variational bound",
+      "f": "E₀ ≤ ⟨ψ_trial|H|ψ_trial⟩"
+     },
+     {
+      "name": "Fermi golden rule",
+      "f": "Γ = (2π/ħ) |⟨f|H′|i⟩|² ρ(E_f)"
+     }
+    ]
+   },
+   {
+    "slug": "identical-particles",
+    "name": "Identical Particles",
+    "points": [
+     "Bosons (integer spin): symmetric total wavefunction. Fermions (half-integer): antisymmetric ⇒ Pauli exclusion.",
+     "Total ψ = (space)×(spin): for two electrons, symmetric space ⇒ singlet spin, antisymmetric space ⇒ triplet.",
+     "Exchange 'force': fermions avoid each other (higher energy), bosons bunch.",
+     "N fermions in a well fill levels pairwise from the bottom (Fermi sea)."
+    ],
+    "formulas": [
+     {
+      "name": "Slater determinant",
+      "f": "ψ = (1/√N!) det[φᵢ(xⱼ)]",
+      "note": "antisymmetrises automatically"
+     },
+     {
+      "name": "Two-particle symmetrisation",
+      "f": "ψ± = [φₐ(1)φ_b(2) ± φ_b(1)φₐ(2)]/√2",
+      "note": "+ boson, − fermion"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "thermodynamics-statistical-physics",
+  "name": "Thermodynamics and Statistical Physics",
+  "about": "The laws, potentials and Maxwell relations, kinetic theory, partition functions and quantum statistics.",
+  "topics": [
+   {
+    "slug": "laws-and-thermodynamic-potentials",
+    "name": "Laws and Thermodynamic Potentials",
+    "points": [
+     "First law: dU = δQ − δW. Second law: dS ≥ δQ/T (equality for reversible).",
+     "Carnot efficiency η = 1 − T_c/T_h is the maximum between two reservoirs: engine-independent.",
+     "Potentials: U(S,V), H = U+PV (S,P), F = U−TS (T,V), G = H−TS (T,P). Spontaneity at constant T,P: ΔG < 0.",
+     "Legendre transforms connect them; each is minimised at equilibrium under its natural variables.",
+     "Third law: S → 0 as T → 0 (perfect crystal); heat capacities vanish at T = 0."
+    ],
+    "formulas": [
+     {
+      "name": "Carnot efficiency / COP",
+      "f": "η = 1 − T_c/T_h ; COP_fridge = T_c/(T_h−T_c)",
+      "note": "temperatures in kelvin!"
+     },
+     {
+      "name": "Fundamental relations",
+      "f": "dU = TdS − PdV ; dG = −SdT + VdP"
+     },
+     {
+      "name": "Adiabatic ideal gas",
+      "f": "PV^γ = const ; TV^{γ−1} = const",
+      "note": "γ = 5/3 mono, 7/5 diatomic"
+     },
+     {
+      "name": "Entropy of ideal gas",
+      "f": "ΔS = nCᵥln(T₂/T₁) + nR ln(V₂/V₁)",
+      "note": "mixing two different gases: 2nR ln2"
+     }
+    ]
+   },
+   {
+    "slug": "maxwell-relations-and-response-functions",
+    "name": "Maxwell Relations and Response Functions",
+    "points": [
+     "Read Maxwell relations off the potentials: e.g. from dF: (∂S/∂V)_T = (∂P/∂T)_V.",
+     "Cₚ − Cᵥ = TVα²/κ_T (= nR for ideal gas); Cₚ > Cᵥ always.",
+     "Joule–Thomson: cooling below inversion temperature; ideal gas shows no JT effect.",
+     "Clausius–Clapeyron governs phase boundaries: dP/dT = L/TΔV."
+    ],
+    "formulas": [
+     {
+      "name": "Maxwell relation (from F)",
+      "f": "(∂S/∂V)_T = (∂P/∂T)_V",
+      "note": "others from U, H, G analogously"
+     },
+     {
+      "name": "Clausius–Clapeyron",
+      "f": "dP/dT = L / (T ΔV)",
+      "note": "ice: ΔV<0 ⇒ slope negative"
+     },
+     {
+      "name": "Cp − Cv",
+      "f": "Cₚ − Cᵥ = TVα²/κ_T",
+      "note": "= nR ideal gas"
+     }
+    ]
+   },
+   {
+    "slug": "kinetic-theory",
+    "name": "Kinetic Theory",
+    "points": [
+     "Maxwell speeds: v_p = √(2kT/m) < v̄ = √(8kT/πm) < v_rms = √(3kT/m), in the ratio √2 : √(8/π) : √3.",
+     "Equipartition: ½kT per quadratic degree of freedom. Diatomic at room T: 5/2 kT (3 trans + 2 rot).",
+     "Mean free path λ = 1/(√2 nσ); independent of T at constant volume.",
+     "Effusion rate ∝ 1/√m (Graham's law)."
+    ],
+    "formulas": [
+     {
+      "name": "Maxwell speed distribution",
+      "f": "f(v) ∝ v² e^{−mv²/2kT}"
+     },
+     {
+      "name": "Characteristic speeds",
+      "f": "v_p=√(2kT/m), v̄=√(8kT/πm), v_rms=√(3kT/m)"
+     },
+     {
+      "name": "Mean free path",
+      "f": "λ = kT/(√2 π d² P)"
+     }
+    ]
+   },
+   {
+    "slug": "ensembles-and-partition-functions",
+    "name": "Ensembles and Partition Functions",
+    "points": [
+     "Microcanonical (E fixed): S = k ln Ω. Canonical (T fixed): Z = Σ e^{−βE}. Grand canonical: μ also exchanged.",
+     "Everything from Z: F = −kT ln Z, U = −∂lnZ/∂β, S = ∂(kT lnZ)/∂T, P = kT ∂lnZ/∂V.",
+     "Two-level system (0, ε): Z = 1 + e^{−βε}; C shows Schottky anomaly peak.",
+     "N distinguishable systems: Z_N = Z₁ᴺ; indistinguishable (classical): Z₁ᴺ/N! (fixes Gibbs paradox).",
+     "Quantum SHO: Z = 1/(2sinh(βħω/2)); U → kT at high T (classical limit)."
+    ],
+    "formulas": [
+     {
+      "name": "Boltzmann entropy",
+      "f": "S = k ln Ω"
+     },
+     {
+      "name": "Canonical partition function",
+      "f": "Z = Σᵢ e^{−Eᵢ/kT} ; F = −kT ln Z"
+     },
+     {
+      "name": "Two-level mean energy",
+      "f": "⟨E⟩ = ε/(e^{βε} + 1)",
+      "note": "→ ε/2 as T→∞"
+     },
+     {
+      "name": "Classical ideal gas Z",
+      "f": "Z₁ = V/λ³_T,  λ_T = h/√(2πmkT)",
+      "note": "thermal de Broglie wavelength"
+     }
+    ]
+   },
+   {
+    "slug": "quantum-statistics",
+    "name": "Quantum Statistics",
+    "points": [
+     "Fermi–Dirac: n(ε) = 1/(e^{β(ε−μ)}+1); at T=0 a sharp step at ε_F.",
+     "Bose–Einstein: n(ε) = 1/(e^{β(ε−μ)}−1); μ ≤ ε_min; condensation below T_c in 3D.",
+     "Electron gas: E_F = (ħ²/2m)(3π²n)^{2/3}; ⟨E⟩ = 3E_F/5 at T=0; C_el ∝ T.",
+     "Photons: μ = 0; u ∝ T⁴ (Stefan–Boltzmann); peak λ_max T = const (Wien).",
+     "Phonons (Debye): C ∝ T³ at low T, → 3Nk (Dulong–Petit) at high T.",
+     "Classical limit: both → Maxwell–Boltzmann when e^{β(ε−μ)} ≫ 1."
+    ],
+    "formulas": [
+     {
+      "name": "FD / BE distributions",
+      "f": "n(ε) = 1/[e^{(ε−μ)/kT} ± 1]",
+      "note": "+ fermions, − bosons"
+     },
+     {
+      "name": "Fermi energy",
+      "f": "E_F = (ħ²/2m)(3π²n)^{2/3}",
+      "note": "T_F ~ 10⁴–10⁵ K in metals"
+     },
+     {
+      "name": "Stefan–Boltzmann / Wien",
+      "f": "u = aT⁴, P = σT⁴ ; λ_max T = 2.898×10⁻³ m·K"
+     },
+     {
+      "name": "BEC critical temperature",
+      "f": "T_c ∝ n^{2/3}/m",
+      "note": "n λ_T³ ≈ 2.612 at onset"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "electronics-experimental-methods",
+  "name": "Electronics and Experimental Methods",
+  "about": "Diodes and transistors, op-amps, digital logic, filters and resonance, and error analysis.",
+  "topics": [
+   {
+    "slug": "semiconductor-devices",
+    "name": "Semiconductor Devices",
+    "points": [
+     "Diode: I = I₀(e^{V/ηV_T} − 1), V_T = kT/q ≈ 26 mV at 300 K.",
+     "Zener: operates in reverse breakdown: voltage regulation.",
+     "BJT active region: emitter-base forward, collector-base reverse biased; I_C = βI_B; α = β/(β+1).",
+     "MOSFET: voltage-controlled; saturation drain current ∝ (V_GS − V_T)².",
+     "Half-wave rectifier ripple ~ f; full-wave ~ 2f; bridge needs no centre-tap. Efficiency: 40.6% HW, 81.2% FW."
+    ],
+    "formulas": [
+     {
+      "name": "Diode equation",
+      "f": "I = I₀(e^{V/ηV_T} − 1)",
+      "note": "V_T = kT/q ≈ 26 mV @ 300 K"
+     },
+     {
+      "name": "BJT relations",
+      "f": "I_E = I_C + I_B ; β = I_C/I_B ; α = I_C/I_E",
+      "note": "β = α/(1−α)"
+     },
+     {
+      "name": "Ripple factor",
+      "f": "HW: r = 1.21 ; FW: r = 0.48",
+      "note": "with C filter: r = 1/(4√3 f C R_L) for FW"
+     }
+    ]
+   },
+   {
+    "slug": "operational-amplifiers",
+    "name": "Operational Amplifiers",
+    "points": [
+     "Golden rules (negative feedback): no current into inputs; V₊ = V₋ (virtual short).",
+     "Inverting gain = −R_f/R_in (virtual ground at inverting input); non-inverting gain = 1 + R_f/R_g.",
+     "Integrator: R in, C in feedback (output ∝ −∫V dt). Differentiator: C in, R in feedback.",
+     "Summing amplifier adds weighted inputs; difference amp subtracts.",
+     "Comparator (no feedback) rails to ±V_sat; Schmitt trigger adds hysteresis via positive feedback.",
+     "Gain–bandwidth product is constant: more gain ⇒ less bandwidth."
+    ],
+    "formulas": [
+     {
+      "name": "Inverting / Non-inverting",
+      "f": "A = −R_f/R_in ; A = 1 + R_f/R_g"
+     },
+     {
+      "name": "Integrator output",
+      "f": "V_out = −(1/RC) ∫V_in dt"
+     },
+     {
+      "name": "Slew rate limit",
+      "f": "f_max = SR/(2πV_peak)"
+     }
+    ]
+   },
+   {
+    "slug": "digital-electronics",
+    "name": "Digital Electronics",
+    "points": [
+     "NAND and NOR are universal gates: any logic function from either alone.",
+     "De Morgan: (A·B)′ = A′+B′ ;  (A+B)′ = A′·B′.",
+     "XOR: output 1 for odd number of 1-inputs; XOR with 1 inverts a bit.",
+     "Flip-flops: SR (forbidden 11), JK (toggles at 11), D (data latch), T (toggle). n flip-flops → mod-2ⁿ counter.",
+     "Binary/hex conversions and 2's complement arithmetic are free marks: practise until instant.",
+     "K-maps minimise Boolean expressions; group in powers of 2."
+    ],
+    "formulas": [
+     {
+      "name": "De Morgan's laws",
+      "f": "(AB)′ = A′+B′ ; (A+B)′ = A′B′"
+     },
+     {
+      "name": "XOR identity",
+      "f": "A⊕B = AB′ + A′B",
+      "note": "A⊕A = 0, A⊕0 = A"
+     },
+     {
+      "name": "Counter states",
+      "f": "n flip-flops → 2ⁿ states",
+      "note": "decade counter uses 4 FFs, resets at 10"
+     }
+    ]
+   },
+   {
+    "slug": "filters-oscillators-and-ac-circuits",
+    "name": "Filters, Oscillators and AC Circuits",
+    "points": [
+     "RC low-pass cutoff f_c = 1/2πRC (−3 dB point, gain 1/√2, phase −45°).",
+     "Series RLC resonance: f₀ = 1/2π√(LC); at resonance Z = R (minimum), current max; Q = ω₀L/R.",
+     "Barkhausen criterion for oscillation: loop gain = 1, loop phase = 0/360°.",
+     "Wien bridge (RC) for audio frequencies: f = 1/2πRC; needs amp gain 3.",
+     "Impedances: Z_L = jωL, Z_C = 1/jωC; power factor cosφ = R/|Z|."
+    ],
+    "formulas": [
+     {
+      "name": "RC cutoff / RLC resonance",
+      "f": "f_c = 1/2πRC ; f₀ = 1/2π√(LC)"
+     },
+     {
+      "name": "Quality factor (series RLC)",
+      "f": "Q = ω₀L/R = (1/R)√(L/C)",
+      "note": "bandwidth Δf = f₀/Q"
+     },
+     {
+      "name": "Wien bridge frequency",
+      "f": "f = 1/2πRC",
+      "note": "gain must be ≥ 3"
+     }
+    ]
+   },
+   {
+    "slug": "measurements-and-error-analysis",
+    "name": "Measurements and Error Analysis",
+    "points": [
+     "Random errors shrink as 1/√N with repeated measurements; systematic errors don't.",
+     "Add independent errors in quadrature: δz = √(δx² + δy²) for z = x ± y.",
+     "For z = xᵃyᵇ: δz/z = √[(a δx/x)² + (b δy/y)²].",
+     "Least count = smallest measurable division; vernier LC = 1 MSD − 1 VSD.",
+     "χ² tests goodness of fit; reduced χ² ≈ 1 means model consistent with errors."
+    ],
+    "formulas": [
+     {
+      "name": "Standard error of mean",
+      "f": "σ_mean = σ/√N"
+     },
+     {
+      "name": "Quadrature combination",
+      "f": "δf² = (∂f/∂x)²δx² + (∂f/∂y)²δy²"
+     },
+     {
+      "name": "Least-squares slope",
+      "f": "m = [NΣxy − ΣxΣy]/[NΣx² − (Σx)²]"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "atomic-molecular-physics",
+  "name": "Atomic and Molecular Physics",
+  "about": "Fine structure, term symbols, Zeeman and Stark effects, molecular spectra, Raman scattering and lasers.",
+  "topics": [
+   {
+    "slug": "hydrogen-fine-structure-and-corrections",
+    "name": "Hydrogen Fine Structure and Corrections",
+    "points": [
+     "Fine structure (relativistic + spin–orbit) splits levels by α² ~ 10⁻⁴; states of same n,j stay degenerate.",
+     "Order of scales in hydrogen: gross structure (eV) ≫ fine structure (10⁻⁵–10⁻⁴ eV) ≫ Lamb shift and hyperfine splitting (both a few 10⁻⁶ eV).",
+     "Hyperfine: proton–electron spin coupling → 21 cm line of hydrogen (radio astronomy).",
+     "Spin–orbit energy ∝ ⟨L·S⟩ = [j(j+1) − l(l+1) − s(s+1)]ħ²/2."
+    ],
+    "formulas": [
+     {
+      "name": "Fine structure constant",
+      "f": "α = e²/4πε₀ħc ≈ 1/137",
+      "note": "v₁/c = α in Bohr model"
+     },
+     {
+      "name": "Spin–orbit coupling",
+      "f": "⟨L·S⟩ = ħ²[j(j+1) − l(l+1) − s(s+1)]/2"
+     },
+     {
+      "name": "Rydberg formula",
+      "f": "1/λ = R(1/n₁² − 1/n₂²)",
+      "note": "R = 1.097×10⁷ m⁻¹; Lyman UV, Balmer visible"
+     }
+    ]
+   },
+   {
+    "slug": "coupling-schemes-and-term-symbols",
+    "name": "Coupling Schemes and Term Symbols",
+    "points": [
+     "Term symbol ²ˢ⁺¹L_J. LS coupling for light atoms; jj for heavy.",
+     "Hund's rules (in order): maximise S, then maximise L, then J = |L−S| for ≤ half-filled shell, J = L+S beyond.",
+     "Filled shells contribute nothing: term of closed shell is ¹S₀.",
+     "Landé g-factor: g_J = 1 + [J(J+1)+S(S+1)−L(L+1)] / [2J(J+1)].",
+     "Example: sodium ground state ²S₁/₂; carbon (p²) ground term ³P₀."
+    ],
+    "formulas": [
+     {
+      "name": "Term symbol",
+      "f": "²ˢ⁺¹L_J",
+      "note": "multiplicity 2S+1; L = S,P,D,F…"
+     },
+     {
+      "name": "Landé g-factor",
+      "f": "g_J = 1 + [J(J+1)+S(S+1)−L(L+1)]/[2J(J+1)]"
+     },
+     {
+      "name": "Magnetic moment",
+      "f": "μ = g_J √(J(J+1)) μ_B",
+      "note": "μ_B = eħ/2m = 5.79×10⁻⁵ eV/T"
+     }
+    ]
+   },
+   {
+    "slug": "zeeman-and-stark-effects",
+    "name": "Zeeman and Stark Effects",
+    "points": [
+     "Normal Zeeman (S=0): triplet, splitting μ_B B. Anomalous: g_J-dependent, more lines.",
+     "Weak field: split by m_J g_J μ_B B. Strong field (Paschen–Back): L,S decouple, split by (m_L + 2m_S)μ_B B.",
+     "Stark: linear in hydrogen (degenerate l), quadratic for non-degenerate atoms.",
+     "Selection rules: Δm_J = 0 (π, polarized ∥ B) or ±1 (σ, ⊥ B)."
+    ],
+    "formulas": [
+     {
+      "name": "Zeeman shift",
+      "f": "ΔE = g_J m_J μ_B B",
+      "note": "normal Zeeman: ΔE = m_L μ_B B"
+     },
+     {
+      "name": "Doppler broadening",
+      "f": "Δλ/λ = √(8kT ln2/mc²)",
+      "note": "∝ √T, reduced in cold atoms"
+     }
+    ]
+   },
+   {
+    "slug": "rotational-and-vibrational-spectra",
+    "name": "Rotational and Vibrational Spectra",
+    "points": [
+     "Rigid rotor: E_J = BJ(J+1), B = ħ²/2I. Absorption lines equally spaced by 2B.",
+     "ΔJ = ±1 for pure rotation (molecule needs permanent dipole: HCl yes, N₂ no).",
+     "Vibration: E_v = (v+½)ħω; anharmonicity narrows spacing at high v; overtones appear.",
+     "Rot–vib band: P branch (ΔJ=−1) and R branch (ΔJ=+1) with gap at band origin (Q missing for Σ states).",
+     "Isotope effect: ω ∝ 1/√μ: heavier isotope, lower frequency; B ∝ 1/μ too."
+    ],
+    "formulas": [
+     {
+      "name": "Rotational levels",
+      "f": "E_J = BJ(J+1),  B = ħ²/2I",
+      "note": "line spacing 2B; population peak J ≈ √(kT/2B) − ½"
+     },
+     {
+      "name": "Vibrational levels",
+      "f": "E_v = (v+½)ħω,  ω = √(k/μ)",
+      "note": "μ = reduced mass"
+     },
+     {
+      "name": "Rot-vib line positions",
+      "f": "ν = ν₀ ± 2Bm",
+      "note": "R: m = J+1; P: m = J"
+     }
+    ]
+   },
+   {
+    "slug": "raman-spectroscopy-and-lasers",
+    "name": "Raman Spectroscopy and Lasers",
+    "points": [
+     "Raman: inelastic scattering; Stokes (lower ν) stronger than anti-Stokes (needs excited initial state).",
+     "Raman selection rule ΔJ = 0, ±2 (rotational); needs anisotropic polarisability: works for N₂, O₂ (IR-inactive!).",
+     "Mutual exclusion: for centro-symmetric molecules, IR-active ⇔ Raman-inactive and vice versa.",
+     "Laser needs population inversion: impossible in a true 2-level system; use 3-level (ruby) or 4-level (He-Ne, Nd:YAG).",
+     "Einstein coefficients: A/B ∝ ν³: spontaneous emission dominates at high frequency (why X-ray lasers are hard).",
+     "4-level lasers have lower threshold than 3-level (lower level empties fast)."
+    ],
+    "formulas": [
+     {
+      "name": "Raman shift",
+      "f": "Δν = ν_incident − ν_scattered",
+      "note": "characteristic of molecule, not source"
+     },
+     {
+      "name": "Einstein relations",
+      "f": "A₂₁/B₂₁ = 8πhν³/c³ ; B₁₂ = B₂₁"
+     },
+     {
+      "name": "Rotational Raman spacing",
+      "f": "first line 6B, then 4B apart",
+      "note": "ΔJ = ±2"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "condensed-matter-physics",
+  "name": "Condensed Matter Physics",
+  "about": "Crystals and diffraction, phonons, free electrons and bands, semiconductors, magnetism and superconductivity.",
+  "topics": [
+   {
+    "slug": "crystal-structure-and-diffraction",
+    "name": "Crystal Structure and Diffraction",
+    "points": [
+     "Packing fractions: sc 52% (0.524), bcc 68% (0.680), fcc/hcp 74% (0.740): fcc & hcp are closest packing.",
+     "Coordination numbers: sc 6, bcc 8, fcc 12. Atoms per conventional cell: sc 1, bcc 2, fcc 4.",
+     "Bragg: 2d sinθ = nλ. Interplanar d = a/√(h²+k²+l²) for cubic.",
+     "Reciprocal lattice: fcc ↔ bcc (each other's reciprocal). Brillouin zone = Wigner–Seitz cell of reciprocal lattice.",
+     "Structure factor kills reflections: bcc needs h+k+l even; fcc needs h,k,l all even or all odd.",
+     "Miller indices: intercepts → reciprocals → clear fractions."
+    ],
+    "formulas": [
+     {
+      "name": "Bragg's law",
+      "f": "2d sinθ = nλ"
+     },
+     {
+      "name": "Cubic interplanar spacing",
+      "f": "d_hkl = a/√(h²+k²+l²)"
+     },
+     {
+      "name": "Packing fractions",
+      "f": "sc: π/6 ; bcc: √3π/8 ; fcc: √2π/6",
+      "note": "0.52 / 0.68 / 0.74"
+     }
+    ]
+   },
+   {
+    "slug": "lattice-vibrations-and-thermal-properties",
+    "name": "Lattice Vibrations and Thermal Properties",
+    "points": [
+     "Monatomic chain: ω = 2√(K/m)|sin(ka/2)|: acoustic branch only; ω → 0 as k → 0.",
+     "Diatomic chain adds optical branch with gap; optical modes: atoms move opposite.",
+     "Debye model: C ∝ T³ at low T; Einstein model fails at low T (exponential).",
+     "Dulong–Petit: C → 3Nk = 3R per mole at high T.",
+     "Phonons are bosons; umklapp scattering limits thermal conductivity."
+    ],
+    "formulas": [
+     {
+      "name": "Monatomic chain dispersion",
+      "f": "ω = 2√(K/m) |sin(ka/2)|",
+      "note": "v_sound = a√(K/m) as k→0"
+     },
+     {
+      "name": "Debye heat capacity",
+      "f": "C ∝ (T/θ_D)³ for T ≪ θ_D",
+      "note": "θ_D = ħω_D/k"
+     }
+    ]
+   },
+   {
+    "slug": "free-electrons-and-band-theory",
+    "name": "Free Electrons and Band Theory",
+    "points": [
+     "Free electron gas: E_F = (ħ²/2m)(3π²n)^{2/3}; DOS g(E) ∝ √E in 3D (constant in 2D, 1/√E in 1D).",
+     "Electronic heat capacity linear in T: C_el = γT: dominates over phonon T³ at very low T.",
+     "Bands from periodic potential (Bloch theorem: ψ = e^{ikr}u(r)). Gaps open at Brillouin-zone boundaries.",
+     "Filled band conducts nothing. Metal: partially filled band. Insulator/semiconductor: filled valence + gap.",
+     "Effective mass m* = ħ²/(d²E/dk²): negative near band top ⇒ holes.",
+     "Hall coefficient R_H = −1/ne (electrons), +1/pe (holes): sign reveals carrier type."
+    ],
+    "formulas": [
+     {
+      "name": "Density of states (3D)",
+      "f": "g(E) = (V/2π²)(2m/ħ²)^{3/2} √E"
+     },
+     {
+      "name": "Electronic specific heat",
+      "f": "C_el = (π²/2) Nk (T/T_F)",
+      "note": "linear in T"
+     },
+     {
+      "name": "Hall coefficient",
+      "f": "R_H = 1/(nq)",
+      "note": "measures carrier density & sign"
+     },
+     {
+      "name": "Effective mass",
+      "f": "m* = ħ² / (d²E/dk²)"
+     }
+    ]
+   },
+   {
+    "slug": "semiconductors",
+    "name": "Semiconductors",
+    "points": [
+     "Intrinsic: n = p = nᵢ ∝ T^{3/2} e^{−E_g/2kT}; conductivity rises with T (opposite of metals).",
+     "Doping: donors (P, As) → n-type, E_F moves toward conduction band; acceptors (B) → p-type.",
+     "Law of mass action: np = nᵢ² holds doped or not (in equilibrium).",
+     "p–n junction: built-in potential, depletion width ∝ √(V_bi ± V); forward bias shrinks barrier.",
+     "Direct gap (GaAs) → LEDs/lasers; indirect (Si, Ge) needs phonon assistance.",
+     "Si gap 1.12 eV, Ge 0.67 eV, GaAs 1.42 eV at 300 K."
+    ],
+    "formulas": [
+     {
+      "name": "Intrinsic carrier density",
+      "f": "nᵢ ∝ T^{3/2} e^{−E_g/2kT}"
+     },
+     {
+      "name": "Mass action law",
+      "f": "np = nᵢ²"
+     },
+     {
+      "name": "Conductivity",
+      "f": "σ = e(nμₙ + pμₚ)",
+      "note": "μ = mobility"
+     }
+    ]
+   },
+   {
+    "slug": "magnetism-and-superconductivity",
+    "name": "Magnetism and Superconductivity",
+    "points": [
+     "Diamagnetism: universal, tiny, negative χ. Paramagnetism: unpaired spins, χ = C/T (Curie).",
+     "Ferromagnet below T_C: spontaneous magnetisation; above: χ = C/(T−θ) (Curie–Weiss). Antiferro: peak at Néel temperature.",
+     "Superconductor: R = 0 and perfect diamagnet (Meissner: expels B, which is more than zero resistance).",
+     "Type I: single critical field. Type II: vortex state between H_c1 and H_c2 (all high-T_c are type II).",
+     "BCS: electron pairs (Cooper pairs) via phonons; gap Δ ≈ 1.76 kT_c; isotope effect T_c ∝ M^{−1/2}.",
+     "Flux quantisation: Φ₀ = h/2e: the 2e is evidence for pairing. Josephson junctions → SQUIDs."
+    ],
+    "formulas": [
+     {
+      "name": "Curie and Curie–Weiss law",
+      "f": "χ = C/T ; χ = C/(T−θ)"
+     },
+     {
+      "name": "Critical field",
+      "f": "H_c(T) = H_c(0)[1 − (T/T_c)²]"
+     },
+     {
+      "name": "Flux quantum",
+      "f": "Φ₀ = h/2e = 2.07×10⁻¹⁵ Wb"
+     },
+     {
+      "name": "London penetration depth",
+      "f": "λ_L = √(m/μ₀nₛe²)",
+      "note": "B decays as e^{−x/λ}"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "nuclear-particle-physics",
+  "name": "Nuclear and Particle Physics",
+  "about": "Nuclear size and binding, radioactive decay, models and reactions, quarks and conservation laws.",
+  "topics": [
+   {
+    "slug": "nuclear-properties",
+    "name": "Nuclear Properties",
+    "points": [
+     "Radius R = r₀A^{1/3}, r₀ ≈ 1.2 fm ⇒ nuclear density is constant (~2×10¹⁷ kg/m³) for all nuclei.",
+     "Binding energy per nucleon peaks at about 8.8 MeV near ⁵⁶Fe: fusion pays below, fission pays above.",
+     "Binding energy B = [Zm_p + Nm_n − M]c²; 1 u = 931.5 MeV/c².",
+     "Even–even nuclei most stable (pairing); only 4 stable odd–odd nuclei exist.",
+     "Deuteron: B = 2.22 MeV, only bound np state, J^P = 1⁺, no excited states, small quadrupole moment (tensor force).",
+     "Magic numbers 2, 8, 20, 28, 50, 82, 126: shell closures (spin–orbit needed to get them right)."
+    ],
+    "formulas": [
+     {
+      "name": "Nuclear radius",
+      "f": "R = r₀ A^{1/3},  r₀ ≈ 1.2 fm",
+      "note": "volume ∝ A"
+     },
+     {
+      "name": "Binding energy",
+      "f": "B = [Z m_p + N m_n − M_nucleus] c²",
+      "note": "1 u = 931.5 MeV"
+     },
+     {
+      "name": "SEMF terms",
+      "f": "B = a_v A − a_s A^{2/3} − a_c Z²/A^{1/3} − a_a(N−Z)²/A ± δ",
+      "note": "volume, surface, Coulomb, asymmetry, pairing"
+     }
+    ]
+   },
+   {
+    "slug": "radioactive-decay",
+    "name": "Radioactive Decay",
+    "points": [
+     "N = N₀e^{−λt}; t₁/₂ = ln2/λ; mean life τ = 1/λ = t₁/₂/ln2.",
+     "Activity A = λN, in becquerel (1 Ci = 3.7×10¹⁰ Bq).",
+     "α decay: quantum tunnelling through Coulomb barrier (Gamow); Geiger–Nuttall: shorter t₁/₂ ↔ higher E_α.",
+     "β decay: 3-body ⇒ continuous e spectrum; neutrino postulated to save energy & angular momentum conservation.",
+     "β⁻: n → p + e⁻ + ν̄; β⁺: p → n + e⁺ + ν (bound protons only); EC competes with β⁺.",
+     "γ decay: EM transitions between nuclear levels; internal conversion competes.",
+     "Secular equilibrium (t₁/₂ parent ≫ daughter): activities equal."
+    ],
+    "formulas": [
+     {
+      "name": "Decay law",
+      "f": "N = N₀ e^{−λt} ; t₁/₂ = ln2/λ = 0.693/λ",
+      "note": "τ = 1.44 t₁/₂"
+     },
+     {
+      "name": "Activity",
+      "f": "A = λN = A₀e^{−λt}",
+      "note": "1 Ci = 3.7×10¹⁰ Bq"
+     },
+     {
+      "name": "Carbon dating",
+      "f": "t = (t₁/₂/ln2) · ln(A₀/A)",
+      "note": "¹⁴C: t₁/₂ = 5730 yr"
+     }
+    ]
+   },
+   {
+    "slug": "nuclear-models-and-reactions",
+    "name": "Nuclear Models and Reactions",
+    "points": [
+     "Liquid drop → SEMF → fission energetics; shell model → magic numbers, spins & parities.",
+     "Shell model ground state: odd nucleon determines J^P; parity = (−1)ˡ.",
+     "Q-value: Q = (Σm_initial − Σm_final)c²; Q > 0 exothermic; threshold KE = −Q(1 + m_a/m_A) for Q < 0.",
+     "Fission of ²³⁵U releases ~200 MeV; moderator thermalises neutrons (light nuclei best).",
+     "Fusion needs high T against Coulomb barrier: D–T → ⁴He + n + 17.6 MeV is the easiest.",
+     "Cross-section σ in barns (1 b = 10⁻²⁸ m²); rate = σφN."
+    ],
+    "formulas": [
+     {
+      "name": "Q-value",
+      "f": "Q = (m_initial − m_final)c²",
+      "note": "+ve: energy released"
+     },
+     {
+      "name": "Threshold energy",
+      "f": "E_th = −Q (m_a + m_A)/m_A",
+      "note": "for endothermic reactions"
+     },
+     {
+      "name": "D–T fusion",
+      "f": "²H + ³H → ⁴He + n + 17.6 MeV",
+      "note": "n carries 14.1 MeV"
+     }
+    ]
+   },
+   {
+    "slug": "particle-physics-and-conservation-laws",
+    "name": "Particle Physics and Conservation Laws",
+    "points": [
+     "Quarks: u(+2/3), d(−1/3), s, c, b, t. Proton = uud, neutron = udd, π⁺ = ud̄, K⁺ = us̄, Λ = uds.",
+     "Hadrons = baryons (qqq) + mesons (qq̄). Leptons: e, μ, τ + neutrinos: no strong interaction.",
+     "Conserved in every decay you will be asked about: charge, baryon number, lepton number (each flavour), energy and momentum.",
+     "Strangeness: conserved in strong & EM, violated (ΔS = ±1) in weak: strange particles produced strongly (fast, in pairs), decay weakly (slow).",
+     "Parity violated in weak interactions (Wu experiment); CP violated in kaon/B systems.",
+     "Mediators: gluon (strong), γ (EM), W±/Z (weak), graviton (hypothetical). W± changes quark flavour.",
+     "Typical lifetimes: strong about 10⁻²³ s, EM about 10⁻¹⁶ to 10⁻²⁰ s, weak about 10⁻¹³ s and longer (10⁻¹⁰ s for Λ, 10⁻⁸ s for π⁺). The lifetime points to the force."
+    ],
+    "formulas": [
+     {
+      "name": "Gell-Mann–Nishijima",
+      "f": "Q = I₃ + Y/2,  Y = B + S",
+      "note": "charge from isospin & hypercharge"
+     },
+     {
+      "name": "Quark content",
+      "f": "p = uud, n = udd, π⁺ = ud̄, K⁰ = ds̄, Ω⁻ = sss"
+     },
+     {
+      "name": "Natural units",
+      "f": "ħc = 197.3 MeV·fm",
+      "note": "workhorse for estimates"
+     }
+    ]
+   }
+  ]
+ }
+]

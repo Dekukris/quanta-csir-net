@@ -29,10 +29,10 @@ const titles = new Set();
 for (const [f, h] of html) {
   const title = /<title>(.*?)<\/title>/.exec(h)[1];
   assert.ok(!titles.has(title), `${f}: title is used twice`); titles.add(title);
-  assert.ok(!/undefined|NaN|&amp;(lt|gt);|\{\{/.test(h), `${f}: broken text`);
+  assert.ok(!/undefined|NaN|&amp;(lt|gt);|\{\{|\$\{/.test(h), `${f}: broken text`);
   assert.equal(h.match(/<h1/g).length, f === '404.html' ? 1 : 1, `${f}: one h1`);
   for (const [, to] of h.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
-    const [path, hash] = to.split('#');
+    const [address, hash] = to.split('#'), path = address.split('?')[0];
     const target = path === '/' ? 'index.html' : path.slice(1);
     assert.ok(existsSync(join(dist, /\.\w+$/.test(target) ? target : `${target}.html`)), `${f}: ${to} leads nowhere`);
     if (hash) assert.ok(html.get(target)?.includes(`id="${hash}"`), `${f}: ${to} leads nowhere`);

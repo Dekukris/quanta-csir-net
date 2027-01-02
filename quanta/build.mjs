@@ -1,5 +1,6 @@
 // Builds the Quanta site into dist/. Needs only Node: node build.mjs
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { math, prose } from './src/math.mjs';
@@ -44,16 +45,16 @@ ${index ? `<link rel="canonical" href="${site.url}${path}">
 <meta property="og:image" content="${site.url}/share.png">
 <meta name="twitter:card" content="summary_large_image">` : '<meta name="robots" content="noindex">'}
 <meta name="theme-color" content="${unit === undefined ? FIELD.blue : FIELD[units[unit].field]}">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="${icon}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="preload" href="/fonts/familjen.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/stix.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<script type="module" src="/${script ?? 'site'}.js"></script>${moves ? '\n<script type="module" src="/stage.js"></script>' : ''}
+<link rel="stylesheet" href="${files}/style.css">
+<script type="module" src="${files}/${script ?? 'site'}.js"></script>${moves ? `\n<script type="module" src="${files}/stage.js"></script>` : ''}
 </head>
 <body${unit === undefined ? '' : ` class="u${unit}"`}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="wrap top band"><a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34">${site.name}</a><nav aria-label="Main">${links(nav, path)}</nav></header>
+<header class="wrap top band"><a class="brand" href="/"><img src="${icon}" alt="" width="34" height="34">${site.name}</a><nav aria-label="Main">${links(nav, path)}</nav></header>
 <main id="main" tabindex="-1">
 ${body}
 </main>
@@ -88,9 +89,15 @@ const crumbs = (...list) => `<p class="crumbs">${list.map(([to, label]) => `<a h
 
 rmSync(dist, { recursive: true, force: true });
 cpSync(join(here, 'public'), dist, { recursive: true });
-cpSync(join(here, 'src', 'client'), dist, { recursive: true });
+const fresh = join(dist, 'fresh');
+cpSync(join(here, 'src', 'client'), fresh, { recursive: true });
+renameSync(join(dist, 'style.css'), join(fresh, 'style.css'));
 const q4 = (q) => ({ id: q.id, part: q.part, unit: q.unit, q: prose(q.q), options: q.options.map((o) => `<span>${prose(o)}</span>`), answer: q.answer, why: prose(q.why) });
-writeFileSync(join(dist, 'bank.js'), `export const units = ${JSON.stringify(units.map((u) => ({ name: u.name, path: u.path, topics: u.topics.map((t) => t.id) })))};\nexport const questions = ${JSON.stringify(questions.map(q4))};\n`);
+writeFileSync(join(fresh, 'bank.js'), `export const units = ${JSON.stringify(units.map((u) => ({ name: u.name, path: u.path, topics: u.topics.map((t) => t.id) })))};\nexport const questions = ${JSON.stringify(questions.map(q4))};\n`);
+// Browsers keep styles and scripts for hours. Their folder is named after what is in them, so a new page never meets an old file.
+const mark = (...list) => { const h = createHash('sha256'); for (const f of list) h.update(readFileSync(f)); return h.digest('hex').slice(0, 10); };
+const files = `/files-${mark(...readdirSync(fresh).sort().map((f) => join(fresh, f)))}`, icon = `/icon.svg?${mark(join(dist, 'icon.svg'))}`;
+renameSync(fresh, join(dist, files));
 
 /* Home */
 page({

@@ -8,6 +8,7 @@ The study site at `quanta.zeromoonlabs.in`. CSIR-NET Physical Sciences comes fir
 - `src/client/motion.js` draws the moving bands: one for the front page and one for each unit.
 - `src/client/demos.js` holds the moving demonstrations and `stage.js` runs them.
 - The rest of `src/client/` is the browser code. Progress stays in the browser under keys starting with `quanta.`.
+- The build puts styles and scripts in a folder named after their contents, because browsers keep old copies for hours.
 - `node test.mjs` checks the content and every link inside the site, after a build.
 
 ## Colours

@@ -1,7 +1,7 @@
-@font-face{font-family:Familjen;src:url(fonts/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:Onest;src:url(fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:Stix;src:url(fonts/stix.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Stix;src:url(fonts/stix-italic.woff2) format("woff2");font-style:italic;font-weight:400 700;font-display:swap}
+@font-face{font-family:Familjen;src:url(/fonts/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Onest;src:url(/fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Stix;src:url(/fonts/stix.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Stix;src:url(/fonts/stix-italic.woff2) format("woff2");font-style:italic;font-weight:400 700;font-display:swap}
 /* Reading is on white. Everything that moves is on a field of blue, red or green, and a band takes its text colours from its field.
    f field, fi ink, fs softer ink, fl line, fa accent, fv second accent. */
 :root{color-scheme:only light;--bg:#fff;--ink:#0e0b52;--soft:#55538a;--line:#d8daf6;--tint:#eef0ff;--good:#007a43;--bad:#c4001f}

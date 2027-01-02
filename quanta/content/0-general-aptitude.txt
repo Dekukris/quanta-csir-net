@@ -1,0 +1,299 @@
+% General Aptitude
+Number series, percentages, speed and work, probability, geometry and reasoning. This is Part A, the same for every CSIR-NET subject.
+
+@ number-series-and-sequences | Number Series and Sequences
+> A series question hides one rule. Your job is to test rules in order of likelihood, not to stare. Write the differences between neighbours first. Constant differences mean an arithmetic series. Differences that themselves grow steadily mean a quadratic rule such as n² + n.
+> If the differences look wild, try ratios, then ask whether each term is close to a square, a cube or a power of 2. Long series with six or more terms are often two short series shuffled together, so check alternate terms.
+- Check differences first (arithmetic), then ratios (geometric), then second differences (quadratic, e.g. n²+n).
+- Common patterns: squares, cubes, primes, Fibonacci (each term = sum of previous two), alternating series (two interleaved series).
+- Letter series: convert letters to positions A=1 … Z=26 and look for the same numeric pattern.
+= Sum of first n naturals :: Σn = n(n+1)/2 :: Sum of squares: n(n+1)(2n+1)/6; cubes: [n(n+1)/2]²
+= AP nth term / sum :: aₙ = a + (n−1)d ; Sₙ = n/2 [2a + (n−1)d]
+= GP nth term / sum :: aₙ = arⁿ⁻¹ ; Sₙ = a(rⁿ−1)/(r−1) ; S_{∞} = a/(1−r), |r|<1
+# Write the differences
+# If not constant, write the second differences
+# Try ratios
+# Compare with squares, cubes, primes and powers of 2
+# Split into alternate terms
+! Find the next term of 4, 9, 20, 43, 90, …
+~ The differences are 5, 11, 23, 47. Each is twice the one before, plus 1.
+~ The next difference is 2 × 47 + 1 = 95, so the next term is 90 + 95 = 185.
+~ Check another way: each term is twice the last, plus 1, 2, 3, 4. Then 2 × 90 + 5 = 185.
+? A01 What is the next term of the series 2, 6, 12, 20, 30, …?
+x 40
+* 42
+x 44
+x 36
+. Terms are n²+n: 2,6,12,20,30 → next is 6²+6 = 42.
+? A08 The average of the first 50 natural numbers is
+x 25
+* 25.5
+x 26
+x 24.5
+. (1+50)/2 = 25.5.
+? A13 The next term of the sequence 1, 1, 2, 3, 5, 8, 13, … is
+x 18
+x 20
+* 21
+x 24
+. Fibonacci: 8+13 = 21.
+? A19 A bacterial population doubles every 20 minutes. Starting from 1000, the population after 2 hours is
+x 32,000
+* 64,000
+x 16,000
+x 128,000
+. 2 h = 6 doublings: 1000 × 2⁶ = 64,000.
+? A25 What comes next: 3, 7, 15, 31, 63, …?
+x 95
+* 127
+x 125
+x 119
+. Each term = 2×previous + 1 (i.e. 2ⁿ−1): next is 127.
+
+@ percentages-profit-loss-and-ratio | Percentages, Profit and Loss and Ratio
+> Treat every percentage change as a multiplier. A rise of 20% is ×1.2, a fall of 20% is ×0.8, and changes in a row simply multiply. This one habit removes most mistakes, because it makes clear that equal rises and falls don’t cancel.
+> Profit and loss questions have three prices: cost, marked and selling. Set the cost to 100, follow the multipliers, and read the profit directly. Ratio questions need one unknown: if two quantities are in the ratio 3 : 5, call them 3k and 5k.
+- Successive change of a% then b%: net = a + b + ab/100 (use signs). E.g. +20% then −20% → −4%.
+- If price rises x%, consumption must fall by 100x/(100+x)% to keep expenditure same.
+- Ratio problems: introduce a common multiplier k (quantities = 2k, 3k …) and solve.
+- CP/SP: Profit% = (SP−CP)/CP × 100. Discount is always on marked price.
+= Successive % change :: net% = a + b + ab/100 :: works for discounts, growth, areas
+= Simple / Compound interest :: SI = PRT/100 ; A = P(1 + r/100)ᵗ :: CI−SI (2 yrs) = P(r/100)²
+= Mixture (alligation) :: cheap : dear = (d − m) : (m − c) :: m = mean price
+# Set the starting value to 100
+# Turn every change into a multiplier
+# Multiply in order
+# Compare the end with the start
+! A shop marks goods 50% above cost, then gives two discounts in a row, 20% and 10%. What is the profit?
+~ Let the cost be 100. The marked price is 150.
+~ After both discounts: 150 × 0.8 × 0.9 = 108.
+~ The profit is 8%. The two discounts together are 28%, not 30%.
+? A02 The price of an item is increased by 20% and then decreased by 20%. The net change in price is
+x no change
+x 4% increase
+* 4% decrease
+x 2% decrease
+. Net = a+b+ab/100 = 20−20−400/100 = −4%.
+? A16 A sum doubles in 8 years at simple interest. The annual rate of interest is
+x 8%
+x 10%
+* 12.5%
+x 15%
+. SI = P in 8 yr → R = 100/8 = 12.5%.
+? A18 If 40% of a number is 120, then 65% of that same number is
+x 165
+x 180
+* 195
+x 210
+. Number = 300; 65% of 300 = 195.
+? A22 A shopkeeper marks goods 40% above cost and gives a 25% discount. His profit is
+* 5%
+x 10%
+x 15%
+x 12%
+. SP = 1.4 × 0.75 = 1.05 × CP → 5% profit.
+? A26 A father is 4 times as old as his son. In 20 years he will be twice as old. The son's present age is
+x 8 years
+* 10 years
+x 12 years
+x 15 years
+. 4s+20 = 2(s+20) → s = 10.
+
+@ time-speed-distance-and-work | Time, Speed, Distance and Work
+> Speed and work are the same idea: a rate multiplied by time gives an amount. Add rates, never times. Two people who take 10 and 15 days work at rates of 1/10 and 1/15 of the job a day, and together at 1/6.
+> Average speed is total distance over total time. It is the plain average of the speeds only when equal times are spent at each one. For equal distances it is lower, because more time is spent going slowly.
+- Average speed over equal distances = harmonic mean: 2v₁v₂/(v₁+v₂): NOT the arithmetic mean.
+- Relative speed: opposite directions add, same direction subtract. Train crossing a platform covers (train + platform) length.
+- Work: rates add. If A takes a days and B takes b days, together they take ab/(a+b) days.
+- Pipes: outlet pipe contributes negative rate.
+- Boats: downstream v+u, upstream v−u; stream speed u = (down − up)/2.
+= Average speed (equal distances) :: v_avg = 2v₁v₂/(v₁+v₂)
+= Work together :: T = ab/(a+b) :: 3 workers: abc/(ab+bc+ca)
+= Clock angle :: θ = |30H − 5.5M| :: minute hand 6°/min, hour hand 0.5°/min
+# Write each rate as amount per unit time
+# Add rates that help, subtract rates that oppose
+# Divide the amount by the net rate
+! Two trains, 120 m and 180 m long, run towards each other at 50 km/h and 58 km/h. How long do they take to pass?
+~ They approach, so the speeds add: 108 km/h = 30 m/s.
+~ To pass completely they must cover both lengths: 300 m.
+~ The time is 300/30 = 10 s.
+? A03 A car covers 60 km at 30 km/h and the next 60 km at 60 km/h. Its average speed is
+x 45 km/h
+* 40 km/h
+x 42 km/h
+x 48 km/h
+. Equal distances → harmonic mean: 2×30×60/(30+60) = 40 km/h.
+? A04 The angle between the hands of a clock at 3:30 is
+x 90°
+* 75°
+x 60°
+x 105°
+. θ = |30H − 5.5M| = |90 − 165| = 75°.
+? A06 If A can do a job in 10 days and B in 15 days, together they finish it in
+x 5 days
+* 6 days
+x 7.5 days
+x 8 days
+. T = ab/(a+b) = 150/25 = 6 days.
+? A12 A boat goes 20 km downstream in 2 h and returns in 4 h. The speed of the stream is
+* 2.5 km/h
+x 5 km/h
+x 7.5 km/h
+x 3 km/h
+. Down 10 km/h, up 5 km/h; stream = (10−5)/2 = 2.5 km/h.
+? A20 Two pipes fill a tank in 12 and 18 minutes. With both open, the tank fills in
+* 7.2 min
+x 7.5 min
+x 8 min
+x 6.9 min
+. Rate = 1/12+1/18 = 5/36 → 36/5 = 7.2 min.
+? A29 A train 150 m long crosses a 250 m platform in 20 s. Its speed is
+x 60 km/h
+* 72 km/h
+x 80 km/h
+x 90 km/h
+. (150+250)/20 = 20 m/s = 72 km/h.
+
+@ probability-and-combinatorics | Probability and Combinatorics
+> Count the outcomes you want, divide by all the equally likely outcomes, and be sure they really are equally likely. Use permutations when order matters and combinations when it doesn’t.
+> When a question says “at least one”, count the opposite. The chance of none is usually a single product. For conditional questions, shrink the list of outcomes to those that fit what you have been told, then count again inside the smaller list.
+- P(at least one) = 1 − P(none). Fastest route for 'at least' questions.
+- Independent events multiply; mutually exclusive events add.
+- Arrangements of a word with repeated letters: n!/(p!·q!…).
+- Two dice: 36 outcomes; sum s (2–7) has (s−1) ways, sum s (8–12) has (13−s) ways.
+= Permutations / Combinations :: ⁿPᵣ = n!/(n−r)! ; ⁿCᵣ = n!/[r!(n−r)!] :: ⁿCᵣ = ⁿCₙ₋ᵣ
+= Binomial probability :: P(k) = ⁿCₖ pᵏ(1−p)ⁿ⁻ᵏ :: mean np, variance np(1−p)
+= At least one success :: P = 1 − (1−p)ⁿ
+# Ask whether order matters
+# Ask whether items can repeat
+# Count the total
+# Count the wanted outcomes, or the opposite
+! A committee of 3 is chosen from 5 men and 4 women. What is the chance that it has at least one woman?
+~ All committees: ⁹C₃ = 84.
+~ Committees with no woman: choose 3 of 5 men, which is 10.
+~ The chance is 1 − 10/84 = 74/84 = 37/42.
+? A05 Two fair dice are thrown. The probability that the sum is 9 is
+x 1/6
+x 1/12
+* 1/9
+x 1/8
+. Ways: (3,6),(4,5),(5,4),(6,3) = 4 out of 36 = 1/9.
+? A09 The number of distinct arrangements of the letters of the word PHYSICS is
+x 5040
+* 2520
+x 1260
+x 720
+. 7 letters with S repeated twice: 7!/2! = 2520.
+? A10 The probability of getting at least one head in three tosses of a fair coin is
+x 3/8
+x 1/2
+* 7/8
+x 5/8
+. 1 − P(all tails) = 1 − 1/8 = 7/8.
+? A23 In how many ways can 4 people be seated around a circular table?
+x 24
+x 12
+* 6
+x 4
+. Circular permutations: (n−1)! = 3! = 6.
+? A27 A bag has 4 red and 6 blue balls. Two are drawn without replacement. The probability both are red is
+x 4/25
+* 2/15
+x 1/5
+x 3/20
+. (4/10)(3/9) = 12/90 = 2/15.
+
+@ geometry-and-mensuration | Geometry and Mensuration
+> Most questions reduce to one of three tools: Pythagoras, similar triangles, or the way areas and volumes scale. If every length doubles, areas become 4 times and volumes 8 times, whatever the shape.
+> Draw the figure, even a rough one, and mark every length you know. For solids, think in slices or unfold the surface. An ant’s shortest path on a box is a straight line on the unfolded box.
+- Largest rectangle inscribed in a circle is a square; largest triangle in a circle is equilateral.
+- Painted cube n×n×n: 3 faces → 8 (corners), 2 faces → 12(n−2), 1 face → 6(n−2)², none → (n−2)³.
+- Angles: sum of interior angles of n-gon = (n−2)×180°. Each angle of regular hexagon = 120°.
+- Similar figures: areas scale as (ratio)², volumes as (ratio)³.
+= Circle / Sphere :: A = πr², C = 2πr ; V = 4πr³/3, S = 4πr²
+= Cylinder / Cone :: V = πr²h ; V = πr²h/3, slant ℓ = √(r²+h²)
+= Squares on n×n board :: Σk² = n(n+1)(2n+1)/6 :: chessboard (8×8): 204 squares, 1296 rectangles
+# Draw and label
+# Look for a right angle or a pair of similar triangles
+# Write one equation for the unknown
+# Check that the size is sensible on the drawing
+! A solid metal sphere of radius 6 cm is melted into small spheres of radius 2 cm. How many are made, and how does the total surface change?
+~ Volume scales as the cube: (6/2)³ = 27 small spheres.
+~ Each small sphere has (1/3)² = 1/9 of the original surface.
+~ The total surface becomes 27/9 = 3 times as large.
+? A07 A 3×3×3 cube is painted on all faces and cut into 27 unit cubes. How many unit cubes have paint on exactly two faces?
+x 8
+x 6
+* 12
+x 16
+. Edge cubes: 12(n−2) = 12×1 = 12.
+? A11 The angles of a triangle are in the ratio 2:3:4. The largest angle is
+* 80°
+x 90°
+x 100°
+x 75°
+. Sum 9x = 180 → x = 20 → largest 4×20 = 80°.
+? A14 How many squares (of all sizes) are there on a standard 8×8 chessboard?
+x 64
+* 204
+x 256
+x 196
+. Σk² for k=1..8 = 8×9×17/6 = 204.
+? A21 The largest rectangle that can be inscribed in a circle is a
+x golden rectangle
+* square
+x rectangle with 2:1 sides
+x depends on radius
+. For fixed diagonal (diameter), area xy is maximised when x = y.
+? A28 If the radius of a sphere increases by 10%, its volume increases by approximately
+x 30%
+* 33%
+x 21%
+x 10%
+. V ∝ r³: (1.1)³ = 1.331 → 33.1%.
+
+@ logical-reasoning-and-data-interpretation | Logical Reasoning and Data Interpretation
+> Put the information on paper in a fixed form: a grid for who-has-what, a family tree for relations, an arrow sketch for directions. Then let the strongest clue go in first. A clue that fixes one thing exactly is worth more than three that only rule things out.
+> With graphs and tables, read the axis labels and units before the numbers. Estimate the answer, then compute only as exactly as the options demand.
+- Blood relations: draw a family tree symbolically (△ male, ○ female): never solve in your head.
+- Direction sense: track (x,y) displacement; final distance = √(x²+y²).
+- Calendar: odd days method: ordinary year shifts weekday by 1, leap year by 2.
+- DI: read axis labels & units first; estimate before calculating; percentages of percentages trip most people.
+- Venn diagrams: |A∪B| = |A| + |B| − |A∩B|; use it for 'both/only/neither' counting.
+= Inclusion–Exclusion (3 sets) :: |A∪B∪C| = Σ|A| − Σ|A∩B| + |A∩B∩C|
+= Handshakes / matches :: ⁿC₂ = n(n−1)/2 :: round-robin games among n players
+# Choose a grid, tree or sketch
+# Enter the clue that fixes something
+# Work through the clues that link to it
+# Test what is left by trying each case
+! A says “B is lying”. B says “C is lying”. C says “A and B are both lying”. Exactly who tells the truth?
+~ Suppose C is truthful. Then A and B both lie. But A says B is lying, which would be true. That is a contradiction, so C lies.
+~ B said C is lying, so B tells the truth.
+~ A said B is lying, so A lies. C’s claim that both lie is false, as it should be. Only B is truthful.
+? A15 In a class of 60, 35 play cricket, 30 play football and 15 play both. How many play neither?
+x 5
+* 10
+x 15
+x 20
+. |C∪F| = 35+30−15 = 50; neither = 60−50 = 10.
+? A17 A man walks 3 km north, then 4 km east. His distance from the start is
+x 7 km
+* 5 km
+x 6 km
+x 4.5 km
+. √(3²+4²) = 5 km.
+? A24 The mean of 10 numbers is 15. If each number is multiplied by 3 and then reduced by 5, the new mean is
+* 40
+x 45
+x 35
+x 50
+. 3×15 − 5 = 40.
+? A30 If in a certain code CAT is written as 3-1-20 (letter positions), then the code for DOG is
+* 4-15-7
+x 4-14-7
+x 5-15-7
+x 4-15-8
+. D=4, O=15, G=7.
+
+@ cards
+

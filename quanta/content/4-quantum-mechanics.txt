@@ -1,0 +1,402 @@
+% Quantum Mechanics
+Operators, one-dimensional potentials, the oscillator, angular momentum, hydrogen, perturbation theory and identical particles.
+
+@ waves-and-particles | Waves and Particles
+> Light knocks electrons out of metal one packet at a time, and electrons make interference fringes as waves do. Neither picture works alone. What works is a wave of probability: it spreads and interferes like a wave, and each detection finds a whole particle.
+> A particle of momentum p has wavelength h/p. A single exact momentum means an endless wave, spread everywhere. To place the particle somewhere, mix many wavelengths into a packet. The narrower the packet, the more momenta it needs, and that is the uncertainty principle.
+> You may describe the same state by a function of position or a function of momentum. Each is the Fourier transform of the other, and neither is more real.
+- The packet moves at the group velocity dω/dk, which equals p/m. The phase velocity is half of that for a free particle.
+- In the momentum picture, p is multiplication and x is iħ d/dp.
+- A free packet spreads, because its faster parts run ahead. Light in a vacuum doesn’t spread this way.
+- Photoelectric effect: brightness sets the number of electrons, and frequency sets their energy.
+- Handy numbers: an electron at 100 eV has λ = 1.23 Å. A thermal neutron has λ of about 1.8 Å.
+= de Broglie :: λ = h/p ; λ(electron) ≈ 12.27 Å/√(V in volts)
+= Photoelectric effect :: K_max = hν − W
+= Momentum wave function :: φ(p) = (1/√(2πħ)) ∫ ψ(x) e^{−ipx/ħ} dx
+= Spreading of a Gaussian packet :: σ(t) = σ₀ √(1 + (ħt/2mσ₀²)²)
+# Decide whether to work in x or p
+# Normalise
+# Transform if the operator is simpler in the other picture
+# Work out the averages
+! A state has φ(p) constant for |p| < p₀ and zero outside. Find ψ(x).
+~ Normalise: φ = 1/√(2p₀).
+~ ψ(x) = (1/√(4πħp₀)) ∫ e^{ipx/ħ} dp from −p₀ to p₀.
+~ This gives ψ(x) = √(ħ/πp₀) sin(p₀x/ħ)/x. Its first zeros are at x = ±πħ/p₀, so a wider range of momenta gives a narrower state.
+? B58 An electron and a proton have the same kinetic energy, far below their rest energies. Their de Broglie wavelengths satisfy
+* λₑ > λ_p
+x λₑ = λ_p
+x λₑ < λ_p
+x λₑ λ_p = 1
+. λ = h/√(2mE), so the lighter particle has the longer wavelength, by about 43 times.
+? C70 Light of 4 eV ejects electrons of up to 1.5 eV from a metal. Light of 6 eV ejects electrons of up to
+x 2.25 eV
+* 3.5 eV
+x 2.5 eV
+x 4.5 eV
+. The work function is 2.5 eV, so the most is 6 − 2.5 = 3.5 eV.
+
+@ formalism-and-operators | Formalism and Operators
+> A quantum state is a vector. Each thing you can measure is a Hermitian operator, its eigenvalues are the only results you can get, and the squared overlap of the state with an eigenvector is the chance of that result. After the measurement, the state is that eigenvector.
+> Two quantities can both be certain only if their operators commute. If they don’t, making one sharp blurs the other.
+> Between measurements the state evolves smoothly. Write it as a sum of energy states and let each one’s phase turn at its own rate. A single energy state looks frozen, because an overall phase can’t be seen. Mix two and the probability sloshes back and forth at the difference of their frequencies.
+& slosh
+- Observables ↔ Hermitian operators: real eigenvalues, orthogonal eigenstates, complete basis.
+- [x̂, p̂] = iħ ⇒ Δx·Δp ≥ ħ/2. Generalised: ΔAΔB ≥ |⟨[A,B]⟩|/2.
+- Compatible observables (commuting operators) share eigenstates and can be known simultaneously.
+- Time evolution: iħ ∂ψ/∂t = Ĥψ; stationary states pick up phase e^{−iEt/ħ}.
+- Ehrenfest: d⟨x⟩/dt = ⟨p⟩/m, d⟨p⟩/dt = −⟨∂V/∂x⟩: classical equations for expectation values.
+- Probability current j = (ħ/m) Im(ψ*∇ψ) satisfies continuity with |ψ|².
+= Canonical commutator :: [x̂, p̂] = iħ :: p̂ = −iħ ∂/∂x
+= Uncertainty (general) :: ΔA·ΔB ≥ ½|⟨[Â,B̂]⟩|
+= Expectation value :: ⟨Â⟩ = ⟨ψ|Â|ψ⟩ = ∫ψ*Âψ dx
+= Time evolution of ⟨A⟩ :: d⟨A⟩/dt = (i/ħ)⟨[Ĥ,Â]⟩ + ⟨∂Â/∂t⟩ :: [Ĥ,Â]=0 ⇒ conserved
+# Normalise the state
+# Expand it in eigenstates of what you measure
+# Square the coefficients for probabilities
+# For time, attach e^{−iEₙt/ħ} to each energy state
+# For averages, sandwich the operator
+! H has eigenvalues E₁ and E₂ with states |1⟩ and |2⟩. At t = 0 the state is (|1⟩ + |2⟩)/√2. When is it first orthogonal to the start?
+~ At time t the overlap with the start is ½(e^{−iE₁t/ħ} + e^{−iE₂t/ħ}).
+~ Its size is |cos((E₂ − E₁)t/2ħ)|.
+~ That is first zero at t = πħ/(E₂ − E₁).
+? B21 The commutator [x̂, p̂ₓ²] equals
+x iħ
+* 2iħp̂ₓ
+x iħp̂ₓ
+x 0
+. [x,p²] = p[x,p] + [x,p]p = 2iħp.
+? C21 An electron is confined to a region of size 1 Å. Its minimum kinetic energy is of order
+x 1 meV
+x 1 eV
+* 4 eV
+x 1 keV
+. p ~ ħ/Δx → E = p²/2m ≈ (ħc)²/2mc²Δx² = (1973 eV·Å)²/(2×511 keV×1 Å²) ≈ 3.8 eV.
+
+@ one-dimensional-potentials | One-Dimensional Potentials
+> Solve the Schrödinger equation piece by piece. Where E is above V the solution waves, with a shorter wavelength where the particle is faster. Where E is below V it grows or dies exponentially. Join the pieces so that ψ and its slope are continuous.
+> In a well, most energies give a solution that blows up at one side. Only special ones die away on both sides. Those are the bound states, and that is how quantisation comes about: from boundary conditions.
+> At a barrier the wave doesn’t stop dead. It dies away inside, and if the barrier is thin enough something is left at the far side. In the demonstration a packet hits a barrier and splits. The particle doesn’t: you find it on one side or the other, with these chances.
+& tunnel
+- Infinite well (width L): Eₙ = n²π²ħ²/2mL², nodes = n−1, no zero-energy state.
+- Finite symmetric well: always at least one bound state in 1D, and a finite number of levels.
+- Step/barrier: reflection even when E > V₀; tunnelling when E < V₀ with T ≈ e^{−2κa}, κ = √(2m(V₀−E))/ħ.
+- Delta potential −αδ(x): exactly one bound state, E = −mα²/2ħ².
+- Parity: symmetric V(x) ⇒ eigenstates alternate even/odd; ground state has no nodes.
+= Infinite square well :: Eₙ = n²π²ħ²/(2mL²) ; ψₙ = √(2/L) sin(nπx/L)
+= Tunnelling probability :: T ≈ e^{−2κa},  κ = √(2m(V₀−E))/ħ :: basis of α-decay, STM
+= Delta-well bound state :: E = −mα²/2ħ² :: unique bound state
+# Split space into regions
+# Write waves or exponentials in each
+# Match ψ and ψ′ at each step (at a delta, ψ′ jumps)
+# Bound states: demand decay at both ends
+# Scattering: compare currents for R and T
+! Find the bound state of V = −αδ(x).
+~ Away from 0, ψ = A e^{−κ|x|} with E = −ħ²κ²/2m.
+~ Integrating across 0, the slope jumps by −2mαψ(0)/ħ². It jumps by −2κA.
+~ So κ = mα/ħ² and E = −mα²/2ħ². There is one solution only.
+? B20 A particle in a 1D infinite well of width L has ground state energy E₁. If the well width is doubled, the new ground state energy is
+x E₁/2
+* E₁/4
+x 2E₁
+x E₁
+. E ∝ 1/L² → quartered.
+? C16 A particle in a 2D square box (side L) has energy E = 5π²ħ²/2mL². The degeneracy of this level is
+x 1
+* 2
+x 3
+x 4
+. 5 = 1²+2² = 2²+1² → states (1,2) and (2,1): degeneracy 2.
+
+@ harmonic-oscillator | Harmonic Oscillator
+> Anything near a stable equilibrium is an oscillator: atoms in a molecule, ions in a crystal, the field in a cavity. So this one solution is used everywhere.
+> The clever way to solve it is to factor the energy. Two operators, a and a†, step down and up a ladder of states by ħω. The ladder must have a bottom, and the condition a|0⟩ = 0 gives the ground state and its energy ½ħω. That energy can’t be removed: a particle at rest at the bottom would have both x and p exactly known.
+> In problems, don’t integrate. Write x and p in terms of $a$ and a†, and let them act.
+- Eₙ = (n + ½)ħω: evenly spaced ladder; zero-point energy ħω/2.
+- Ladder operators: a|n⟩ = √n|n−1⟩, a†|n⟩ = √(n+1)|n+1⟩, H = ħω(a†a + ½).
+- ⟨x⟩ = ⟨p⟩ = 0 in |n⟩; ⟨x²⟩ = (n+½)ħ/mω; virial: ⟨T⟩ = ⟨V⟩ = E/2.
+- Coherent states (eigenstates of a) are minimum-uncertainty wavepackets that oscillate classically.
+- 3D isotropic oscillator: E = (n + 3/2)ħω, degeneracy (n+1)(n+2)/2.
+= Energy levels :: Eₙ = (n + ½)ħω
+= Ladder algebra :: [a, a†] = 1 ; x = √(ħ/2mω)(a+a†)
+= Matrix elements :: ⟨n|x|n±1⟩ ≠ 0 only :: selection rule Δn = ±1 for dipole
+# Write x = √(ħ/2mω)(a + a†) and p = −i√(mħω/2)(a − a†)
+# Expand the product, keeping the order
+# Keep only terms with equal numbers of $a$ and a† for diagonal elements
+# Use aa† = a†a + 1
+! Find the first-order shift of level n from H′ = λx⁴.
+~ ⟨n|(a + a†)⁴|n⟩ has six terms with two a and two a†. Together they give 6n² + 6n + 3.
+~ Each x brings √(ħ/2mω), so x⁴ brings (ħ/2mω)².
+~ The shift is 3λ(ħ/2mω)²(2n² + 2n + 1). For the ground state it is 3λħ²/4m²ω².
+? B23 For a 1D harmonic oscillator in state |n⟩, the expectation value ⟨x⟩ is
+x √(ħ/2mω)
+x (n+½)ħω
+* 0
+x depends on n
+. x connects only |n±1⟩; diagonal element vanishes by parity.
+? C18 A harmonic oscillator is in state ψ = (|0⟩ + |1⟩)/√2. The expectation value of energy is
+x ħω/2
+* ħω
+x 3ħω/4
+x 2ħω
+. ⟨H⟩ = ½(ħω/2) + ½(3ħω/2) = ħω.
+
+@ angular-momentum-spin-and-hydrogen | Angular Momentum, Spin and Hydrogen
+> Angular momentum is quantised by its algebra alone. From [Lₓ, L_y] = iħL_z you can show that L² takes values l(l + 1)ħ² and L_z runs from −l to l in whole steps. The algebra also allows half-integers. Orbital motion doesn’t use them, but spin does.
+> Stern and Gerlach sent silver atoms through an uneven magnetic field. A classical magnet would smear into a band. The beam split into two spots, so the electron has just two spin states along any direction you pick.
+> In hydrogen the electron moves in the Coulomb potential plus the centrifugal term l(l + 1)ħ²/2mr². The bound energies depend only on n. This extra degeneracy in l is special to the 1/r potential, and any departure from it, as in sodium, lifts it.
+- L²|l,m⟩ = l(l+1)ħ²|l,m⟩; L_z|l,m⟩ = mħ|l,m⟩; m = −l…+l (2l+1 values).
+- Spin-½: any component measures ±ħ/2; Pauli matrices represent S = ħσ/2.
+- Addition: j = |j₁−j₂| … j₁+j₂. Two spin-½: singlet (S=0, antisym) + triplet (S=1, sym).
+- Hydrogen: Eₙ = −13.6/n² eV, degeneracy n² (2n² with spin). Bohr radius a₀ = 0.529 Å.
+- ⟨r⟩ for ground state = 3a₀/2; most probable r = a₀.
+- Selection rules (E1): Δl = ±1, Δm = 0,±1.
+= Angular momentum algebra :: [Lₓ, L_y] = iħL_z (cyclic) :: [L², Lᵢ] = 0
+= Hydrogen energies :: Eₙ = −13.6 eV/n² = −me⁴/(2ħ²n²)·(1/4πε₀)² :: degeneracy n²
+= Ladder for L :: L±|l,m⟩ = ħ√(l(l+1) − m(m±1)) |l,m±1⟩
+= Bohr radius :: a₀ = 4πε₀ħ²/me² ≈ 0.529 Å :: rₙ = n²a₀
+# Write the state in terms of |l, m⟩ or |j, m⟩
+# Use ladder operators for Lₓ and L_y
+# To combine, list the allowed j from |j₁ − j₂| to j₁ + j₂
+# Use J² = L² + S² + 2L·S for dot products
+! Two electrons interact by H = A S₁·S₂. Find the levels.
+~ S₁·S₂ = ½(S² − S₁² − S₂²), and each Sᵢ² is ¾ħ².
+~ Triplet, S = 1: ½(2 − 3/2)ħ² = ħ²/4. Singlet: ½(0 − 3/2)ħ² = −¾ħ².
+~ The levels are Aħ²/4, three times over, and −3Aħ²/4. They are Aħ² apart.
+? B22 The degeneracy of the n = 3 level of the hydrogen atom (ignoring spin) is
+x 3
+x 6
+* 9
+x 18
+. Degeneracy = n² = 9 (l = 0,1,2 with 2l+1 states each).
+? B26 A spin-½ particle is in the Sz eigenstate |↑⟩. A measurement of Sₓ yields
+x +ħ/2 with certainty
+x 0
+* +ħ/2 or −ħ/2 with equal probability
+x ħ with probability ½
+. |↑⟩_z = (|↑⟩ₓ + |↓⟩ₓ)/√2 → 50/50.
+? C17 For the hydrogen-atom ground state, the expectation value ⟨r⟩ is
+x a₀
+* 3a₀/2
+x a₀/2
+x 2a₀
+. ⟨r⟩ = 3a₀/2; most probable r is a₀.
+? C20 Two spin-½ particles are coupled. The total spin states comprise
+* a singlet and a triplet
+x two doublets
+x one quartet
+x four singlets
+. ½⊗½ = 0⊕1: one S=0 state + three S=1 states.
+? C24 The wavelength of the photon emitted in the n = 3 → 2 transition of hydrogen (Balmer α) is about
+x 486 nm
+* 656 nm
+x 121 nm
+x 1875 nm
+. ΔE = 13.6(1/4−1/9) = 1.89 eV → λ = 1240/1.89 ≈ 656 nm.
+
+@ approximation-methods | Approximation Methods
+> Few problems can be solved exactly. Three tools cover most of the rest. If the problem is close to one you can solve, use perturbation theory: the first correction to an energy is simply the average of the extra term. If levels are degenerate, first find the right combinations by diagonalising the extra term among them.
+> If you want a ground state and have no nearby solvable problem, guess a wave function with a free parameter and minimise the average energy. The true ground state is never above your answer.
+> If the potential changes slowly over a wavelength, use WKB: the number of half-waves between the turning points must fit.
+- 1st-order perturbation: E⁽¹⁾ = ⟨n|H′|n⟩: just the expectation value in the unperturbed state.
+- 2nd order: E⁽²⁾ = Σ |⟨m|H′|n⟩|²/(Eₙ−Eₘ); always lowers the ground state.
+- Degenerate case: diagonalise H′ within the degenerate subspace first.
+- Variational principle: ⟨H⟩ in any trial state ≥ E_ground: best for ground-state estimates.
+- WKB: bound states via ∮p dx = (n+½)h; tunnelling T ≈ exp(−2∫κ dx).
+- Fermi's golden rule: transition rate = (2π/ħ)|⟨f|H′|i⟩|² ρ(E_f).
+= Perturbation corrections :: E⁽¹⁾ = ⟨n|H′|n⟩ ; E⁽²⁾ = Σ_{m≠n} |H′ₘₙ|²/(Eₙ−Eₘ)
+= Variational bound :: E₀ ≤ ⟨ψ_trial|H|ψ_trial⟩
+= Fermi golden rule :: Γ = (2π/ħ) |⟨f|H′|i⟩|² ρ(E_f)
+# Is there a solvable problem nearby? Use perturbation theory
+# Check for degeneracy first
+# Ground state only? Try the variational method
+# Highly excited, or tunnelling? Use WKB
+! Use WKB to find how the levels of V = A|x| depend on n.
+~ The rule is ∮p dx = (n + ½)h with p = √(2m(E − A|x|)).
+~ The turning points are at ±E/A. The integral goes as √(2mE) · E/A, that is, as E^{3/2}.
+~ So Eₙ goes as (n + ½)^{2/3}. The levels get closer together as they rise.
+? B25 The first-order energy shift due to a perturbation H′ in state |n⟩ is
+* ⟨n|H′|n⟩
+x Σ|⟨m|H′|n⟩|²/(Eₙ−Eₘ)
+x ⟨n|H′²|n⟩
+x zero always
+. E⁽¹⁾ = ⟨n|H′|n⟩; the sum expression is second order.
+? C19 A perturbation H′ = λx is applied to a 1D harmonic oscillator. The first-order shift of the ground state energy is
+x λ√(ħ/2mω)
+* 0
+x λ²/2mω²
+x λħω
+. ⟨0|x|0⟩ = 0 by parity. (Exact/2nd-order shift is −λ²/2mω².)
+? C23 Using the variational principle with any normalised trial state ψ, the quantity ⟨ψ|H|ψ⟩ is
+x equal to E₀
+* ≥ E₀
+x ≤ E₀
+x unrelated to E₀
+. Expanding in eigenstates shows ⟨H⟩ ≥ E₀ always.
+
+@ time-dependent-perturbation | Transitions and Selection Rules
+> Shine light on an atom and it may jump from one level to another. The chance depends on two things: how well the frequency of the light matches the gap, and how strongly the field links the two states.
+> For two levels exactly on resonance the atom doesn’t just jump up and stay. It goes up, comes down, and goes up again. These are Rabi oscillations. Off resonance they are faster but never complete.
+> If the final states form a continuous band, there is no coming back. The chance grows steadily with time, and the rate is given by Fermi’s golden rule. Many matrix elements are zero by symmetry, and that is what a selection rule is.
+& rabi
+- Sudden change: the state stays as it was, and you expand it in the new states. Slow change: the system stays in the same numbered level.
+- Electric dipole rules: parity must change, Δl = ±1, Δm = 0 or ±1, and no spin flip.
+- Light drives absorption and stimulated emission equally. Spontaneous emission comes from the quantised field.
+- A state that lasts a time τ has an energy spread of about ħ/τ.
+= First-order amplitude :: c_f(t) = (1/iħ) ∫ ⟨f|H′(t)|i⟩ e^{iω_{fi}t} dt
+= Golden rule :: Γ = (2π/ħ)|⟨f|H′|i⟩|² ρ(E_f)
+= Rabi’s formula :: P = (Ω²/W²) sin²(Wt/2) ; W² = Ω² + Δ²
+= Spontaneous emission :: A = ω³|d|²/(3πε₀ħc³) :: d is the dipole matrix element
+# Is the change sudden, slow or oscillating?
+# Check the selection rules before you integrate
+# Discrete final state: use the amplitude
+# Band of final states: use the golden rule
+! A particle sits in the ground state of a box of width L, which suddenly doubles to 2L. What is the chance that it is still in the ground state?
+~ The state has no time to change: ψ = √(2/L) sin(πx/L) for 0 < x < L.
+~ The new ground state is √(1/L) sin(πx/2L). The overlap is (√2/L) ∫₀ᴸ sin(πx/L) sin(πx/2L) dx = 4√2/3π.
+~ The chance is 32/9π² ≈ 0.36. The chance of landing in the new n = 2 state is ½.
+? B59 Which transition in hydrogen is allowed for electric dipole radiation?
+x 2s → 1s
+* 3d → 2p
+x 3d → 1s
+x 3s → 2s
+. Δl must be ±1. Only 3d → 2p fits, with l going from 2 to 1.
+? C71 A two-level atom is driven on resonance with Rabi frequency Ω. Starting in the ground state, it is first fully excited after
+x 2π/Ω
+* π/Ω
+x π/2Ω
+x 1/Ω
+. P = sin²(Ωt/2) reaches 1 at Ωt = π. This is called a π pulse.
+? C72 An oscillator in its ground state has its spring constant changed very slowly to 4 times its value. Its energy becomes
+x ħω/2
+* ħω
+x 2ħω
+x 4ħω
+. A slow change keeps n = 0. The frequency doubles, so the energy is ½ħ(2ω).
+
+@ scattering-theory | Scattering Theory
+> Fire a plane wave at a target. Far away you see the plane wave, plus a spherical wave spreading from the target. How the strength of that spherical wave depends on direction is the scattering amplitude, and its square is the cross-section.
+> If the target is weak or the beam is fast, the wave inside is nearly the original one. Then the amplitude is just the Fourier transform of the potential. This is the Born approximation: small details of the target show up at large angles.
+> At low energy, use partial waves. Split the plane wave by angular momentum. The target can only shift the phase of each part. A slow particle with l > 0 never gets close enough, so only l = 0 matters and the scattering is the same in all directions.
+- Only partial waves up to about l = ka matter, where $a$ is the range of the force.
+- An attractive potential gives positive phase shifts, a repulsive one negative.
+- Each partial wave can give at most $4π(2l+1)/k^2$.
+- Hard sphere at low energy: σ = 4πa², four times its geometric area.
+- The Born result for a Coulomb force is exactly Rutherford’s formula.
+= Form of the wave :: ψ → e^{ikz} + f(θ) e^{ikr}/r ; dσ/dΩ = |f|²
+= Born approximation :: f = −(2m/ħ²q) ∫₀^∞ r V(r) sin(qr) dr ; q = 2k sin(θ/2)
+= Partial waves :: f = (1/k) Σ (2l+1) e^{iδₗ} sin δₗ Pₗ(cos θ)
+= Total cross-section :: σ = (4π/k²) Σ (2l+1) sin²δₗ
+= Optical theorem :: σ = (4π/k) Im f(0)
+# Compare ka with 1
+# ka small: find δ₀ from the l = 0 solution
+# Fast or weak: use the Born integral
+# Square f, then integrate over angles
+! Find the Born amplitude for the Yukawa potential V = V₀e^{−μr}/μr.
+~ The integral is (V₀/μ) ∫₀^∞ e^{−μr} sin(qr) dr = (V₀/μ) q/(μ² + q²).
+~ So f = −2m V₀/[ħ²μ(μ² + q²)].
+~ Let μ go to 0 with V₀/μ fixed at Z₁Z₂e²/4πε₀ and f goes as 1/q², which is Rutherford’s law.
+? B60 At very low energy the angular distribution of scattering from a short-range potential is
+* the same in all directions
+x proportional to cos²θ
+x proportional to 1/sin⁴(θ/2)
+x zero at 90°
+. Only the l = 0 wave is scattered, and P₀ is constant.
+? C73 Only the s-wave is scattered, with δ₀ = 30° at wavenumber k. The total cross-section is
+x 4π/k²
+* π/k²
+x 2π/k²
+x 3π/k²
+. σ = (4π/k²) sin²30° = π/k².
+? C74 In the Born approximation a Gaussian potential V₀e^{−r²/a²} gives an amplitude that depends on q as
+x 1/q²
+* e^{−q²a²/4}
+x e^{−qa}
+x sin(qa)/q
+. The amplitude is a Fourier transform, and a Gaussian transforms into a Gaussian.
+
+@ identical-particles | Identical Particles
+> Two electrons aren’t just alike, they are the same in every way, so swapping them can’t change anything you measure. The wave function may keep its sign or change it. Nature uses both: bosons keep it, fermions change it.
+> For fermions the change of sign means that two can’t be in the same state, because the wave function would equal minus itself. This exclusion principle builds the periodic table and holds up white dwarf stars.
+> For two electrons the sign may come from the space part or the spin part. That ties spin to energy. When the spins are parallel, the space part changes sign on a swap, so the electrons keep apart and repel less. Magnetism starts here.
+- Bosons (integer spin): symmetric total wavefunction. Fermions (half-integer): antisymmetric ⇒ Pauli exclusion.
+- Total ψ = (space)×(spin): for two electrons, symmetric space ⇒ singlet spin, antisymmetric space ⇒ triplet.
+- Exchange 'force': fermions avoid each other (higher energy), bosons bunch.
+- N fermions in a well fill levels pairwise from the bottom (Fermi sea).
+= Slater determinant :: ψ = (1/√N!) det[φᵢ(xⱼ)] :: antisymmetrises automatically
+= Two-particle symmetrisation :: ψ± = [φₐ(1)φ_b(2) ± φ_b(1)φₐ(2)]/√2 :: + boson, − fermion
+# Boson or fermion?
+# Choose the symmetry of the spin part
+# Give the space part whatever makes the total right
+# Fill the levels and count the states
+! Two identical particles go into the levels 0, ε and 2ε, which are not degenerate. How many states are there for distinguishable particles, bosons and spinless fermions?
+~ Distinguishable: 3 × 3 = 9.
+~ Bosons: 3 with both in one level, plus 3 pairs, which is 6.
+~ Fermions: only the 3 pairs.
+? B24 Two electrons are in a spin singlet state. The spatial part of their wavefunction must be
+x antisymmetric
+* symmetric
+x zero
+x either
+. Total ψ antisymmetric; singlet spin is antisymmetric → space part symmetric.
+? C22 Three non-interacting electrons are placed in a 1D infinite well (ground state of the system). The total energy in units of E₁ (single-particle ground energy) is
+x 3
+* 6
+x 9
+x 14
+. Pauli: two in n=1, one in n=2 → 1+1+4 = 6 E₁.
+
+@ relativistic-quantum-mechanics | Relativistic Quantum Mechanics
+> Schrödinger’s equation uses E = p²/2m, so it fails for fast particles. Put the operators into E² = p²c² + m²c⁴ instead and you get the Klein–Gordon equation. It is right for spin-0 particles, but being second order in time it allows a negative probability density.
+> Dirac wanted an equation of first order in time. He found that it could work only if the coefficients were matrices, at least 4×4. The four components turned out to describe spin up and spin down, for a particle and for something of opposite charge. Spin and antimatter both came from one demand.
+> In a magnetic field the equation gives the electron a g-factor of 2, with no extra assumption. Near the Coulomb field it gives the fine structure of hydrogen.
+- Free solutions have E = ±√(p²c² + m²c⁴), with a gap of 2mc² between the two sets.
+- L and S aren’t conserved separately for a free Dirac particle. J = L + S is, and so is helicity.
+- α and β are Hermitian, have eigenvalues ±1 and have zero trace, so their size must be even.
+- Klein–Gordon with a massive carrier gives the Yukawa potential e^{−r/λ}/r, with λ = ħ/mc.
+= Klein–Gordon :: (1/c²) ∂²φ/∂t² − ∇²φ + (mc/ħ)²φ = 0
+= Dirac :: iħ ∂ψ/∂t = (cα·p + βmc²)ψ
+= Algebra :: {αᵢ, αⱼ} = 2δᵢⱼ ; {αᵢ, β} = 0 ; β² = 1
+= Covariant form :: (iħγ^{μ}∂_{μ} − mc)ψ = 0 ; {γ^{μ}, γ^{ν}} = 2g^{μν}
+# Spin 0 or spin ½?
+# For energies, square the Hamiltonian
+# Use the anticommutators to remove cross terms
+# Check that p → 0 gives ±mc²
+! Show that the Dirac Hamiltonian gives the right energy.
+~ H² = c²(α·p)² + mc³(α·pβ + βα·p) + m²c⁴β².
+~ The middle term vanishes, since α and β anticommute. In the first, only squares survive, giving c²p².
+~ So H² = p²c² + m²c⁴, as needed.
+? B61 The smallest matrices that satisfy Dirac’s algebra in three space dimensions, with mass, are
+x 2×2
+x 3×3
+* 4×4
+x 8×8
+. Four matrices must anticommute with each other. There are only three such 2×2 matrices, the Pauli matrices, and the size must be even.
+? C75 For a free Dirac particle, which operator commutes with the Hamiltonian?
+x L
+x S
+* J = L + S
+x the velocity operator cα
+. Neither L nor S is conserved alone, but their sum is.
+
+@ cards
++ Canonical commutator & uncertainty :: [x̂,p̂] = iħ ⇒ Δx Δp ≥ ħ/2
++ Infinite well energies :: Eₙ = n²π²ħ²/2mL² ; ψₙ = √(2/L) sin(nπx/L)
++ Harmonic oscillator energies :: Eₙ = (n+½)ħω ; zero-point ħω/2
++ Ladder operators :: a|n⟩ = √n |n−1⟩ ;  a†|n⟩ = √(n+1) |n+1⟩
++ Hydrogen energies & degeneracy :: Eₙ = −13.6/n² eV ; degeneracy n² (2n² with spin)
++ L² and L_z eigenvalues :: l(l+1)ħ² and mħ, m = −l…+l
++ Tunnelling probability :: T ≈ e^{−2κa}, κ = √(2m(V₀−E))/ħ
++ First & second order perturbation shifts :: E⁽¹⁾=⟨n|H′|n⟩ ;  E⁽²⁾=Σ|H′ₘₙ|²/(Eₙ−Eₘ)
++ Two spin-½ addition :: Singlet S=0 (antisym) + Triplet S=1 (sym)
++ Fermi's golden rule :: Γ = (2π/ħ)|⟨f|H′|i⟩|² ρ(E_f)
++ Bohr radius :: a₀ = 4πε₀ħ²/me² ≈ 0.529 Å ; ⟨r⟩₁ₛ = 3a₀/2
++ E1 selection rules :: Δl = ±1 ; Δm = 0, ±1
++ de Broglie :: λ = h/p ; λ(electron) ≈ 12.27 Å/√(V in volts)
++ Momentum wave function :: φ(p) = (1/√(2πħ)) ∫ ψ(x) e^{−ipx/ħ} dx
++ Golden rule :: Γ = (2π/ħ)|⟨f|H′|i⟩|² ρ(E_f)
++ Rabi’s formula :: P = (Ω²/W²) sin²(Wt/2) ; W² = Ω² + Δ²
++ Born approximation :: f = −(2m/ħ²q) ∫₀^∞ r V(r) sin(qr) dr ; q = 2k sin(θ/2)
++ Total cross-section :: σ = (4π/k²) Σ (2l+1) sin²δₗ
++ Optical theorem :: σ = (4π/k) Im f(0)
++ Klein–Gordon :: (1/c²) ∂²φ/∂t² − ∇²φ + (mc/ħ)²φ = 0
++ Dirac :: iħ ∂ψ/∂t = (cα·p + βmc²)ψ

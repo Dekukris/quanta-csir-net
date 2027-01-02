@@ -1,0 +1,409 @@
+% Electromagnetic Theory
+Electrostatics, magnetostatics, Maxwell’s equations, waves in media and radiation.
+
+@ electrostatics | Electrostatics
+> Charges make a field, and the field pushes other charges. Since the force is conservative, one number at each point, the potential, holds all the information. Work with V whenever you can: it adds as a plain number, without components.
+> Gauss’s law is always true but only useful with symmetry. If you can argue that E has the same size all over a surface and points straight through it, the integral becomes a product. Sphere, long cylinder and flat sheet are the three cases to know.
+> Inside a conductor at rest there is no field, because free charges would move until there wasn’t. All the charge sits on the surface, and the surface is an equipotential.
+- Gauss's law shines with symmetry: sphere E ∝ 1/r² outside, ∝ r inside (uniform); infinite line E = λ/2πε₀ρ; infinite sheet E = σ/2ε₀ (constant!).
+- Conductor: E inside = 0, field just outside = σ/ε₀ n̂, surface is equipotential.
+- Method of images: charge q at d above grounded plane → image −q at −d; force = −q²/4πε₀(2d)².
+- Multipole expansion: monopole 1/r, dipole 1/r², quadrupole 1/r³. Dipole field falls as 1/r³.
+- Energy density u = ε₀E²/2; capacitor energy ½CV².
+= Gauss's law :: ∮ E·da = Q_enc/ε₀ ; ∇·E = ρ/ε₀
+= Dipole potential and field :: V = p cosθ/4πε₀r² ; E ∝ (2cosθ r̂ + sinθ θ̂)/r³
+= Poisson / Laplace :: ∇²V = −ρ/ε₀ ; ∇²V = 0 :: uniqueness theorem justifies images
+= Parallel plate capacitor :: C = ε₀εᵣA/d :: dielectric multiplies C by εᵣ
+# Look for symmetry: sphere, cylinder or plane
+# If there is, use Gauss’s law
+# If not, add up potentials
+# Get E from −∇V
+# Check far away: it should look like a point charge or dipole
+! A sphere of radius R carries charge density ρ = Ar. Find E inside.
+~ The charge within r is ∫₀ʳ Ar′ · 4πr′² dr′ = πAr⁴.
+~ Gauss: E · 4πr² = πAr⁴/ε₀.
+~ So E = Ar²/4ε₀, which grows as r², not as r.
+? B14 The electric field due to an infinite plane sheet of surface charge σ is
+x σ/ε₀, falling as 1/r
+* σ/2ε₀, independent of distance
+x σ/2ε₀, falling as 1/r²
+x zero outside the sheet
+. Gauss's law with pillbox: E = σ/2ε₀ on each side, uniform.
+? B15 A point charge q is placed at distance d from a grounded infinite conducting plane. The force on the charge is
+x q²/4πε₀d² attractive
+* q²/16πε₀d² attractive
+x q²/8πε₀d² repulsive
+x zero
+. Image −q at distance 2d: F = q²/4πε₀(2d)² = q²/16πε₀d², attractive.
+? C11 A sphere of radius R carries uniform charge density ρ. The electric field at r = R/2 from the centre is
+* ρR/6ε₀
+x ρR/3ε₀
+x ρR/12ε₀
+x ρR/24ε₀
+. Inside: E = ρr/3ε₀ = ρ(R/2)/3ε₀ = ρR/6ε₀.
+
+@ boundary-value-problems | Boundary Value Problems
+> Often you don’t know where the charges are. You know the potential on some conductors and want it everywhere else. In the empty space between them Laplace’s equation holds, and its solution is unique. So any method that finds a solution with the right boundary values has found the answer, even if it was a guess.
+> The method of images is such a guess. Replace a conductor with an imagined charge placed so that the surface stays at the right potential. In the region you care about, nothing can tell the difference.
+> For spheres, the general solution is a sum of Legendre terms. A uniform field far away brings in only l = 1, so the whole problem reduces to two constants.
+- Use rˡ terms inside a region that includes the origin, and r^{−(l+1)} terms outside.
+- Point charge q at distance d from the centre of a grounded sphere of radius R: image −qR/d at distance R²/d from the centre.
+- A charge between two grounded plates at right angles needs 3 images. At an angle 180°/n it needs 2n − 1.
+- For a dielectric sphere in a uniform field, the field inside is uniform.
+= General solution with axial symmetry :: V = Σ (Aₗ rˡ + Bₗ/r^{l+1}) Pₗ(cos θ)
+= Conducting sphere in a field E₀ :: V = −E₀(r − R³/r²) cos θ ; σ = 3ε₀E₀ cos θ
+= Dielectric sphere :: E_in = 3E₀/(εᵣ + 2)
+= Boundary conditions :: ε₁E₁⊥ − ε₂E₂⊥ = σ_f ; E∥ continuous
+# Sketch the region and write the boundary values
+# Try images if there is a plane or a sphere and a point charge
+# Otherwise write the general solution
+# Drop the terms that blow up
+# Match the coefficients
+! A sphere of radius R has V = V₀ cos²θ on its surface and no charge inside. Find V inside.
+~ cos²θ = (1/3)P₀ + (2/3)P₂, since P₂ = (3cos²θ − 1)/2.
+~ Inside, each term carries rˡ, fixed to 1 at the surface.
+~ V = V₀[1/3 + (2/3)(r/R)²P₂(cos θ)]. At the centre it is V₀/3, the average over the sphere.
+? B52 A charge q sits between two grounded plates that meet at 60°. The number of image charges needed is
+x 3
+* 5
+x 6
+x 2
+. 360°/60° − 1 = 5.
+? C64 A point charge q is at distance 2R from the centre of a grounded conducting sphere of radius R. The total charge on the sphere is
+x −q
+* −q/2
+x −q/4
+x 0
+. The image charge is −qR/d = −q/2, and by Gauss’s law it equals the induced charge.
+
+@ magnetostatics | Magnetostatics
+> Steady currents make magnetic fields that circle round them. There are no magnetic charges, so field lines never end: whatever flows into a closed surface flows out again.
+> Use Ampère’s law when the symmetry lets you argue that B has the same size all along a loop: a long wire, a solenoid, a toroid. Otherwise use Biot–Savart and add up the pieces.
+> A small current loop looks from far away just like an electric dipole, with moment m = IA. In a field it feels a torque that lines it up, and in a field that varies from place to place it also feels a force. That force is what splits the beam in the Stern–Gerlach experiment.
+- Biot–Savart for loops/segments; Ampère's law for symmetry: solenoid B = μ₀nI inside (0 outside), toroid B = μ₀NI/2πr.
+- No magnetic monopoles: ∇·B = 0 always; B lines close on themselves.
+- Force on wire F = IL×B; between parallel wires: μ₀I₁I₂/2πd per length (parallel currents attract).
+- Vector potential B = ∇×A; Coulomb gauge ∇·A = 0.
+- Magnetic dipole: τ = m×B, U = −m·B, m = IA.
+= Biot–Savart :: dB = (μ₀/4π) I dl×r̂ / r² :: circular loop centre: B = μ₀I/2R
+= Ampère's law :: ∮ B·dl = μ₀ I_enc :: + μ₀ε₀ dΦ_E/dt (Maxwell's fix)
+= Cyclotron motion :: r = mv/qB ; ω_c = qB/m :: frequency independent of speed (non-rel.)
+# Check for the symmetry Ampère’s law needs
+# Choose a loop along B
+# Otherwise split the circuit into straight lines and arcs
+# Add vectors, using the right-hand rule
+! A wire carries current I. It is straight except for a semicircle of radius R. Find B at the centre of the semicircle.
+~ The straight parts point at the centre, so dl × r̂ is zero and they add nothing.
+~ A full circle gives μ₀I/2R, so half a circle gives μ₀I/4R.
+~ The direction is perpendicular to the plane, by the right-hand rule.
+? C13 An electron moves in a circle in a magnetic field B. The number of turns it makes per second is
+* eB/2πm
+x eB/m
+x 2eB/m
+x eB/2m
+. The angular frequency is ω = eB/m, so the turns per second are ω/2π = eB/2πm.
+
+@ charged-particles-in-fields | Charged Particles in Fields
+> A magnetic field pushes a charge sideways, so it can turn the charge but never speed it up. In a uniform field the path is a circle, or a helix if there is some motion along the field. The time for one turn doesn’t depend on speed, which is what makes the cyclotron work.
+> Add an electric field at right angles and the particle drifts, oddly, perpendicular to both. On the half-turn where E helps, it moves faster and its circle is wider. On the other half it is tighter. The result is a cycloid that moves along at E/B, the same for electrons and ions.
+& exb
+- The drift velocity doesn’t depend on charge, mass or speed.
+- A particle with exactly v = E/B goes straight. This is a velocity selector.
+- Parallel fields give a helix whose pitch keeps growing.
+- At high speed the gyration slows down, because ω = qB/γm. A synchrotron raises B to follow.
+- In a field that slowly gets stronger, mv⊥²/2B is constant. The particle can be reflected, as in a magnetic bottle.
+= Gyration :: r = mv⊥/qB ; ω_c = qB/m
+= Drift in crossed fields :: v_d = E×B/B² ; |v_d| = E/B
+= Pitch of a helix :: p = 2πmv∥/qB
+= Relativistic momentum :: p = qBr ; p[GeV/c] = 0.3 B[T] r[m] :: for unit charge
+# Split the velocity into parts along and across B
+# Across B alone: a circle
+# Add E across B: the circle drifts at E/B
+# Add E along B: steady acceleration
+! An electron starts from rest in crossed fields E along y and B along z. How far does it get along y?
+~ In the frame moving at E/B the electric field vanishes and the electron circles at speed E/B.
+~ The radius is r = m(E/B)/eB = mE/eB².
+~ The cycloid has height 2r, so it reaches 2mE/eB² and returns. This is the cutoff of a magnetron.
+? B53 A proton and an alpha particle have the same kinetic energy in the same magnetic field. The ratio of their radii, proton to alpha, is
+* 1
+x 2
+x 1/2
+x √2
+. r = √(2mE)/qB. The alpha has 4 times the mass and 2 times the charge, so √4/2 = 1.
+? C65 A charge moves in crossed fields E = 10³ V/m and B = 0.01 T. Its drift speed is
+x 10 m/s
+* 10⁵ m/s
+x 10³ m/s
+x it depends on the charge
+. E/B = 10³/10⁻² = 10⁵ m/s, whatever the charge or mass.
+
+@ electromagnetic-induction | Electromagnetic Induction
+> Change the magnetic flux through a loop and a voltage appears round it. It doesn’t matter whether the field changes, the loop moves or the loop turns. The voltage is the rate of change of flux, and its direction opposes the change. If it helped instead, you would have free energy.
+> Watch the magnet pass through the coil. The flux rises and falls in one smooth bump, but the voltage is its slope, so it swings one way and then the other. Move the magnet faster and the peaks get taller.
+> Inductance is electrical inertia: a coil resists changes in current, as mass resists changes in velocity. The energy is stored in the magnetic field.
+& magnet
+- Motional emf: BLv for a rod crossing a field.
+- Eddy currents brake any conductor that moves through a changing field.
+- A current in an LR circuit rises with time constant L/R.
+- Mutual inductance is symmetric: M₁₂ = M₂₁. Always M ≤ √(L₁L₂).
+= Faraday’s law :: ε = −dΦ/dt ; ∇×E = −∂B/∂t
+= Self-inductance of a solenoid :: L = μ₀n²Aℓ
+= Energy stored :: U = ½LI² ; u = B²/2μ₀
+= Rise of current :: I = (V/R)(1 − e^{−Rt/L})
+# Write the flux as a function of time
+# Differentiate
+# Use Lenz’s law for the direction
+# Divide by R for the current
+! A rod of length L slides at speed v on rails in a field B, closing a circuit of resistance R. What force keeps it moving?
+~ The emf is BLv and the current is BLv/R.
+~ The force on the current is BIL = B²L²v/R, against the motion, so you must push with that much.
+~ The power you supply, B²L²v²/R, equals I²R. All of it becomes heat.
+? B54 The flux through a coil is Φ = 3t² + 2t in webers. The size of the emf at t = 2 s is
+x 16 V
+* 14 V
+x 12 V
+x 8 V
+. dΦ/dt = 6t + 2 = 14 V.
+? C66 A disc of radius a turns at ω in a uniform field B along its axis. The voltage between its centre and rim is
+x Bωa²
+* Bωa²/2
+x Bωa
+x zero
+. Add up vB dr with v = ωr from 0 to a.
+
+@ maxwells-equations-and-em-waves | Maxwell's Equations and EM Waves
+> Four equations hold all of classical electromagnetism. Charges make electric fields that spread out. Magnetic fields have no ends. A changing B makes a curling E. A current or a changing E makes a curling B.
+> The last piece was Maxwell’s own, added to keep charge conserved, and it has a great consequence. A changing E makes B, a changing B makes E, and the pair can travel through empty space on its own. The speed comes out as 1/√(μ₀ε₀), which is the speed of light.
+> In the wave, E and B are at right angles, in step, and both across the direction of travel. The wave carries energy and momentum, so light can push.
+& emwave
+- The four equations in vacuum give wave equation with c = 1/√(μ₀ε₀).
+- Plane wave: E ⊥ B ⊥ k; |E| = c|B|; energy shared equally between E and B fields.
+- Poynting vector S = E×B/μ₀ gives energy flux; intensity I = ε₀cE₀²/2.
+- Radiation pressure: P = I/c (absorber), 2I/c (perfect reflector).
+- Boundary conditions: E∥ and B⊥ continuous; D⊥ jumps by σ_f, H∥ jumps by K_f.
+= Maxwell (differential) :: ∇·E=ρ/ε₀, ∇·B=0, ∇×E=−∂B/∂t, ∇×B=μ₀J+μ₀ε₀∂E/∂t
+= Wave equation :: ∇²E = μ₀ε₀ ∂²E/∂t² :: v = c/n, n = √(εᵣμᵣ)
+= Poynting / intensity :: S = (E×B)/μ₀ ; ⟨S⟩ = ε₀cE₀²/2
+# Write E with its direction, amplitude and phase
+# Get B from B = k×E/ω
+# Get the flow of energy from S = E×B/μ₀
+# Average over time: a factor ½
+# At a surface, match E∥ and H∥
+! Sunlight brings 1360 W/m². Find the peak electric field.
+~ The intensity is ε₀cE₀²/2, so E₀ = √(2I/ε₀c).
+~ 2 × 1360/(8.85×10⁻¹² × 3×10⁸) = 1.02×10⁶, whose root is about 1010 V/m.
+~ The peak magnetic field is E₀/c ≈ 3.4 μT, about a tenth of the Earth’s field.
+? B19 For an electromagnetic wave in vacuum, the ratio of electric to magnetic energy density is
+* 1
+x c
+x 1/c
+x c²
+. u_E = u_B exactly: ε₀E²/2 = B²/2μ₀ since E = cB.
+? C12 A plane EM wave of intensity I falls normally on a perfectly reflecting surface. The radiation pressure is
+x I/c
+* 2I/c
+x I/2c
+x 4I/c
+. Momentum reverses on reflection: p = 2I/c.
+
+@ waves-in-media-reflection-and-polarization | Waves in Media, Reflection and Polarization
+> In a material the wave shakes the charges, and they send out waves of their own. The sum travels at a different speed, c/n. At a boundary the fields must join up, and that alone gives the law of reflection, Snell’s law and how much is reflected.
+> The answer depends on polarisation. At Brewster’s angle the charges in the glass shake along the direction the reflected ray would take. A dipole doesn’t radiate along its own axis, so for that polarisation nothing is reflected.
+> In a metal the field drives currents, which take energy from the wave, so it dies within a skin depth. In a plasma below its own frequency, the electrons move quickly enough to cancel the field, and the wave bounces off.
+- In a conductor waves damp with skin depth δ = √(2/μσω): good conductors expel high-frequency fields.
+- Brewster angle tanθ_B = n₂/n₁: reflected light fully s-polarized. For glass (n=1.5), θ_B ≈ 56.3°.
+- Total internal reflection beyond θ_c = sin⁻¹(n₂/n₁); evanescent wave decays exponentially.
+- Normal-incidence reflectance R = [(n₁−n₂)/(n₁+n₂)]²: 4% per glass–air surface.
+- Dispersion: group velocity v_g = dω/dk carries energy/information; v_p = ω/k can exceed c.
+= Skin depth :: δ = √(2/μσω) :: smaller for better conductors & higher ω
+= Brewster angle :: tan θ_B = n₂/n₁ :: θ_B + θ_refr = 90°
+= Group / phase velocity :: v_g = dω/dk ; v_p = ω/k :: v_g v_p = c² in waveguide/plasma
+= Plasma frequency :: ωₚ² = ne²/mε₀ :: ω < ωₚ ⇒ wave reflected (ionosphere)
+# Find n, or ε(ω), on each side
+# Get the angles from Snell’s law
+# Split the light into s and p
+# Apply the Fresnel formulas
+# Check energy: R + T = 1
+! Seawater has σ = 4 S/m. How deep does a 1 kHz radio wave go?
+~ δ = √(2/μσω) with ω = 2π × 10³.
+~ μσω = 4π×10⁻⁷ × 4 × 6283 = 0.0316, so δ = √63.3 ≈ 8 m.
+~ At 1 MHz it is √1000 times less, about 25 cm. Submarines must use very low frequencies.
+? B16 The skin depth of an electromagnetic wave in a good conductor varies with frequency ω as
+x ω
+x √ω
+* 1/√ω
+x 1/ω
+. δ = √(2/μσω) ∝ ω^{−1/2}.
+? B17 Light is incident from air on glass (n = 1.5) at Brewster's angle. The angle of incidence is
+* tan⁻¹(1.5) ≈ 56.3°
+x sin⁻¹(1/1.5) ≈ 41.8°
+x 45°
+x 60°
+. tanθ_B = n₂/n₁ = 1.5.
+? C14 For a wave in a plasma with ω < ωₚ, the refractive index is
+x real and > 1
+x real and < 1
+* purely imaginary
+x zero
+. n² = 1 − ωₚ²/ω² < 0 → n imaginary → total reflection (ionosphere).
+? C15 Two coherent sources with intensity ratio 4:1 interfere. The ratio I_max/I_min is
+x 4
+* 9
+x 25/9
+x 3
+. Amplitudes 2:1 → (2+1)²/(2−1)² = 9.
+
+@ interference-diffraction-and-coherence | Interference, Diffraction and Coherence
+> Waves add as waves, not as energies. Where crests meet crests the intensity is four times that of one wave, and where crests meet troughs it is zero. The only thing to work out is the path difference, turned into a phase.
+> A single slit interferes with itself. Split it into pairs of strips half a slit apart and they cancel when a sin θ is a whole wavelength. Many slits give sharp bright lines, because only at special angles are all of them in step.
+> Real light is steady only for a short time, the coherence time. If the path difference is longer than the matching coherence length, the fringes wash out. Narrow spectral lines give long coherence.
+& slits
+- Double slit: fringe spacing λD/d on a screen at distance D.
+- Opposite signs: a slit’s first minimum is at a sin θ = λ, where two slits would give a maximum.
+- Missing orders occur where a slit minimum falls on a grating maximum: d/a a whole number.
+- Reflection from a denser medium adds half a wavelength. Thin films and Newton’s rings depend on it.
+- Circular opening: the first dark ring is at sin θ = 1.22λ/D.
+= Single slit :: I = I₀ (sin β/β)² ; β = πa sin θ/λ
+= N slits :: I = I₁ [sin(Nγ)/sin γ]² ; γ = πd sin θ/λ
+= Grating resolving power :: λ/Δλ = mN :: m is the order
+= Coherence length :: ℓ_c ≈ λ²/Δλ = c/Δν
+# Find the path difference
+# Add half a wavelength for each reflection from a denser medium
+# Set it to mλ for bright or (m + ½)λ for dark
+# Multiply by the envelope of one slit
+! How many lines must a grating have to separate the sodium lines at 589.0 and 589.6 nm in the second order?
+~ The resolving power needed is 589.3/0.6 ≈ 982.
+~ λ/Δλ = mN gives N = 982/2 = 491 lines.
+~ The spacing of the lines doesn’t matter for this, only how many are lit.
+? B55 In a double slit experiment the slit separation is halved and the screen distance doubled. The fringe spacing becomes
+x the same
+x 2 times
+* 4 times
+x ¼ of it
+. The spacing is λD/d.
+? C67 Slits of width $a$ are separated by d = 3a, centre to centre. The number of bright fringes inside the central diffraction maximum is
+x 3
+* 5
+x 6
+x 7
+. Order 3 falls on the first slit minimum and is missing. That leaves m = −2, −1, 0, 1, 2.
+
+@ transmission-lines-and-waveguides | Transmission Lines and Waveguides
+> When a cable is as long as a wavelength, voltage and current along it form waves. The ratio of the two in a travelling wave is the characteristic impedance, often 50 or 75 Ω. End the cable with a different resistance and part of the wave comes back. The two add to a standing wave.
+> A hollow metal pipe can carry waves too, but the field must vanish along the walls. So half-waves have to fit across the pipe, and below a cutoff frequency none do. Each pattern that fits is a mode with its own cutoff.
+> Inside a guide the phase velocity is above c, but nothing useful travels that fast. Energy moves at the group velocity, which is below c.
+& line
+- Matched load, Z_L = Z₀: no reflection. Short circuit: Γ = −1. Open circuit: Γ = +1.
+- A quarter-wave line turns Z_L into Z₀²/Z_L, and so can match two different loads.
+- A hollow guide carries TE and TM modes but no TEM. A coaxial cable carries TEM, with no cutoff.
+- The lowest mode of a rectangular guide with a > b is TE₁₀.
+= Characteristic impedance :: Z₀ = √(L/C) ; v = 1/√(LC) :: per unit length, no loss
+= Reflection coefficient :: Γ = (Z_L − Z₀)/(Z_L + Z₀) ; VSWR = (1 + |Γ|)/(1 − |Γ|)
+= Cutoff of a rectangular guide :: ω_{mn} = cπ√(m²/a² + n²/b²)
+= Dispersion in a guide :: ω² = c²k² + ω_{mn}² ; v_p v_g = c²
+# For a line, find Γ at the load
+# For a guide, list the cutoffs in order
+# Compare the working frequency with each
+# Use the dispersion relation for k, v_p and v_g
+! A guide measures 2 cm by 1 cm. Over what range of frequencies does only one mode travel?
+~ TE₁₀ starts at c/2a = 3×10⁸/0.04 = 7.5 GHz.
+~ TE₂₀ starts at c/a = 15 GHz, and TE₀₁ at c/2b = 15 GHz.
+~ So there is a single mode from 7.5 to 15 GHz.
+? B56 A 50 Ω cable ends in a 150 Ω resistor. The fraction of power reflected is
+x 1/2
+* 1/4
+x 1/3
+x 1/9
+. Γ = 100/200 = 1/2, and power goes as its square.
+? C68 In a waveguide a wave has twice the cutoff frequency. Its group velocity is
+x c/2
+* (√3/2)c
+x 2c/√3
+x c
+. v_g = c√(1 − ω_c²/ω²) = c√(1 − 1/4).
+
+@ relativistic-electrodynamics | Relativity and Electromagnetism
+> Is there a magnetic force on a charge? It depends on who is asking. In the frame of the moving charge it is at rest and can only feel an electric force. Electric and magnetic fields are two views of one object, the field tensor, and they mix when you change frames.
+> Maxwell’s equations already obey relativity. Charge and current form a four-vector, and so do the two potentials. Written with four-vectors, the four equations become two.
+> Two combinations are the same for everyone: E·B and E² − c²B². If E is perpendicular to B and E < cB, some observer sees only a magnetic field. For light both are zero, so light is light in every frame.
+- Components along the motion don’t change. Those across it are mixed and multiplied by γ.
+- The field of a fast charge is squeezed into a flat disc across its motion.
+- The phase k·x − ωt is invariant, which gives the Doppler effect and aberration.
+- A fast charge radiates in a narrow forward cone of angle about 1/γ.
+= Fields in a moving frame :: E′∥ = E∥ ; E′⊥ = γ(E + v×B)⊥ ; B′⊥ = γ(B − v×E/c²)⊥
+= Field tensor :: F^{μν} = ∂^{μ}A^{ν} − ∂^{ν}A^{μ}
+= Maxwell’s equations in one line :: ∂_{μ}F^{μν} = μ₀J^{ν}
+= Invariants :: E·B ; E² − c²B²
+= Four-vectors :: J^{μ} = (cρ, J) ; A^{μ} = (V/c, A)
+# Write the fields in the first frame
+# Split them along and across the velocity
+# Transform the parts across
+# Check both invariants
+! In the lab there is only E = E₀ŷ. What does an observer moving along x at v measure?
+~ E is across the motion, so E′ = γE₀ŷ.
+~ B′ = −γ v×E/c² = −γ(vE₀/c²)ẑ.
+~ Check: E′² − c²B′² = γ²E₀²(1 − v²/c²) = E₀². It agrees.
+? B57 In some frame E is perpendicular to B and E = 2cB. Then there is a frame in which
+x E = 0
+* B = 0
+x both are zero
+x E is parallel to B and neither is zero
+. E² − c²B² > 0 and E·B = 0 in every frame, so B can vanish but E can’t.
+? C69 Which quantity changes from one inertial frame to another?
+x E·B
+x E² − c²B²
+* the energy density of the field
+x the total charge
+. Energy density is one component of the stress–energy tensor. The other three are invariant.
+
+@ radiation-and-potentials | Radiation and Potentials
+> A steady charge has a field that falls as 1/r² and carries nothing away. Shake the charge and the news spreads outwards at speed c. In the thin shell where old and new field lines join, the field is mostly sideways and falls only as 1/r. Its energy flow falls as 1/r², so the total through any sphere is the same: energy escapes for good.
+> The power goes as the square of the acceleration. For an oscillating dipole that means the fourth power of the frequency, which is why the sky scatters blue light more than red.
+> Because news takes time, potentials must use the charges as they were at the earlier time t − r/c. Choosing the Lorenz gauge makes the equations for V and A look the same.
+- Accelerating charges radiate: Larmor P = q²a²/6πε₀c³. No radiation for uniform velocity.
+- Dipole radiation power ∝ ω⁴ (Rayleigh scattering, blue sky); pattern ∝ sin²θ, zero along dipole axis.
+- Gauge freedom: A → A + ∇χ, V → V − ∂χ/∂t leaves E, B unchanged. Lorenz gauge symmetrises the wave equations.
+- Retarded potentials: fields respond after delay r/c: causality built into electrodynamics.
+- E and B mix under Lorentz transformation; E·B and E² − c²B² are the invariants.
+= Larmor power :: P = q²a² / 6πε₀c³ :: relativistic: multiply by γ⁶ (linear acc.)
+= Dipole radiation :: ⟨P⟩ = μ₀ p₀² ω⁴ / 12πc :: ∝ ω⁴: why sky is blue
+= Lorenz gauge :: ∇·A + (1/c²) ∂V/∂t = 0
+# Is there acceleration? If not, no radiation
+# Small source: work out the dipole moment p(t)
+# Power from p̈²
+# Pattern: sin²θ from the axis
+# If the dipole doesn’t change, go to magnetic dipole and quadrupole
+! In Bohr’s picture, estimate how long an electron takes to spiral into the nucleus from a₀.
+~ The loss of energy is e²a²/6πε₀c³ with a = e²/4πε₀mr².
+~ Setting this equal to the fall in E = −e²/8πε₀r gives t = a₀³/(4r_e²c), where r_e = 2.8×10⁻¹⁵ m.
+~ That is about 1.6×10⁻¹¹ s. Classical atoms can’t last, which is why quantum mechanics was needed.
+? B18 The total power radiated by an accelerating point charge is proportional to
+x a
+* a²
+x a³
+x v²
+. Larmor: P = q²a²/6πε₀c³.
+
+@ cards
++ Maxwell's equations (vacuum, differential) :: ∇·E=ρ/ε₀ · ∇·B=0 · ∇×E=−∂B/∂t · ∇×B=μ₀J+μ₀ε₀∂E/∂t
++ Field of infinite sheet / line charge :: σ/2ε₀ (uniform) ;  λ/2πε₀ρ
++ Poynting vector & intensity :: S = E×B/μ₀ ;  ⟨S⟩ = ½ε₀cE₀²
++ Skin depth :: δ = √(2/μσω): smaller at high frequency
++ Brewster angle :: tanθ_B = n₂/n₁ ; reflected light fully s-polarized
++ Larmor formula :: P = q²a²/6πε₀c³: radiation needs acceleration
++ Cyclotron radius & frequency :: r = mv/qB ;  ω_c = qB/m
++ Plasma frequency :: ωₚ² = ne²/mε₀ ; ω<ωₚ ⇒ reflection
++ Radiation pressure (absorber / mirror) :: I/c  /  2I/c
++ EM field invariants under Lorentz transformation :: E·B  and  E² − c²B²
++ Conducting sphere in a field E₀ :: V = −E₀(r − R³/r²) cos θ ; σ = 3ε₀E₀ cos θ
++ Dielectric sphere :: E_in = 3E₀/(εᵣ + 2)
++ Gyration :: r = mv⊥/qB ; ω_c = qB/m
++ Drift in crossed fields :: v_d = E×B/B² ; |v_d| = E/B
++ Rise of current :: I = (V/R)(1 − e^{−Rt/L})
++ N slits :: I = I₁ [sin(Nγ)/sin γ]² ; γ = πd sin θ/λ
++ Grating resolving power :: λ/Δλ = mN
++ Coherence length :: ℓ_c ≈ λ²/Δλ = c/Δν
++ Reflection coefficient :: Γ = (Z_L − Z₀)/(Z_L + Z₀) ; VSWR = (1 + |Γ|)/(1 − |Γ|)
++ Cutoff of a rectangular guide :: ω_{mn} = cπ√(m²/a² + n²/b²)
++ Fields in a moving frame :: E′∥ = E∥ ; E′⊥ = γ(E + v×B)⊥ ; B′⊥ = γ(B − v×E/c²)⊥
++ Invariants :: E·B ; E² − c²B²

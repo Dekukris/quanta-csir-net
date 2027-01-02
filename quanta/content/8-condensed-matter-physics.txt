@@ -1,0 +1,304 @@
+% Condensed Matter Physics
+Crystals and diffraction, phonons, free electrons and bands, semiconductors, magnetism and superconductivity.
+
+@ crystal-structure-and-diffraction | Crystal Structure and Diffraction
+> A crystal is one small pattern repeated without end. The lattice says where the repeats are, and the basis says what sits at each. In three dimensions there are just 14 different lattices.
+> You can’t see atoms with light, because its wavelength is a thousand times too long. X-rays fit. Each set of planes reflects a little, and when the path difference between planes is a whole number of wavelengths, all the reflections add up. Turn the crystal in the demonstration and watch the two rays come into step.
+> The reciprocal lattice makes this simple: a spot appears whenever the change in wavevector equals a reciprocal lattice vector. Where the spots are gives the lattice. How bright they are gives the basis.
+& bragg
+- Packing fractions: sc 52% (0.524), bcc 68% (0.680), fcc/hcp 74% (0.740): fcc & hcp are closest packing.
+- Coordination numbers: sc 6, bcc 8, fcc 12. Atoms per conventional cell: sc 1, bcc 2, fcc 4.
+- Bragg: 2d sinθ = nλ. Interplanar d = a/√(h²+k²+l²) for cubic.
+- Reciprocal lattice: fcc ↔ bcc (each other's reciprocal). Brillouin zone = Wigner–Seitz cell of reciprocal lattice.
+- Structure factor kills reflections: bcc needs h+k+l even; fcc needs h,k,l all even or all odd.
+- Miller indices: intercepts → reciprocals → clear fractions.
+= Bragg's law :: 2d sinθ = nλ
+= Cubic interplanar spacing :: d_{hkl} = a/√(h²+k²+l²)
+= Packing fractions :: sc: π/6 ; bcc: √3π/8 ; fcc: √2π/6 :: 0.52 / 0.68 / 0.74
+# Find the lattice type and count the atoms
+# Compute d for each (hkl)
+# Use Bragg’s law for the angles
+# Check the structure factor for missing reflections
+# Compare the ratios of sin²θ
+! A powder pattern has sin²θ in the ratio 3 : 4 : 8 : 11 : 12. What is the lattice?
+~ For cubic crystals sin²θ goes as h² + k² + l².
+~ 3, 4, 8, 11, 12 are (111), (200), (220), (311) and (222): all odd or all even.
+~ That is fcc. A bcc crystal would give 2, 4, 6, 8, 10 and a simple cubic one 1, 2, 3, 4, 5, 6, 8.
+? B34 The packing fraction of an fcc crystal is
+x 0.52
+x 0.68
+* 0.74
+x 0.62
+. fcc/hcp are closest packed: √2π/6 ≈ 0.74.
+? C38 X-rays of λ = 1.54 Å reflect from (100) planes of a cubic crystal with a = 3.08 Å. The first-order Bragg angle is
+x 30°
+* 14.5°
+x 45°
+x 60°
+. sinθ = λ/2d = 1.54/6.16 = 0.25 → θ ≈ 14.5°.
+
+@ bonding-and-elasticity | Bonding and Elastic Properties
+> Atoms stick together in a few ways. In salt, one atom gives an electron to another and the charges attract. In diamond, neighbours share electrons in fixed directions. In a metal, the outer electrons belong to everyone. In solid argon, only tiny fluctuating dipoles hold the atoms, which is why it melts at 84 K.
+> In every case the energy has the same shape: a steep wall at short range, a dip, and a gentle climb to zero. The depth of the dip is the binding energy, its position is the atomic spacing, and its curvature is the stiffness.
+> For ionic crystals the attraction can be added up exactly over the whole lattice. The sum is a pure number, the Madelung constant.
+- A cubic crystal has 3 independent elastic constants: C₁₁, C₁₂ and C₄₄. An isotropic solid has 2.
+- Sound is faster in stiff, light solids: v = √(C/ρ).
+- Van der Waals attraction falls as 1/r⁶, and the Lennard-Jones potential adds a 1/r¹² wall.
+- Typical binding energies per atom: covalent and ionic several eV, metallic 1–9 eV, van der Waals about 0.1 eV.
+= Lennard-Jones :: U = 4ε[(σ/r)¹² − (σ/r)⁶] ; r_min = 2^{1/6}σ ; U_min = −ε
+= Ionic crystal :: U = −(αe²/4πε₀r₀)(1 − 1/n) :: per ion pair, repulsion ∝ 1/rⁿ
+= Madelung constant :: α = 2 ln 2 for a chain ; 1.748 for NaCl
+= Bulk modulus :: B = −V ∂P/∂V = V ∂²U/∂V²
+# Write U(r) with its two parts
+# Set dU/dr = 0 for the spacing
+# Put it back for the binding energy
+# Second derivative for stiffness and frequency
+! Find the Madelung constant of a line of ions with alternating charges, spaced r₀ apart.
+~ From one ion, neighbours at distance r₀ have opposite charge, the next ones the same, and so on.
+~ The sum is 2(1 − 1/2 + 1/3 − 1/4 + …).
+~ That is 2 ln 2 ≈ 1.386.
+? B78 In the Lennard-Jones potential the two atoms feel no force at
+x r = σ
+* r = 2^{1/6}σ
+x r = 2σ
+x r = σ/2
+. U is zero at σ, but the force, its slope, is zero at the minimum.
+? C93 A pair potential is U = −A/r + B/r⁹. At equilibrium the repulsive energy is what fraction of the size of the attractive energy?
+x 1/2
+x 1/8
+* 1/9
+x 1/10
+. dU/dr = 0 gives A/r² = 9B/r¹⁰, so B/r⁹ = (1/9)A/r.
+
+@ lattice-vibrations-and-thermal-properties | Lattice Vibrations and Thermal Properties
+> Atoms in a crystal are tied together like beads on springs. A push on one travels along as a wave. Long waves are ordinary sound. When the wavelength shrinks to twice the spacing, neighbours move oppositely, the wave stands still, and the frequency is at its highest.
+> With two kinds of atom there is a second branch, where the two move against each other. In salts that makes an oscillating dipole, which infrared light can drive.
+> Each wave is quantised. Its packets are phonons. At low temperature only the long waves have small enough packets to be excited, and the number of those grows as T³. That gives Debye’s law for the heat capacity.
+& chain
+- Monatomic chain: ω = 2√(K/m)|sin(ka/2)|: acoustic branch only; ω → 0 as k → 0.
+- Diatomic chain adds optical branch with gap; optical modes: atoms move opposite.
+- Debye model: C ∝ T³ at low T; Einstein model fails at low T (exponential).
+- Dulong–Petit: C → 3Nk = 3R per mole at high T.
+- Phonons are bosons; umklapp scattering limits thermal conductivity.
+= Monatomic chain dispersion :: ω = 2√(K/m) |sin(ka/2)| :: v_sound = a√(K/m) as k→0
+= Debye heat capacity :: C ∝ (T/θ_D)³ for T ≪ θ_D :: θ_D = ħω_D/k
+# Write Newton’s law for one atom and its neighbours
+# Put in a wave and cancel the common factor
+# Solve for ω(k)
+# Small k: the speed of sound. k = π/a: the top
+# Heat: count modes, then use the Bose distribution
+! In a chain with one kind of atom, at what k is the group velocity half the speed of sound?
+~ ω = ω_m sin(ka/2), so v_g = (ω_m a/2) cos(ka/2).
+~ The speed of sound is the value at k = 0.
+~ cos(ka/2) = 1/2 gives k = 2π/3a.
+? C42 The Debye T³ law applies to the lattice specific heat when
+x T ≫ θ_D
+* T ≪ θ_D
+x T = θ_D
+x never
+. Only long-wavelength acoustic phonons excited at low T → C ∝ T³.
+
+@ electrical-and-thermal-transport | Drude Theory, Hall Effect and Thermopower
+> Picture the electrons of a metal as a gas that keeps bumping into things. Between bumps a field speeds them up, and each bump resets them. The result is a slow drift on top of very fast random motion: about a millimetre a second, against a million metres a second. That is enough to give Ohm’s law.
+> Add a magnetic field and the drifting electrons are pushed to one side until the charge that builds up pushes back. The voltage across gives the density and the sign of the carriers. In some metals the sign comes out positive, which Drude couldn’t explain. Band theory can: those are holes.
+> Electrons carry heat as well as charge, so good conductors of one are good conductors of the other. And if one end is hot, electrons drift to the cold end and a voltage appears: the thermoelectric effect.
+- Resistance falls on cooling as scattering from vibrations dies out: as T at high temperature, as T⁵ well below the Debye temperature. What is left at the bottom is due to impurities.
+- Matthiessen’s rule: scattering rates from different causes add.
+- Response to a field that oscillates: σ(ω) = σ₀/(1 − iωτ).
+- The classical theory gets the Wiedemann–Franz number nearly right only because two errors of about 100 cancel.
+= Drude conductivity :: σ = ne²τ/m ; μ = eτ/m
+= Hall effect :: E_H = R_H jB ; R_H = −1/ne ; μ_H = |R_H|σ
+= Two kinds of carrier :: R_H = (pμ_h² − nμ_e²)/[e(pμ_h + nμ_e)²]
+= Wiedemann–Franz :: κ/σT = (π²/3)(k/e)² = 2.44×10⁻⁸ W Ω/K²
+= Thermopower of a metal :: S ≈ −(π²/2)(k/e)(T/T_F)
+# Write the force balance with a drag term −mv/τ
+# Steady state: set dv/dt = 0
+# Hall: set the sideways current to zero
+# For heat, use κ = ⅓Cv²τ per unit volume
+! Copper has n = 8.5×10²⁸ m⁻³ and σ = 6×10⁷ S/m. Find τ and the mean free path, with v_F = 1.6×10⁶ m/s.
+~ τ = mσ/ne² = (9.1×10⁻³¹ × 6×10⁷)/(8.5×10²⁸ × 2.56×10⁻³⁸) = 2.5×10⁻¹⁴ s.
+~ The mean free path is v_F τ = 40 nm.
+~ That is more than 100 atoms. Electrons don’t bump into the ions of a perfect lattice, only into its faults.
+? B79 A semiconductor has equal numbers of electrons and holes, and the electrons are more mobile. Its Hall coefficient is
+x zero
+x positive
+* negative
+x infinite
+. With p = n, its sign is that of μ_h² − μ_e².
+? C94 At the same temperature, metal A has twice the electrical conductivity of metal B. By the Wiedemann–Franz law the thermal conductivity of A is
+* twice that of B
+x half that of B
+x the same
+x four times that of B
+. κ/σ depends only on temperature.
+
+@ free-electrons-and-band-theory | Free Electrons and Band Theory
+> Start with electrons that ignore the ions. They fill states up to the Fermi energy. This explains a surprising amount: the heat capacity, the pressure, the size of the magnetic response.
+> Now turn on the regular array of ions. Most waves hardly notice, but one whose half-wavelength fits the spacing is reflected by every ion in step. It can’t travel. Two standing waves form, one piled up on the ions and one between them, with different energies. Between those energies there are no states: a gap.
+> Fill the bands with electrons and you have the difference between metals and insulators. A full band can’t carry current, because for each electron going one way another goes back. A part-full band can.
+& bands
+- Free electron gas: E_F = (ħ²/2m)(3π²n)^{2/3}; DOS g(E) ∝ √E in 3D (constant in 2D, 1/√E in 1D).
+- Electronic heat capacity linear in T: C_el = γT: dominates over phonon T³ at very low T.
+- Bands from periodic potential (Bloch theorem: ψ = e^{ikr}u(r)). Gaps open at Brillouin-zone boundaries.
+- Filled band conducts nothing. Metal: partially filled band. Insulator/semiconductor: filled valence + gap.
+- Effective mass m* = ħ²/(d²E/dk²): negative near band top ⇒ holes.
+- Hall coefficient R_H = −1/ne (electrons), +1/pe (holes): sign reveals carrier type.
+= Density of states (3D) :: g(E) = (V/2π²)(2m/ħ²)^{3/2} √E
+= Electronic specific heat :: C_el = (π²/2) Nk (T/T_F) :: linear in T
+= Hall coefficient :: R_H = 1/(nq) :: measures carrier density & sign
+= Effective mass :: m* = ħ² / (d²E/dk²)
+# Count the electrons per cell
+# Each band holds 2 per cell
+# Odd number: a metal. Even: an insulator, unless bands overlap
+# Near a band edge, find the effective mass from the curvature
+! For the band E(k) = E₀ − 2t cos ka, find the width and the effective mass at the bottom.
+~ E runs from E₀ − 2t to E₀ + 2t, so the width is 4t.
+~ The curvature at k = 0 is 2ta².
+~ m* = ħ²/2ta². A wide band means light electrons. At the top, k = π/a, the mass is the same size but negative.
+? C39 The Hall coefficient of a semiconductor sample is positive. The dominant carriers are
+x electrons
+* holes
+x phonons
+x ions
+. R_H = +1/pe for holes.
+
+@ semiconductors | Semiconductors
+> In a semiconductor the gap is small enough for heat to lift a few electrons across. Each leaves a hole, and both carry current. Warm it and the number grows exponentially, so unlike a metal it conducts better when hot.
+> Swap one silicon atom in a million for phosphorus and its fifth electron is hardly held at all. Silicon’s dielectric constant of 12 and the light effective mass shrink the binding from 13.6 eV to a few hundredths. At room temperature they are nearly all free.
+> The product np doesn’t care about doping. Add electrons and holes must disappear. The Fermi level records all this: mid-gap for a pure crystal, near the conduction band for n-type, near the valence band for p-type.
+- Intrinsic: n = p = nᵢ ∝ T^{3/2} e^{−E_g/2kT}; conductivity rises with T (opposite of metals).
+- Doping: donors (P, As) → n-type, E_F moves toward conduction band; acceptors (B) → p-type.
+- Law of mass action: np = nᵢ² holds doped or not (in equilibrium).
+- p–n junction: built-in potential, depletion width ∝ √(V_bi ± V); forward bias shrinks barrier.
+- Direct gap (GaAs) → LEDs/lasers; indirect (Si, Ge) needs phonon assistance.
+- Si gap 1.12 eV, Ge 0.67 eV, GaAs 1.42 eV at 300 K.
+= Intrinsic carrier density :: nᵢ ∝ T^{3/2} e^{−E_g/2kT}
+= Mass action law :: np = nᵢ²
+= Conductivity :: σ = e(nμₙ + pμₚ) :: μ = mobility
+# Pure or doped? Compare the doping with nᵢ
+# If doped: majority carriers equal the doping
+# Minority carriers: nᵢ² divided by that
+# Conductivity: add both kinds
+# Fermi level: n = N_c e^{−(E_c − E_F)/kT}
+! Silicon has nᵢ = 1.5×10¹⁰ cm⁻³ at 300 K. It is doped with 10¹⁶ phosphorus atoms per cm³. Find n, p and the shift of the Fermi level.
+~ n = 10¹⁶ cm⁻³.
+~ p = nᵢ²/n = 2.25×10⁴ cm⁻³.
+~ The level rises by kT ln(n/nᵢ) = 0.026 × 13.4 = 0.35 eV above the middle.
+? C40 For an intrinsic semiconductor, the conductivity σ varies with T approximately as
+x σ ∝ T
+* σ ∝ e^{−E_g/2kT}
+x σ ∝ 1/T
+x σ ∝ T³
+. Carrier density nᵢ ∝ e^{−E_g/2kT} dominates the T dependence.
+
+@ magnetism-and-superconductivity | Magnetism and Superconductivity
+> Cool some metals and at a sharp temperature the resistance drops to nothing. But a superconductor is more than a perfect conductor. Put it in a field, then cool it: the field is pushed out. That can’t follow from zero resistance alone, so this is a new phase of matter.
+> The reason is pairing. An electron pulls the positive ions slightly towards it, and the trail attracts a second electron. Pairs behave as bosons and share one wave function. To break a pair you need the energy of the gap, and at low temperature nothing supplies it.
+> Since a single wave runs round a ring, its phase must match up after one turn. That forces the magnetic flux through the ring to come in units of h/2e.
+- Diamagnetism: universal, tiny, negative χ. Paramagnetism: unpaired spins, χ = C/T (Curie).
+- Ferromagnet below T_C: spontaneous magnetisation; above: χ = C/(T−θ) (Curie–Weiss). Antiferro: peak at Néel temperature.
+- Superconductor: R = 0 and perfect diamagnet (Meissner: expels B, which is more than zero resistance).
+- Type I: single critical field. Type II: vortex state between H_c1 and H_c2 (all high-$T_c$ are type II).
+- BCS: electron pairs (Cooper pairs) via phonons; gap Δ ≈ 1.76 kT_c; isotope effect T_c ∝ M^{−1/2}.
+- Flux quantisation: Φ₀ = h/2e: the 2e is evidence for pairing. Josephson junctions → SQUIDs.
+= Curie and Curie–Weiss law :: χ = C/T ; χ = C/(T−θ)
+= Critical field :: H_c(T) = H_c(0)[1 − (T/T_c)²]
+= Flux quantum :: Φ₀ = h/2e = 2.07×10⁻¹⁵ Wb
+= London penetration depth :: λ_L = √(m/μ₀nₛe²) :: B decays as e^{−x/λ}
+# Type I or II? Compare the penetration depth with the coherence length
+# Below H_c: field zero inside, M = −H
+# Fields near the surface: London’s e^{−x/λ}
+# Temperature: use the parabola for H_c and 1.76 kT_c for the gap
+! A superconductor has T_c = 8 K and a critical field of 0.1 T at absolute zero. Up to what temperature does it stay superconducting in 0.05 T?
+~ H_c(T) = H_c(0)[1 − (T/T_c)²].
+~ 0.5 = 1 − (T/8)², so T/8 = √0.5.
+~ T = 5.7 K.
+? C41 A superconductor in the Meissner state behaves as
+x a perfect conductor only
+* a perfect diamagnet expelling all magnetic flux
+x a paramagnet
+x a ferromagnet
+. B = 0 inside: flux expulsion is beyond zero resistance (χ = −1).
+
+@ josephson-effect-and-superfluidity | Josephson Effect and Superfluidity
+> Separate two superconductors by an insulator a nanometre thick. Pairs tunnel across, and a current flows with no voltage at all. It depends only on the difference of phase between the two sides. So here a quantum phase becomes something you can read on a meter.
+> Put a voltage across and the phase difference grows steadily, so the current oscillates at 483.6 THz per volt. Frequency can be measured better than anything else, so this now defines the practical volt.
+> Helium-4 doesn’t freeze at normal pressure. At 2.17 K it becomes a superfluid: it flows through the finest cracks without friction and climbs out of its cup. Below a certain speed, flow simply can’t create the excitations that would slow it.
+- Two junctions in a ring make a SQUID. Its current varies with the flux through the ring, with period h/2e.
+- Microwaves on a junction give steps in the I–V curve at V = nhν/2e.
+- The jump in heat capacity of helium at 2.17 K has the shape of the letter λ. Helium-3 is a fermion, so it must pair first, at about 2.5 mK.
+- Circulation in a superfluid comes in units of h/m, as vortices.
+= Direct current effect :: I = I_c sin φ
+= Alternating current effect :: dφ/dt = 2eV/ħ ; ν = 2eV/h = 483.6 MHz per μV
+= SQUID :: I_max = 2I_c |cos(πΦ/Φ₀)|
+= Landau’s critical speed :: v_c = min(E(p)/p)
+# Steady voltage or none?
+# None: I = I_c sin φ
+# Steady: find the frequency from 2eV/h
+# Ring: add the phases, including the flux
+! A junction is exposed to microwaves of 10 GHz. How far apart are the voltage steps?
+~ V = hν/2e.
+~ That is 10¹⁰/(483.6×10¹²) V.
+~ The steps are 20.7 μV apart, whatever the material.
+? B80 A voltage of 1 μV across a Josephson junction gives an oscillating current of frequency
+x 242 MHz
+* 484 MHz
+x 967 MHz
+x 484 GHz
+. ν = 2eV/h. The charge of a pair, 2e, matters.
+? C95 For particles with excitation energy E = p²/2m only, Landau’s critical speed for superflow is
+* zero
+x the speed of sound
+x infinite
+x p/m
+. E/p = p/2m can be as small as you like. So an ideal Bose gas isn’t a superfluid, and interactions are needed.
+
+@ defects-and-ordered-phases | Defects, Liquid Crystals and Quasicrystals
+> No crystal is perfect, and the faults often matter most. Missing atoms let others move. Dislocations, the edges of extra half-planes, let one layer slide over another a row at a time. This is why real metals bend at a thousandth of the force that perfect ones would stand.
+> Between a crystal and a liquid there are halfway states. In a liquid crystal rod-like molecules point the same way but sit anywhere. A small voltage turns them and changes the light that gets through, which is how many screens work.
+> In 1982 Shechtman found an alloy with sharp diffraction spots and tenfold symmetry, which no repeating lattice can have. Such quasicrystals are perfectly ordered but never repeat.
+- Point defects: vacancies, interstitials and impurities. Schottky: a missing pair of ions. Frenkel: an ion moved to an interstitial place.
+- Edge dislocation: the Burgers vector is perpendicular to the line. Screw: parallel to it.
+- Nematic: order in direction only. Smectic: also in layers. Cholesteric: the direction twists in a helix.
+- A lattice allows only 1, 2, 3, 4 and 6-fold rotation axes.
+= Vacancies :: n = N e^{−E_v/kT}
+= Schottky pairs ; Frenkel pairs :: n = N e^{−E_s/2kT} ; n = √(NN′) e^{−E_f/2kT}
+= Diffusion in solids :: D = D₀ e^{−E_a/kT}
+= Order of a nematic :: S = ½⟨3cos²θ − 1⟩ :: 1 for perfect order, 0 for none
+# Name what is ordered: position, direction or both
+# Count the defects with a Boltzmann factor
+# Use ratios at two temperatures to get the energy
+! A metal has a vacancy energy of 1 eV. How much does the fraction of vacancies rise between 300 K and 1000 K?
+~ At 300 K, kT = 0.0259 eV, and the fraction is e^{−38.7} = 1.6×10⁻¹⁷.
+~ At 1000 K, kT = 0.0862 eV, and it is e^{−11.6} = 9×10⁻⁶.
+~ That is a rise of nearly 12 powers of ten.
+? B81 Which rotational symmetry can’t occur in a periodic crystal?
+x 3-fold
+x 4-fold
+* 5-fold
+x 6-fold
+. Regular pentagons don’t tile a plane. Quasicrystals can have it because they don’t repeat.
+? C96 For a liquid crystal whose molecules point completely at random, the order parameter ½⟨3cos²θ − 1⟩ is
+x 1
+x −1/2
+* 0
+x 1/2
+. The average of cos²θ over all directions is 1/3.
+
+@ cards
++ Bragg's law & cubic spacing :: 2d sinθ = nλ ; d = a/√(h²+k²+l²)
++ Packing fractions sc / bcc / fcc :: 0.52 / 0.68 / 0.74
++ Hall coefficient :: R_H = 1/nq: sign gives carrier type
++ Debye law & Dulong–Petit :: C ∝ T³ (T≪θ_D) → 3R per mole (high T)
++ Mass action law (semiconductor) :: np = nᵢ² ; nᵢ ∝ T^{3/2}e^{−E_g/2kT}
++ Flux quantum & Meissner effect :: Φ₀ = h/2e ; superconductor expels B (perfect diamagnet)
++ Effective mass :: m* = ħ²/(d²E/dk²): negative near band top ⇒ holes
++ Lennard-Jones :: U = 4ε[(σ/r)¹² − (σ/r)⁶] ; r_min = 2^{1/6}σ ; U_min = −ε
++ Ionic crystal :: U = −(αe²/4πε₀r₀)(1 − 1/n)
++ Drude conductivity :: σ = ne²τ/m ; μ = eτ/m
++ Hall effect :: E_H = R_H jB ; R_H = −1/ne ; μ_H = |R_H|σ
++ Wiedemann–Franz :: κ/σT = (π²/3)(k/e)² = 2.44×10⁻⁸ W Ω/K²
++ Alternating current effect :: dφ/dt = 2eV/ħ ; ν = 2eV/h = 483.6 MHz per μV
++ SQUID :: I_max = 2I_c |cos(πΦ/Φ₀)|
++ Vacancies :: n = N e^{−E_v/kT}
++ Schottky pairs ; Frenkel pairs :: n = N e^{−E_s/2kT} ; n = √(NN′) e^{−E_f/2kT}

@@ -1,0 +1,464 @@
+% Mathematical Physics
+Vector calculus, matrices, complex analysis, special functions, transforms and probability: the tools every other unit uses.
+
+@ dimensional-analysis | Dimensional Analysis
+> Every term in an equation must have the same dimensions. That sounds like a rule for checking, but it does more: it can give you the form of an answer before you solve anything. List the quantities the answer can depend on, and ask which products of powers have the right dimensions.
+> If only one combination works, the answer is that combination times a pure number. If there is a dimensionless combination left over, the answer can be any function of it. That is the Buckingham π theorem: n quantities built from k independent dimensions leave n − k dimensionless groups.
+> In the exam this is the quickest filter you have. Options with the wrong dimensions can go at once.
+- The argument of sin, exp and ln is always a pure number, which fixes the units of any constant inside.
+- Useful building blocks: ħc is energy × length, e²/4πε₀ is energy × length, kT is energy, and $eB/m$ is a frequency.
+- Natural lengths: the Bohr radius $ħ^2/(m e^2/4πε_0)$, the Compton wavelength $h/mc$ and the thermal wavelength $h/√(2πmkT)$.
+- Dimensional analysis can’t find pure numbers such as 2π, and can’t tell sin θ from cos θ.
+= Number of free groups :: n − k :: n quantities, k independent dimensions
+= Planck length :: ℓ_P = √(ħG/c³) ≈ 1.6×10⁻³⁵ m
+= Fine structure constant :: α = e²/4πε₀ħc ≈ 1/137 :: a pure number
+# List the quantities the answer can depend on
+# Write each in powers of M, L, T and charge
+# Match the powers on both sides
+# Multiply by an unknown pure number, or function of any leftover group
+! The energy levels of a particle of mass m in the potential V = λx⁴ depend on ħ, m and λ. How do they scale with λ?
+~ λ has dimensions energy/L⁴. Also ħ²/m has dimensions energy × L².
+~ Try E = (ħ²/m)^a λ^b. Energy needs a + b = 1 and length needs 2a − 4b = 0.
+~ So a = 2/3 and b = 1/3. The levels scale as λ^{1/3}.
+? B41 The period of a drop of liquid oscillating under surface tension S (force per length) depends on S, its density ρ and its radius r. The period is proportional to
+* √(ρr³/S)
+x √(ρr²/S)
+x √(S/ρr³)
+x ρr³/S
+. ρr³ is a mass and S is mass/time², so ρr³/S is time².
+
+@ vector-calculus | Vector Calculus
+> Three operations describe how a field changes in space. The gradient of a scalar points uphill. The divergence of a vector field says how much flows out of a tiny volume, per unit volume. The curl says how strongly the field swirls round a point.
+> Two theorems turn these local statements into global ones. Gauss: add up the divergence inside a volume and you get the total flow through its surface. Stokes: add up the curl over a surface and you get the circulation round its edge. Most of electromagnetism is one of these two theorems, used on a well-chosen shape.
+> Be careful at points where a field blows up. r̂/r² has zero divergence everywhere except at the origin, yet the flow through any sphere round the origin is 4π. The delta function carries that missing piece.
+- ∇·(∇×A) = 0 and ∇×(∇f) = 0: identically. Any curl-free field is a gradient; any divergence-free field is a curl.
+- ∇·(r̂/r²) = 4πδ³(r): zero everywhere except the origin: the key to Gauss's law.
+- Gauss (divergence) theorem converts volume ↔ surface integrals; Stokes converts surface ↔ line integrals.
+- In curvilinear coordinates remember the scale factors: spherical (1, r, r sinθ), cylindrical (1, ρ, 1).
+= Divergence theorem :: ∮ₛ A·da = ∫ᵥ (∇·A) dV
+= Stokes' theorem :: ∮ A·dl = ∫ₛ (∇×A)·da
+= Laplacian (spherical, radial) :: ∇²f = (1/r²) ∂/∂r (r² ∂f/∂r) + angular terms :: ∇²(1/r) = −4πδ³(r)
+= BAC–CAB rule :: A×(B×C) = B(A·C) − C(A·B)
+# See whether the surface or loop is closed
+# Closed surface: use the divergence theorem
+# Closed loop: use Stokes’ theorem
+# Check for a singular point inside
+# Pick the coordinates that fit the symmetry
+! Find the flux of F = x³ x̂ + y³ ŷ + z³ ẑ out of a sphere of radius R.
+~ The divergence is 3(x² + y² + z²) = 3r².
+~ Integrate over the sphere in shells: ∫₀ᴿ 3r² · 4πr² dr = 12πR⁵/5.
+~ Doing the surface integral directly would take much longer.
+? B03 The value of ∇·(r̂/r²) is
+x 0 everywhere
+* 4πδ³(r)
+x 1/r²
+x −1/r²
+. Zero away from origin, but divergence theorem gives 4π over any enclosing sphere → 4πδ³(r).
+
+@ linear-algebra-and-matrices | Linear Algebra and Matrices
+> A matrix is a machine that turns one vector into another. For most vectors it changes both length and direction. The special directions that it only stretches are its eigenvectors, and the stretch factors are the eigenvalues. In the eigenvector basis the matrix is diagonal, and everything about it becomes simple.
+> Two numbers come free: the trace is the sum of the eigenvalues and the determinant is their product. For a 2×2 matrix these give both eigenvalues. For a 3×3 they often settle the question among four options.
+> Physics mostly uses two families. Hermitian matrices have real eigenvalues and orthogonal eigenvectors, so they stand for measurable quantities. Unitary matrices keep lengths fixed, so they stand for rotations and time evolution. The exponential of i times a Hermitian matrix is unitary.
+- Trace = sum of eigenvalues; determinant = product of eigenvalues (works even when not diagonalisable, via characteristic polynomial).
+- Hermitian matrices: real eigenvalues, orthogonal eigenvectors. Unitary: eigenvalues on unit circle |λ|=1.
+- Pauli matrices: σᵢσⱼ = δᵢⱼI + iεᵢⱼₖσₖ; each has eigenvalues ±1, trace 0, det −1.
+- Similar matrices share eigenvalues, trace, determinant and rank.
+- Cayley–Hamilton: every matrix satisfies its own characteristic equation: use it to compute high powers or inverses.
+= Eigenvalue equation :: det(A − λI) = 0
+= Pauli algebra :: [σᵢ,σⱼ] = 2iεᵢⱼₖσₖ ; {σᵢ,σⱼ} = 2δᵢⱼI :: σᵢ² = I
+= 2×2 eigenvalues :: λ = ½[T ± √(T² − 4D)] :: T = trace, D = det
+# Read off the trace and determinant
+# Look for symmetry: Hermitian, unitary, triangular, block form
+# Solve det(A − λI) = 0 only if you must
+# For powers or functions of A, diagonalise or use Cayley–Hamilton
+! Find the eigenvalues of the 3×3 matrix with every entry equal to 1.
+~ All rows are equal, so the rank is 1 and two eigenvalues are 0.
+~ The trace is 3, so the third eigenvalue is 3.
+~ Its eigenvector is (1, 1, 1)/√3. The same argument gives n for the n×n case.
+? B01 The eigenvalues of the Pauli matrix σₓ are
+x 0 and 1
+* +1 and −1
+x +i and −i
+x +½ and −½
+. det(σₓ−λI) = λ²−1 = 0 → λ = ±1. All Pauli matrices have eigenvalues ±1.
+? B05 A 3×3 real matrix has eigenvalues 1, 2 and 3. Its trace and determinant are, respectively,
+* 6 and 6
+x 6 and 5
+x 5 and 6
+x 3 and 6
+. Trace = Σλ = 6; det = Πλ = 6.
+? C02 The matrix A = [[0,1],[1,0]] satisfies A² = I. Then e^{iθA} equals
+* I cosθ + iA sinθ
+x I e^{iθ}
+x A e^{iθ}
+x I coshθ + A sinhθ
+. A²=I ⇒ series splits into even (cos) and odd (sin) parts, like Euler's formula.
+
+@ tensors | Tensors
+> A scalar is a number that every observer agrees on. A vector has components that mix in a fixed way when the axes turn. A tensor carries that idea further: each of its indices transforms like a vector index. Stress, the moment of inertia and the electromagnetic field are tensors because each links two directions.
+> The point is that an equation between tensors, true in one set of axes, is true in all of them. Index notation makes this easy to see. Repeated indices are summed, free indices must match on both sides.
+> In relativity, upper and lower indices differ by the metric. Lowering an index flips the sign of some components, and a sum over one upper and one lower index is an invariant.
+- A rank 2 tensor in 3 dimensions has 9 components: 1 from the trace, 3 antisymmetric and 5 symmetric without trace.
+- δᵢⱼ is symmetric and εᵢⱼₖ is antisymmetric. Contracting a symmetric pair with an antisymmetric pair gives zero.
+- A cross product is the antisymmetric part of a rank 2 tensor in disguise.
+- An antisymmetric tensor in n dimensions has n(n−1)/2 independent components, which is 6 for the electromagnetic field tensor.
+= Transformation :: T′_{ij} = R_{ia} R_{jb} T_{ab}
+= Product of two epsilons :: ε_{ijk} ε_{imn} = δ_{jm}δ_{kn} − δ_{jn}δ_{km}
+= Full contraction :: ε_{ijk} ε_{ijk} = 6 ; δ_{ii} = 3 :: in three dimensions
+= Symmetric components :: n(n+1)/2 :: 6 in three dimensions, 10 in four
+# Match the free indices on both sides
+# Rename repeated indices so none appears three times
+# Use δ to remove sums
+# Use symmetry to drop terms
+! Show that ∇·(A×B) = B·(∇×A) − A·(∇×B).
+~ Write it as ∂ᵢ(εᵢⱼₖ AⱼBₖ) = εᵢⱼₖ(∂ᵢAⱼ)Bₖ + εᵢⱼₖ Aⱼ(∂ᵢBₖ).
+~ In the first term, εᵢⱼₖ∂ᵢAⱼ is component k of ∇×A, which gives B·(∇×A).
+~ In the second, swapping two indices of ε costs a minus sign, which gives −A·(∇×B).
+? B42 The value of δᵢⱼ εᵢⱼₖ is
+* 0
+x 3
+x δₖₖ
+x 6
+. δ is symmetric in i and j while ε is antisymmetric, so the terms cancel in pairs.
+? C51 The number of independent components of a symmetric, traceless rank 2 tensor in three dimensions is
+x 9
+x 6
+* 5
+x 3
+. A symmetric tensor has 6, and the trace condition removes one. It transforms like angular momentum l = 2.
+
+@ complex-analysis | Complex Analysis
+> An analytic function is so smooth that its values on a closed curve fix its values everywhere inside. That is why closed contour integrals are so easy: if the function is analytic inside, the integral is zero. If it has poles inside, each one adds 2πi times its residue, and nothing else matters.
+> Around a pole, expand the function in powers of (z − z₀), including negative powers. That is the Laurent series, and the residue is the coefficient of 1/(z − z₀). All the other terms integrate to zero round a loop.
+> Real integrals use this by closing the path. Add a large arc on which the integrand dies away, count the poles inside, and the real integral drops out.
+- Analytic ⇔ Cauchy–Riemann: uₓ = v_y, u_y = −vₓ. Real & imaginary parts are harmonic.
+- Residue at simple pole z₀ of f = g/h: g(z₀)/h′(z₀). At pole of order m: differentiate (m−1) times.
+- Contour trick: ∫₀^∞ dx/(x²+a²) = π/2a. Jordan's lemma closes contours for eⁱᵏˣ factors (upper half plane if k>0).
+- Number of zeros − poles inside contour = (1/2πi)∮ f′/f dz (argument principle).
+= Cauchy integral formula :: f(z₀) = (1/2πi) ∮ f(z)/(z−z₀) dz :: fⁿ(z₀) = n!/(2πi) ∮ f/(z−z₀)ⁿ⁺¹ dz
+= Residue theorem :: ∮ f dz = 2πi Σ Res(f)
+= Standard integral :: ∫₋∞^∞ dx/(x²+a²) = π/a :: Res of 1/(z²+a²) at ia is 1/2ia
+# Extend the integrand to complex z
+# Choose the half-plane where the arc vanishes
+# Find the poles inside
+# Add the residues and multiply by 2πi
+# Take the real or imaginary part if you replaced cos or sin by an exponential
+! Evaluate ∫₋∞^∞ cos x/(x² + 1) dx.
+~ Use e^{iz}/(z² + 1) and close in the upper half-plane, where e^{iz} decays.
+~ The pole inside is z = i, with residue e^{−1}/2i.
+~ The integral is 2πi · e^{−1}/2i = π/e ≈ 1.16.
+? B02 The residue of f(z) = 1/(z²+1) at z = i is
+* 1/2i
+x −1/2i
+x 2i
+x i/2
+. Simple pole: Res = 1/(2z)|_{z=i} = 1/2i.
+? C01 The value of the integral ∫₋∞^∞ dx/(x²+4) is
+x π
+* π/2
+x π/4
+x 2π
+. ∫dx/(x²+a²) = π/a with a = 2 → π/2.
+? C03 If f(z) = u + iv is analytic and u = x² − y², then v (up to a constant) is
+* 2xy
+x x²+y²
+x −2xy
+x xy
+. Cauchy–Riemann: vₓ = −u_y = 2y, v_y = uₓ = 2x → v = 2xy. (f = z².)
+? C52 The residue of f(z) = e^z/z³ at z = 0 is
+x 1
+* 1/2
+x 1/6
+x 0
+. Expand e^z = 1 + z + z²/2 + … and divide by z³. The coefficient of 1/z is 1/2.
+
+@ differential-equations-and-special-functions | Differential Equations and Special Functions
+> A linear equation with constant coefficients is solved by exponentials. Put in e^{mx}, get a polynomial for m, and each root gives a solution. Repeated roots bring an extra factor of x, and complex roots give oscillations.
+> When the coefficients vary, try a power series. For the equations of physics the series usually grows too fast at the edge unless it stops, and it stops only for special values of a constant. That is where quantum numbers come from. The polynomials left over are the Legendre, Hermite and Laguerre polynomials.
+> You rarely need their explicit form. What you need is orthogonality, parity, the first two or three members, and which problem each one belongs to.
+- Second solutions & singular points: x=0 is a regular singular point if xP(x), x²Q(x) analytic (Frobenius applies).
+- Legendre Pₗ(x): orthogonal on [−1,1] with weight 1, Pₗ(1)=1. Generating function is the multipole expansion.
+- Hermite ↔ harmonic oscillator; Laguerre ↔ hydrogen radial; Bessel ↔ cylindrical problems; spherical harmonics ↔ angular part of ∇².
+- Sturm–Liouville: eigenfunctions with different eigenvalues are orthogonal with weight w(x).
+= Legendre orthogonality :: ∫₋₁¹ Pₗ Pₘ dx = 2δₗₘ/(2l+1)
+= Legendre generating fn :: (1 − 2xt + t²)^{−1/2} = Σ Pₗ(x) tˡ :: basis of multipole expansion
+= Rodrigues (Legendre) :: Pₗ(x) = (1/2ˡl!) dˡ/dxˡ (x²−1)ˡ
+= Gamma function :: Γ(n+1) = nΓ(n) = n! ; Γ(1/2) = √π
+# Classify: order, linear or not, constant coefficients or not
+# First order: look for separable, exact or integrating factor
+# Second order, constant coefficients: try e^{mx}
+# Otherwise match it to a known special-function equation
+# Fit the boundary conditions last
+! Solve y″ − 4y′ + 4y = 0 with y(0) = 1 and y′(0) = 0.
+~ The trial e^{mx} gives (m − 2)² = 0, a repeated root.
+~ So y = (A + Bx)e^{2x}. From y(0) = 1, A = 1.
+~ y′(0) = B + 2A = 0 gives B = −2. The answer is y = (1 − 2x)e^{2x}.
+? B36 The value of ∫₋₁¹ [P₂(x)]² dx, where P₂ is a Legendre polynomial, is
+x 2/3
+* 2/5
+x 1
+x 0
+. ∫₋₁¹ Pₗ² dx = 2/(2l+1). For l = 2 this is 2/5.
+
+@ partial-differential-equations | Partial Differential Equations
+> Three equations cover most of physics. Laplace’s equation describes things that have settled. The heat equation describes things that spread and forget their past. The wave equation describes things that travel and keep their shape.
+> Separation of variables handles all three. Assume the solution is a product, one factor for each variable. The equation then splits into ordinary ones, linked by a constant. The boundary conditions allow only certain constants, and the full solution is a sum over them, with coefficients found by a Fourier integral.
+> In the heat equation, a wiggle of wavenumber k dies as e^{−Dk²t}. Fine detail goes first, which is why hot spots blur so fast.
+- Laplace: no maximum or minimum inside the region. The value at a point is the average over any sphere round it.
+- The solution of Laplace’s equation is unique once the boundary values are given.
+- Laplace is elliptic, the heat equation is parabolic and the wave equation is hyperbolic.
+- On a rectangle the separated factors are sines and sinh. On a cylinder they are Bessel functions. On a sphere they are rˡ and r^{−(l+1)} times Yₗₘ.
+= Laplace, heat, wave :: ∇²u = 0 ; ∂u/∂t = D∇²u ; ∂²u/∂t² = c²∇²u
+= Heat on a rod with cold ends :: u = Σ bₙ sin(nπx/L) e^{−Dn²π²t/L²}
+= Spreading from a point :: u = (1/√(4πDt)) e^{−x²/4Dt} :: width grows as √t
+= d’Alembert’s solution :: u = f(x − ct) + g(x + ct)
+# Choose coordinates that fit the boundary
+# Write the solution as a product and separate
+# Use the zero boundary conditions to fix the allowed constants
+# Add up the modes
+# Use the remaining condition to find the coefficients
+! A rod of length L with both ends at 0 starts with temperature T₀ sin(πx/L) + T₀ sin(3πx/L). How do the two parts decay?
+~ Each sine is already a mode, so each decays on its own.
+~ The first falls as e^{−Dπ²t/L²}, the second as e^{−9Dπ²t/L²}.
+~ The third harmonic dies 9 times faster, and the profile soon looks like a single arch.
+? B43 A function satisfies ∇²φ = 0 inside a sphere and equals 5 on its whole surface. At the centre φ is
+x 0
+* 5
+x 5/3
+x undetermined
+. The constant 5 satisfies the equation and the boundary condition, and the solution is unique.
+? C53 Under the heat equation a feature of size L fades in a time of about τ. A feature of size L/2 fades in about
+x τ/2
+* τ/4
+x τ/√2
+x τ
+. The decay rate is Dk², and k doubles when the size halves, so the time falls by 4.
+
+@ fourier-series | Fourier Series
+> Any reasonable periodic function can be built from sines and cosines whose frequencies are whole multiples of one fundamental. The coefficient of each wave measures how much of it is present, and you find it by multiplying by that wave and averaging over a period. All the other waves average to zero.
+> Symmetry saves half the work. An even function has only cosines, an odd one only sines. How fast the coefficients fall tells you how smooth the function is: a jump gives 1/n, a corner gives 1/n².
+> Near a jump the sum always overshoots by about 9% of the jump, however many terms you add. The overshoot gets narrower but not lower. This is the Gibbs phenomenon.
+& fourier
+- At a jump the series converges to the midpoint.
+- A function with half-wave symmetry, $f(x + L/2) = −f(x)$, has only odd harmonics.
+- Parseval: the average of f² equals the sum of the squares of the amplitudes, with the right factors.
+= Series with period 2π :: f(x) = a₀/2 + Σ (aₙ cos nx + bₙ sin nx)
+= Coefficients :: aₙ = (1/π) ∫ f cos nx dx ; bₙ = (1/π) ∫ f sin nx dx :: over one period
+= Square wave of height 1 :: f = (4/π)[sin x + (1/3) sin 3x + (1/5) sin 5x + …]
+= Parseval :: (1/π) ∫ f² dx = a₀²/2 + Σ (aₙ² + bₙ²)
+# Find the period
+# Check for even or odd symmetry
+# Work out the average, a₀/2
+# Work out one general coefficient
+# Check the falloff against the smoothness
+! Use the square wave to find 1 + 1/9 + 1/25 + 1/49 + …
+~ The square wave has f² = 1, so the left side of Parseval is (1/π) · 2π = 2.
+~ The right side is (16/π²)(1 + 1/9 + 1/25 + …).
+~ The sum is 2π²/16 = π²/8.
+? B44 The Fourier coefficients of a continuous triangular wave fall with n as
+x 1/n
+* 1/n²
+x 1/n³
+x e^{−n}
+. The function is continuous but its slope jumps, which gives 1/n².
+? C54 The Fourier series of f(x) = |sin x| contains
+x only sines
+x only odd cosines
+* a constant and even cosines
+x all sines and cosines
+. |sin x| is even, so there are no sines, and its period is π, so only cos 2x, cos 4x, … appear.
+
+@ fourier-and-laplace-transforms | Fourier and Laplace Transforms
+> Let the period of a Fourier series go to infinity and the sum becomes an integral: the Fourier transform. It answers the question “how much of each wavenumber is in this function?” A narrow function needs many wavenumbers and a wide one needs few, and no function can be narrow in both. In quantum mechanics that is the uncertainty principle.
+> The transform turns derivatives into multiplication by ik and convolutions into products, so many differential equations become algebra.
+> The Laplace transform does the same for problems that start at t = 0, with the starting values built in. Transform, solve for F(s), split into partial fractions, and look up each piece.
+- Fourier transform of a Gaussian is a Gaussian: width in x and width in k are inversely related (Δx·Δk ~ 1): the uncertainty principle in disguise.
+- Derivative rule: FT[f′(x)] = ik F(k); turns ODEs into algebra.
+- Convolution theorem: FT of a convolution = product of FTs.
+- Laplace transform handles initial value problems: L[f′] = sF(s) − f(0).
+- Parseval: total power is the same in time and frequency domain.
+= Fourier pair :: F(k) = ∫ f(x) e^{−ikx} dx ; f(x) = (1/2π) ∫ F(k) e^{ikx} dk
+= Gaussian FT :: e^{−ax²} → √(π/a) · e^{−k²/4a}
+= Useful Laplace :: L[tⁿ] = n!/sⁿ⁺¹ ; L[e^{at}] = 1/(s−a) ; L[sin ωt] = ω/(s²+ω²)
+= Dirac delta :: δ(x) = (1/2π) ∫ e^{ikx} dk ; δ(ax) = δ(x)/|a| :: δ(f(x)) = Σ δ(x−xᵢ)/|f′(xᵢ)|
+# Transform both sides
+# Put in the starting values
+# Solve the algebra
+# Split into partial fractions
+# Transform back piece by piece
+! Solve y′ + 3y = e^{−t} with y(0) = 0.
+~ Transform: sY + 3Y = 1/(s + 1), so Y = 1/[(s + 1)(s + 3)].
+~ Partial fractions: Y = ½[1/(s + 1) − 1/(s + 3)].
+~ Transform back: y = ½(e^{−t} − e^{−3t}).
+? B04 The Fourier transform of a Gaussian function e^{−x²/2} is
+x a Lorentzian
+* a Gaussian
+x a sinc function
+x an exponential decay
+. Gaussians transform into Gaussians with reciprocal widths.
+? C04 δ(x² − a²) equals (a > 0)
+* δ(x−a)/2a + δ(x+a)/2a
+x δ(x−a) + δ(x+a)
+x δ(x−a)/a
+x δ(x)/2a
+. δ(f(x)) = Σδ(x−xᵢ)/|f′(xᵢ)|; f′(±a) = ±2a.
+? C50 The Laplace transform of t e^{−2t} is
+x 1/(s+2)
+* 1/(s+2)²
+x 2/(s+2)²
+x s/(s+2)
+. L[t] = 1/s²; shift s → s+2: 1/(s+2)².
+
+@ greens-functions | Green’s Functions
+> Suppose you know how a system answers a single sharp kick at one point. If the system is linear, any source is a row of such kicks, so the full answer is the sum of their responses. The response to one unit kick is the Green’s function.
+> You already know one: the potential of a point charge. The potential of any charge distribution is that answer added up over the charges.
+> In one dimension you build it by hand. On each side of the kick the equation has no source, so use the plain solutions that fit the boundary on that side. At the kick the function is continuous and its slope jumps by a known amount.
+- G depends on the equation and the boundary conditions, but not on the source.
+- For a symmetric operator with simple boundary conditions, $G(x, x′) = G(x′, x)$: source and observer can change places.
+- In terms of eigenfunctions, G has a pole at every eigenvalue.
+- For waves, G carries the delay: the response at distance r arrives a time r/c later.
+= Definition :: L G(x, x′) = δ(x − x′) ; y(x) = ∫ G(x, x′) f(x′) dx′
+= Laplacian in three dimensions :: ∇²G = δ³(r) gives G = −1/4πr
+= Helmholtz, outgoing wave :: (∇² + k²)G = δ³(r) gives G = −e^{ikr}/4πr
+= Eigenfunction form :: G(x, x′) = Σ φₙ(x)φₙ*(x′)/λₙ
+# Solve the equation without a source on each side of x′
+# Apply the left condition on the left and the right condition on the right
+# Make G continuous at x′
+# Set the jump in slope: for G″ it is 1
+# Integrate against the source
+! Find G for y″ = f(x) with y(0) = y(1) = 0.
+~ Left of x′ take G = Ax, right of x′ take G = B(1 − x).
+~ Continuity: Ax′ = B(1 − x′). Jump in slope: −B − A = 1.
+~ So A = −(1 − x′) and B = −x′. For x < x′, G = −x(1 − x′).
+~ Check with f = 1 at x = 1/2: the integral gives −1/8, which matches y = x(x − 1)/2.
+? C55 The Green’s function for d²G/dx² = δ(x − x′) has, at x = x′,
+x a jump in G
+* a jump of 1 in dG/dx
+x a continuous derivative
+x a pole
+. Integrate across the point: the change in slope equals the integral of the delta function. G itself stays continuous.
+
+@ numerical-methods | Numerical Methods
+> Computers can’t do limits, so they replace curves with short straight or parabolic pieces. The question is always how quickly the error falls as the step h shrinks. Halving h cuts an h² error by 4 and an h⁴ error by 16.
+> To find a root, Newton’s method follows the tangent down to the axis and repeats. Close to a simple root the number of correct digits roughly doubles at each step. Bisection is slower but can’t fail once the root is trapped between two points.
+> To solve dy/dx = f(x, y), Euler’s method steps along the slope at the start. Runge–Kutta samples the slope at several points in the step and takes a weighted average, which is far more accurate for the same work.
+& slices
+- Trapezoid: error over a fixed range goes as h². It is exact for straight lines.
+- Simpson: error goes as h⁴. It is exact for cubics, and needs an even number of strips.
+- Euler’s method has a total error of order h, and fourth-order Runge–Kutta of order h⁴.
+- Lagrange’s polynomial through n + 1 points has degree at most n and is unique.
+- Newton’s method struggles at a repeated root and fails where the slope is zero.
+= Newton–Raphson :: x_{n+1} = xₙ − f(xₙ)/f′(xₙ)
+= Trapezoid rule :: ∫ f dx ≈ h[½f₀ + f₁ + … + f_{n−1} + ½fₙ]
+= Simpson’s rule :: ∫ f dx ≈ (h/3)[f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ]
+= Runge–Kutta step :: y_{n+1} = yₙ + (h/6)(k₁ + 2k₂ + 2k₃ + k₄)
+= Second difference :: f″(x) ≈ [f(x+h) − 2f(x) + f(x−h)]/h²
+# Write down h and the sample points
+# Tabulate f at each point
+# Apply the weights
+# Compare with a rough estimate
+! Estimate ∫₀¹ dx/(1 + x) with Simpson’s rule and two strips.
+~ h = 1/2, and the values are f = 1, 2/3 and 1/2.
+~ The rule gives (1/6)(1 + 8/3 + 1/2) = 25/36 ≈ 0.6944.
+~ The exact answer is ln 2 ≈ 0.6931. The trapezoid rule with the same points gives 0.7083.
+? B45 One step of Newton’s method for x² − 2 = 0, starting from x = 1, gives
+x 1.25
+x 1.4
+* 1.5
+x 2
+. x₁ = 1 − (1 − 2)/2 = 1.5. The next step gives 1.4167.
+? C56 Halving the step in Simpson’s rule reduces the error by a factor of about
+x 2
+x 4
+x 8
+* 16
+. The error over a fixed range goes as h⁴.
+
+@ group-theory | Group Theory
+> A symmetry is a change that leaves something looking the same. Do one symmetry after another and you have a symmetry again, and every one can be undone. A set with that structure is a group. Group theory tells you what follows from the symmetry alone, without solving the problem.
+> Rotations form a continuous group. Each rotation is the exponential of an angle times a generator, and the generators are the angular momenta. Rotations about different axes don’t commute, and their commutators are the angular momentum algebra.
+> The group SU(2) of 2×2 unitary matrices with determinant 1 has the same algebra as the rotation group SO(3). But a turn of 360° gives −1 in SU(2) instead of +1, and a spin-½ state changes sign. That is why half-integer spin exists.
+- Group axioms: closure, associativity, an identity and an inverse for every element. Elements need not commute.
+- SU(n) has n² − 1 generators: 3 for SU(2) and 8 for SU(3). SO(n) has n(n−1)/2.
+- The order of a subgroup divides the order of the group.
+- The number of irreducible representations of a finite group equals its number of classes, and the squares of their dimensions add up to the order.
+- Combining representations is adding angular momenta: 2 ⊗ 2 = 3 ⊕ 1.
+= Rotation of a spin-½ state :: U = e^{−iθ n·σ/2} = cos(θ/2) − i n·σ sin(θ/2)
+= SU(2) algebra :: [Jᵢ, Jⱼ] = iεᵢⱼₖ Jₖ :: in units of ħ
+= Dimensions of irreducible representations :: Σ dᵢ² = order of the group
+# Write down the symmetry operations
+# Check how many commute
+# Group them into classes
+# Use the dimension rule to find the representations
+# Read the degeneracies from the dimensions
+! Find the dimensions of the irreducible representations of the symmetry group of an equilateral triangle.
+~ It has 6 elements: the identity, 2 rotations and 3 reflections. Those are 3 classes, so there are 3 representations.
+~ The squares must add to 6: 1 + 1 + 4. The dimensions are 1, 1 and 2.
+~ So a system with this symmetry can have doubly degenerate levels, but no symmetry-forced triplets.
+? B46 The number of generators of SU(3) is
+x 3
+x 6
+* 8
+x 9
+. SU(n) has n² − 1 generators. For the strong force these are the eight gluons.
+? C57 A spin-½ state is rotated by 2π about the z axis. It becomes
+x itself
+* −1 times itself
+x the opposite spin
+x zero
+. cos(π) − iσ sin(π) = −1. It takes a turn of 4π to come back.
+
+@ probability-and-statistics | Probability and Statistics
+> A random variable is described by its distribution, and for most purposes by two numbers: the mean and the variance. Variances of independent quantities add. Standard deviations don’t, and that one fact explains error propagation, random walks and why averages are better than single readings.
+> Three distributions cover most questions. Binomial: n tries with the same chance each time. Poisson: rare, independent events at a steady rate, such as radioactive counts. Normal: the sum of many small independent effects.
+> The central limit theorem connects them. Add enough independent variables and the total is nearly normal, whatever you started with.
+- Poisson: events at constant rate; mean = variance = λ. Limit of binomial for large n, small p.
+- Gaussian: 68–95–99.7% within 1σ–2σ–3σ.
+- Central limit theorem: sum of many independent variables → Gaussian, σ of mean = σ/√N.
+- Propagation of errors: add relative errors in quadrature for products/quotients.
+= Poisson distribution :: P(k) = λᵏe^{−λ}/k! :: mean = variance = λ
+= Gaussian :: P(x) = (1/σ√2π) e^{−(x−μ)²/2σ²}
+= Error propagation :: (δf/f)² = (δx/x)² + (δy/y)²  for f = xy or x/y :: f = xⁿ → δf/f = n δx/x
+# Name the distribution
+# Write its mean and variance
+# For sums, add means and add variances
+# Standardise: z = (x − μ)/σ
+! A detector records 400 counts in 10 s. What is the rate, and how long must it run for a 1% error?
+~ Poisson counts have an uncertainty of √N = 20, so the rate is 40 ± 2 per second, a 5% error.
+~ A 1% error needs 1/√N = 0.01, so N = 10⁴ counts.
+~ At 40 per second that is 250 s. Five times better takes 25 times as long.
+? B06 If events occur at random with mean rate 2 per minute (Poisson), the probability of exactly zero events in one minute is
+* e⁻²
+x 2e⁻²
+x 1−e⁻²
+x e⁻¹
+. P(0) = λ⁰e^{−λ}/0! = e⁻².
+? C05 A random variable is uniformly distributed on [0, L]. Its standard deviation is
+x L/2
+* L/√12
+x L/4
+x L/√6
+. Var = L²/12 for a uniform distribution.
+
+@ cards
++ Divergence theorem :: ∮ₛ A·da = ∫ᵥ (∇·A) dV
++ Stokes' theorem :: ∮ A·dl = ∫ₛ (∇×A)·da
++ Residue theorem :: ∮ f(z) dz = 2πi Σ Residues (poles inside contour)
++ Cauchy–Riemann conditions :: uₓ = v_y  and  u_y = −vₓ
++ Pauli matrix algebra :: σᵢσⱼ = δᵢⱼ I + i εᵢⱼₖ σₖ ; eigenvalues ±1
++ Fourier transform of Gaussian e^{−ax²} :: √(π/a) e^{−k²/4a}: a Gaussian again
++ Legendre orthogonality :: ∫₋₁¹ Pₗ Pₘ dx = 2δₗₘ/(2l+1)
++ δ(f(x)) = ? :: Σᵢ δ(x−xᵢ)/|f′(xᵢ)| over the roots xᵢ of f
++ Poisson distribution — mean & variance :: Both equal λ:  P(k) = λᵏe^{−λ}/k!
++ Γ(1/2) = ? :: √π ; and Γ(n+1) = n!
++ Product of two epsilons :: ε_{ijk} ε_{imn} = δ_{jm}δ_{kn} − δ_{jn}δ_{km}
++ Spreading from a point :: u = (1/√(4πDt)) e^{−x²/4Dt}
++ d’Alembert’s solution :: u = f(x − ct) + g(x + ct)
++ Square wave of height 1 :: f = (4/π)[sin x + (1/3) sin 3x + (1/5) sin 5x + …]
++ Parseval :: (1/π) ∫ f² dx = a₀²/2 + Σ (aₙ² + bₙ²)
++ Laplacian in three dimensions :: ∇²G = δ³(r) gives G = −1/4πr
++ Helmholtz, outgoing wave :: (∇² + k²)G = δ³(r) gives G = −e^{ikr}/4πr
++ Newton–Raphson :: x_{n+1} = xₙ − f(xₙ)/f′(xₙ)
++ Simpson’s rule :: ∫ f dx ≈ (h/3)[f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ]
++ Rotation of a spin-½ state :: U = e^{−iθ n·σ/2} = cos(θ/2) − i n·σ sin(θ/2)
++ SU(2) algebra :: [Jᵢ, Jⱼ] = iεᵢⱼₖ Jₖ

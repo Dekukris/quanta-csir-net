@@ -1,0 +1,324 @@
+% Atomic and Molecular Physics
+Fine structure, term symbols, Zeeman and Stark effects, molecular spectra, Raman scattering and lasers.
+
+@ hydrogen-fine-structure-and-corrections | Hydrogen Fine Structure and Corrections
+> Bohr’s energies are nearly right. Three small effects, all of the same size, split them. The electron moves fast enough for its mass to matter. Its spin is a magnet, and in its own frame the nucleus circles it and makes a field. And for s states there is a contact term at the nucleus.
+> Each is smaller than the main energy by α², about 1 part in 20,000. Together they depend only on n and j, so 2s₁/₂ and 2p₁/₂ still share an energy. Quantum electrodynamics splits these two by a tiny amount: the Lamb shift.
+> The nucleus is a magnet too, about 2000 times weaker. Its coupling to the electron is the hyperfine structure. In the ground state of hydrogen it gives the 21 cm line that maps the gas of our galaxy.
+- Fine structure (relativistic + spin–orbit) splits levels by α² ~ 10⁻⁴; states of same n,j stay degenerate.
+- Order of scales in hydrogen: gross structure (eV) ≫ fine structure (10⁻⁵–10⁻⁴ eV) ≫ Lamb shift and hyperfine splitting (both a few 10⁻⁶ eV).
+- Hyperfine: proton–electron spin coupling → 21 cm line of hydrogen (radio astronomy).
+- Spin–orbit energy ∝ ⟨L·S⟩ = [j(j+1) − l(l+1) − s(s+1)]ħ²/2.
+= Fine structure constant :: α = e²/4πε₀ħc ≈ 1/137 :: v₁/c = α in Bohr model
+= Spin–orbit coupling :: ⟨L·S⟩ = ħ²[j(j+1) − l(l+1) − s(s+1)]/2
+= Rydberg formula :: 1/λ = R(1/n₁² − 1/n₂²) :: R = 1.097×10⁷ m⁻¹; Lyman UV, Balmer visible
+# Order the effects by size
+# Combine l and s into j
+# Use j(j+1) − l(l+1) − s(s+1) for the spin–orbit part
+# Add the nuclear spin for hyperfine levels: F = I + J
+! How many lines does the fine structure give for the 3d → 2p transition in hydrogen?
+~ 3d splits into j = 3/2 and 5/2, and 2p into j = 1/2 and 3/2.
+~ Allowed changes are Δj = 0 or ±1.
+~ 5/2 → 3/2, 3/2 → 3/2 and 3/2 → 1/2 are allowed. 5/2 → 1/2 isn’t. There are 3 lines.
+? B39 For an electron in a p₃/₂ state, ⟨L·S⟩ equals
+x −ħ²
+* ħ²/2
+x ħ²
+x 3ħ²/2
+. ½[j(j+1) − l(l+1) − s(s+1)]ħ² = ½[15/4 − 2 − 3/4]ħ² = ħ²/2.
+
+@ helium-and-alkali-atoms | Helium and Alkali Atoms
+> Helium shows what two electrons do that one can’t. Besides feeling the nucleus they repel each other, and they must obey the exclusion principle. When one electron is excited, the spins may be opposite or parallel. Parallel spins force the electrons apart, so the repulsion is smaller and the level is lower. This exchange splitting is large, yet the force behind it is purely electric.
+> Light hardly flips spins, so the two sets of levels barely talk to each other. People once thought they were two different gases.
+> Alkali atoms look like hydrogen: one electron outside a closed core. But an electron with low l dives into the core and feels more of the nuclear charge, so its energy drops. Sodium’s yellow line is the 3p to 3s jump, a step that wouldn’t exist in hydrogen.
+- The ground state of helium must be a singlet, since both electrons are in 1s.
+- Para-helium has S = 0 and ortho-helium S = 1. The lowest triplet, 2³S₁, lives for about two hours.
+- In alkalis the order is s below p below d for the same n.
+- Sodium D lines: 589.0 nm from 3p₃/₂ and 589.6 nm from 3p₁/₂, with intensities 2 to 1.
+= Ionisation energy of helium :: 24.6 eV for the first electron, 54.4 eV for the second
+= Variational result :: Z_eff = Z − 5/16 ; E = −2Z_eff² × 13.6 eV = −77.5 eV :: the true value is −79.0 eV
+= Singlet and triplet :: E = E₀ + J ± K :: plus for the singlet
+= Quantum defect :: E = −13.6 eV/(n − δₗ)²
+# Count the outer electrons
+# Choose S, then the symmetry of the space part
+# Add the direct and exchange energies
+# For alkalis, use the quantum defect
+! The ionisation energy of sodium from 3s is 5.14 eV. What is the quantum defect?
+~ (n − δ)² = 13.6/5.14 = 2.65.
+~ So n − δ = 1.63.
+~ With n = 3, δ = 1.37. For 3d it is only about 0.01, because that electron stays outside the core.
+? B73 In excited helium, the triplet state of a given configuration lies below the singlet mainly because
+x spins attract magnetically
+* the electrons are further apart on average
+x the nucleus has spin
+x of relativity
+. The space part vanishes where the electrons meet, which lowers their repulsion.
+? C88 Ignoring the repulsion of its electrons, the ground state energy of helium would be
+x −27.2 eV
+x −54.4 eV
+* −108.8 eV
+x −79.0 eV
+. 2 × 4 × (−13.6) eV. The repulsion raises it by about 30 eV.
+
+@ coupling-schemes-and-term-symbols | Coupling Schemes and Term Symbols
+> An atom with several electrons has many ways to combine their spins and orbits. In light atoms the electric repulsion is stronger than the spin–orbit force, so first all the spins add to S and all the orbits to L, and then S and L combine to J. This is LS coupling. In heavy atoms spin–orbit wins, and each electron first makes its own j.
+> The term symbol is a label for the result: the multiplicity 2S + 1, a letter for L, and J.
+> Hund’s rules pick the lowest level. Largest S first, because parallel spins keep electrons apart. Then the largest L. Then J, which depends on whether the shell is less or more than half full.
+- Term symbol ²ˢ⁺¹L_J. LS coupling for light atoms; jj for heavy.
+- Hund's rules (in order): maximise S, then maximise L, then J = |L−S| for ≤ half-filled shell, J = L+S beyond.
+- Filled shells contribute nothing: term of closed shell is ¹S₀.
+- Landé g-factor: g_J = 1 + [J(J+1)+S(S+1)−L(L+1)] / [2J(J+1)].
+- Example: sodium ground state ²S₁/₂; carbon (p²) ground term ³P₀.
+= Term symbol :: ²ˢ⁺¹L_J :: multiplicity 2S+1; L = S,P,D,F…
+= Landé g-factor :: g_J = 1 + [J(J+1)+S(S+1)−L(L+1)]/[2J(J+1)]
+= Magnetic moment :: μ = g_J √(J(J+1)) μ_B :: μ_B = eħ/2m = 5.79×10⁻⁵ eV/T
+# Ignore the filled shells
+# Place electrons with spins parallel, highest mₗ first
+# Add to get S and L
+# Less than half full: J = |L − S|. More: J = L + S
+! Find the ground term of V³⁺, which has the configuration 3d².
+~ Both spins up: S = 1.
+~ The highest mₗ values are 2 and 1, so L = 3, the letter F.
+~ The shell is less than half full, so J = 3 − 1 = 2. The term is ³F₂.
+? B33 The ground-state term symbol of sodium (one 3s valence electron) is
+x ²P₁/₂
+* ²S₁/₂
+x ¹S₀
+x ²D₃/₂
+. L=0, S=½, J=½ → ²S₁/₂.
+? C36 For a p² configuration (e.g. carbon), Hund's rules give the ground term
+x ¹S₀
+x ¹D₂
+* ³P₀
+x ³P₂
+. Max S = 1, max L = 1 → ³P; shell less than half-filled → J = |L−S| = 0.
+
+@ zeeman-and-stark-effects | Zeeman and Stark Effects
+> A magnetic field picks out a direction in space. Each level with angular momentum J splits into 2J + 1, one for each way of pointing. The size of each step depends on the g-factor, which mixes the orbital part (g = 1) and the spin part (g = 2).
+> If the total spin is zero, all levels split by the same amount and a line becomes three. That is the normal Zeeman effect. Usually spin is there, and the pattern has more lines.
+> Turn up the field until it beats the spin–orbit coupling. Then L and S each line up with the field on their own, and the pattern becomes simple again. This is the Paschen–Back effect. An electric field splits levels too, but it can’t tell +m from −m.
+& zeeman
+- Normal Zeeman (S=0): triplet, splitting μ_B B. Anomalous: g_J-dependent, more lines.
+- Weak field: split by m_J g_J μ_B B. Strong field (Paschen–Back): L,S decouple, split by (m_L + 2m_S)μ_B B.
+- Stark: linear in hydrogen (degenerate l), quadratic for non-degenerate atoms.
+- Selection rules: Δm_J = 0 (π, polarized ∥ B) or ±1 (σ, ⊥ B).
+= Zeeman shift :: ΔE = g_J m_J μ_B B :: normal Zeeman: ΔE = m_L μ_B B
+= Doppler broadening :: Δλ/λ = √(8kT ln2/mc²) :: ∝ √T, reduced in cold atoms
+# Weak or strong field? Compare μ_B B with the fine structure
+# Weak: work out g for each level
+# Draw the levels with their steps
+# Connect them with Δm = 0, ±1
+! Into how many lines does the sodium line ²P₁/₂ → ²S₁/₂ split in a weak field?
+~ g = 2/3 for ²P₁/₂ and g = 2 for ²S₁/₂. Each level splits into 2.
+~ All four transitions have Δm = 0 or ±1.
+~ The shifts are ±2/3 and ±4/3 in units of μ_B B, all different, so there are 4 lines.
+? C35 In the normal Zeeman effect, a spectral line splits into
+x 2 components
+* 3 components
+x 4 components
+x 2J+1 components
+. Δm = 0, ±1 → triplet (S = 0 case).
+
+@ magnetic-resonance | NMR, ESR and Chemical Shift
+> A spin in a magnetic field has levels separated by an energy proportional to the field. Radio waves or microwaves of just that energy flip it. Seen another way, the spin precesses round the field like a top, and a small field turning in step with it can tip it over.
+> For nuclei this is NMR, in the radio range. For unpaired electrons it is ESR, in the microwave range, because the electron’s magnet is so much stronger.
+> Electrons round a nucleus shield it slightly, so the same nucleus resonates at slightly different frequencies in different places in a molecule. This chemical shift, a few parts in a million, lets chemists read structures and doctors make images.
+& precession
+- A resonance needs more spins in the lower level. At room temperature the difference for protons is only a few in a million.
+- T₁ is the time to regain the magnetisation along the field. T₂ is the time for spins to lose step, and T₂ ≤ 2T₁.
+- n equivalent neighbouring protons split a line into n + 1, with binomial heights.
+- A nucleus with spin I splits an ESR line into 2I + 1.
+= NMR :: ν = γB/2π ; 42.58 MHz per tesla for protons
+= ESR :: hν = gμ_B B ; about 28 GHz per tesla for g = 2
+= Chemical shift :: δ = 10⁶ (ν − ν_ref)/ν_ref :: in ppm, the same in every field
+# Find the energy step in the field
+# Turn it into a frequency
+# Count equivalent neighbours for the splitting
+# Multiply by 2nI + 1 for n equivalent nuclei
+! An ESR spectrometer works at 9.5 GHz. Where is the resonance of a free electron?
+~ B = hν/gμ_B = (6.63×10⁻³⁴ × 9.5×10⁹)/(2 × 9.27×10⁻²⁴).
+~ That is 0.34 T.
+~ A proton in the same field resonates at only 14 MHz.
+? B74 The ESR spectrum of a radical with 3 equivalent protons shows
+x 3 lines
+* 4 lines with heights 1 : 3 : 3 : 1
+x 6 lines
+x 8 equal lines
+. 2nI + 1 = 4, with binomial heights. The methyl radical is the standard example.
+? C89 Two proton signals are 150 Hz apart in a 100 MHz spectrometer. In a 400 MHz one they are apart by
+x 150 Hz
+* 600 Hz
+x 37.5 Hz
+x 300 Hz
+. The shift in ppm stays fixed at 1.5, so the gap in hertz grows with the field.
+
+@ line-widths-and-broadening | Widths of Spectral Lines
+> No spectral line is perfectly sharp. A level that lasts only a time τ can’t have an exact energy, so each line has a natural width. In a gas two other effects are usually much larger. Atoms moving towards you look bluer and those moving away redder: that is Doppler broadening. Collisions cut the waves short: that is pressure broadening.
+> The shape tells you which effect is at work. Anything that affects each atom in the same way, such as decay or collisions, gives a Lorentzian with long wings. Anything that differs from atom to atom, such as velocity, gives a Gaussian.
+> Cooling the gas narrows the Doppler part. Two laser beams in opposite directions can pick out only the atoms standing still.
+- Natural widths are typically tens of MHz in visible light, and Doppler widths about 1 GHz.
+- Doppler width goes as ν₀√(T/M). Pressure width goes as the collision rate.
+- Both the upper and the lower level add to the natural width, unless the lower one is the ground state.
+= Natural width :: Δν = 1/2πτ
+= Lorentzian :: L(ν) ∝ 1/[(ν − ν₀)² + (Δν/2)²] :: full width Δν at half height
+= Doppler width :: Δν_D = ν₀ √(8kT ln 2/Mc²)
+= Collision width :: Δν = 1/πτ_c :: τ_c is the time between collisions
+# Work out the natural width from the lifetime
+# Work out the Doppler width from T and M
+# Estimate the collision rate from the pressure
+# The largest one sets the shape
+! The sodium 3p level lives for 16 ns. Compare the natural width with the Doppler width at 500 K.
+~ Natural: 1/(2π × 16×10⁻⁹) = 10 MHz.
+~ Doppler: ν₀ = 5.1×10¹⁴ Hz and Mc² = 21.4 GeV, kT = 0.043 eV. √(8 × 0.043 × 0.693/21.4×10⁹) = 3.3×10⁻⁶.
+~ That gives 1.7 GHz, about 170 times the natural width.
+? B75 A gas is heated from 300 K to 1200 K at constant volume. The Doppler width of a line
+x stays the same
+* doubles
+x rises 4 times
+x halves
+. It goes as √T.
+? C90 A level has a natural line width of 16 MHz, decaying to the ground state. Its lifetime is about
+* 10 ns
+x 16 ns
+x 62 ns
+x 1 ns
+. τ = 1/(2π × 16×10⁶) ≈ 10 ns.
+
+@ rotational-and-vibrational-spectra | Rotational and Vibrational Spectra
+> A molecule can spin and its bonds can vibrate. Both are quantised. Rotation steps are smallest, in the microwave range. Vibration steps are about 100 times larger, in the infrared.
+> In a rotating molecule the levels spread out as J(J + 1), so the lines, which are differences, come out evenly spaced by 2B. Measure that spacing, get the moment of inertia, and from it the bond length to three figures.
+> When light makes the molecule vibrate, rotation changes too. That turns one line into a comb: the R branch where J goes up and the P branch where it goes down. The height of each tooth shows how many molecules started in that level.
+- Rigid rotor: E_J = BJ(J+1), B = ħ²/2I. Absorption lines equally spaced by 2B.
+- ΔJ = ±1 for pure rotation (molecule needs permanent dipole: HCl yes, N₂ no).
+- Vibration: E_v = (v+½)ħω; anharmonicity narrows spacing at high v; overtones appear.
+- Rot–vib band: P branch (ΔJ=−1) and R branch (ΔJ=+1) with gap at band origin (Q missing for Σ states).
+- Isotope effect: ω ∝ 1/√μ: heavier isotope, lower frequency; B ∝ 1/μ too.
+= Rotational levels :: E_J = BJ(J+1),  B = ħ²/2I :: line spacing 2B; population peak J ≈ √(kT/2B) − ½
+= Vibrational levels :: E_v = (v+½)ħω,  ω = √(k/μ) :: μ = reduced mass
+= Rot-vib line positions :: ν = ν₀ ± 2Bm :: R: m = J+1; P: m = J
+# Rotation: read 2B from the spacing
+# I = h/8π²cB, with B in wavenumbers
+# r = √(I/μ) with the reduced mass
+# For another isotope, scale B by 1/μ and ω by 1/√μ
+! The lines of CO in the microwave range are 3.84 cm⁻¹ apart. Find the bond length.
+~ 2B = 3.84, so B = 1.92 cm⁻¹. I = h/8π²cB = 1.46×10⁻⁴⁶ kg m².
+~ μ = 12 × 16/28 u = 6.86 u = 1.14×10⁻²⁶ kg.
+~ r = √(I/μ) = 1.13×10⁻¹⁰ m, or 1.13 Å.
+? C34 The rotational spectrum of a diatomic molecule shows absorption lines equally spaced by 2B. The J = 2 → 3 absorption line appears at
+x 2B
+x 4B
+* 6B
+x 12B
+. ν = 2B(J+1) with J = 2 → 6B.
+
+@ electronic-spectra-and-franck-condon | Born–Oppenheimer and the Franck–Condon Principle
+> Nuclei are thousands of times heavier than electrons, so they barely move while the electrons settle. Hold the nuclei still, find the electronic energy, move them a little and repeat. The result is an energy curve, and the nuclei move on it like a ball in a valley. That is the Born–Oppenheimer approximation.
+> When light lifts an electron, the molecule jumps to another curve so quickly that the nuclei have no time to move. On the diagram the jump is straight up. If the upper valley lies at a longer bond length, you land on its slope, and that means a vibrating molecule.
+> The strength of each line is set by how well the two vibration waves overlap. Equal bond lengths give one strong line. Different ones give a long series.
+& franck
+- Ratio of steps: electronic : vibrational : rotational goes as 1 : √(m/M) : m/M.
+- A jump above the edge of the upper curve breaks the molecule, and the spectrum becomes continuous.
+- Fluorescence comes out at a longer wavelength than was absorbed, because the molecule first drops to the lowest vibration. It is fast, while phosphorescence changes the spin and is slow.
+- In electronic bands the spacing of rotation lines changes, and one branch can turn back: a band head.
+= Separation of energy :: E = E_el + E_vib + E_rot
+= Franck–Condon factor :: q = |∫ ψ_{v′}* ψ_{v″} dR|²
+= Equal wells shifted by d, from v = 0 :: q₀ₙ = e^{−S} Sⁿ/n! ; S = μωd²/2ħ
+= Anharmonic levels :: E_v = (v + ½)ω_e − (v + ½)²ω_e x_e ; D_e = ω_e²/(4ω_e x_e)
+# Draw both curves with their minima
+# Start from v = 0 in the lower one
+# Go straight up
+# The strongest line goes to the level whose turning point you hit
+! An upper state has the same frequency as the lower one but a shifted minimum, with S = 2. Which lines from v = 0 are strongest?
+~ The strengths are e^{−2}2ⁿ/n!.
+~ For n = 0, 1, 2, 3 they are 0.14, 0.27, 0.27 and 0.18.
+~ The lines to v = 1 and v = 2 are equally strong, and together carry over half the total.
+? B76 In the Born–Oppenheimer approximation the ratio of vibrational to electronic energies is of the order of
+x m/M
+* √(m/M)
+x (m/M)^{1/4}
+x M/m
+. Rotational energies are smaller by another factor √(m/M).
+? C91 A diatomic molecule has ω_e = 1000 cm⁻¹ and ω_e x_e = 10 cm⁻¹. The depth of its potential well is about
+x 10,000 cm⁻¹
+* 25,000 cm⁻¹
+x 50,000 cm⁻¹
+x 100,000 cm⁻¹
+. ω_e²/(4ω_e x_e) = 10⁶/40.
+
+@ raman-spectroscopy-and-lasers | Raman Spectroscopy and Lasers
+> Most light bounces off a molecule with its colour unchanged. About one photon in ten million leaves with a little less energy, having made the molecule vibrate or rotate, or a little more. That is the Raman effect, found by C. V. Raman in Calcutta in 1928. It sees the vibrations that infrared light can’t, because it needs a change in how easily the molecule is polarised and not in its dipole.
+> A laser needs more atoms up than down, so that a passing photon makes more copies than it loses. In thermal equilibrium this never happens, so you must pump. With only two levels, pumping can at best make them equal. A third or fourth level gets round this.
+> Mirrors send the light back and forth, and only wavelengths that fit the cavity build up.
+& laser
+- Raman: inelastic scattering; Stokes (lower ν) stronger than anti-Stokes (needs excited initial state).
+- Raman selection rule ΔJ = 0, ±2 (rotational); needs anisotropic polarisability: works for N₂, O₂ (IR-inactive!).
+- Mutual exclusion: for centro-symmetric molecules, IR-active ⇔ Raman-inactive and vice versa.
+- Laser needs population inversion: impossible in a true 2-level system; use 3-level (ruby) or 4-level (He-Ne, Nd:YAG).
+- Einstein coefficients: A/B ∝ ν³: spontaneous emission dominates at high frequency (why X-ray lasers are hard).
+- 4-level lasers have lower threshold than 3-level (lower level empties fast).
+= Raman shift :: Δν = ν_incident − ν_scattered :: characteristic of molecule, not source
+= Einstein relations :: A₂₁/B₂₁ = 8πhν³/c³ ; B₁₂ = B₂₁
+= Rotational Raman spacing :: first line 6B, then 4B apart :: ΔJ = ±2
+# Raman: check that the polarisability changes
+# For a molecule with a centre of symmetry, IR and Raman share no lines
+# Laser: draw the levels and mark which are long-lived
+# Write rate equations, set them to zero, find the threshold
+! Raman light from a 500 nm laser shows lines at 1000 cm⁻¹ on each side. Find their wavelengths.
+~ The laser is at 10⁷/500 = 20,000 cm⁻¹.
+~ Stokes: 19,000 cm⁻¹, which is 526 nm.
+~ Anti-Stokes: 21,000 cm⁻¹, which is 476 nm, and much weaker, because few molecules start out vibrating.
+? C37 A laser cannot operate with only two levels because
+x the gap is too small
+* stimulated absorption and emission rates are equal, so inversion is impossible
+x spontaneous emission dominates
+x two-level atoms don't absorb light
+. B₁₂ = B₂₁: pumping saturates at N₂ = N₁; need 3 or 4 levels.
+
+@ laser-modes-and-coherence | Laser Resonators and Coherence
+> Two mirrors hold only the waves that fit a whole number of half-wavelengths between them. These longitudinal modes are evenly spaced in frequency by c/2L. The laser runs on those that fall within the gain of its material. A short cavity spaces them so widely that only one fits.
+> Across the beam there are patterns too. The simplest, TEM₀₀, is a smooth spot. It can’t be perfectly parallel: squeeze it to a narrow waist and it spreads more.
+> Laser light is special because it stays in step, over time and across the beam. Ordinary lamps keep step for less than a millimetre. A good laser does it for kilometres.
+- Lock the phases of many modes together and you get short pulses. N modes give pulses about N times shorter than the round trip.
+- Q-switching stores energy, then lets it out in one giant pulse.
+- Losses: a cavity of higher Q has narrower modes.
+- A cavity of two curved mirrors is stable when $0 ≤ g_1 g_2 ≤ 1$, with g = 1 − L/R.
+= Mode spacing :: Δν = c/2L
+= Coherence length :: ℓ_c = cτ_c ≈ c/Δν
+= Divergence of a Gaussian beam :: θ = λ/πw₀ :: half angle, waist radius w₀
+= Threshold gain :: g = α + (1/2L) ln(1/R₁R₂)
+# Work out c/2L
+# Divide the gain width by it to count the modes
+# Get the coherence length from the total width
+! A helium–neon laser is 30 cm long with a gain width of 1.5 GHz. How many modes can it have, and what is the coherence length?
+~ c/2L = 3×10⁸/0.6 = 500 MHz.
+~ 1.5 GHz holds about 3 modes.
+~ With all of them running, ℓ_c ≈ c/Δν = 20 cm. With a single mode it is very much longer.
+? B77 The length of a laser cavity is doubled. The spacing of its longitudinal modes
+x doubles
+* halves
+x stays the same
+x falls by 4
+. Δν = c/2L.
+? C92 A laser pulse lasts 10 fs. Its spectral width is at least of the order of
+x 10 MHz
+x 1 GHz
+x 1 THz
+* 10¹⁴ Hz
+. Δν is about 1/Δt = 10¹⁴ Hz, a good part of the visible range. Such pulses need materials with a very wide gain.
+
+@ cards
++ Landé g-factor :: g = 1 + [J(J+1)+S(S+1)−L(L+1)] / 2J(J+1)
++ Hund's rules (order) :: 1) max S  2) max L  3) J = |L−S| (≤half) or L+S (>half)
++ Zeeman splitting :: ΔE = g_J m_J μ_B B
++ Rotational levels & line spacing :: E_J = BJ(J+1) ; absorption lines spaced 2B
++ Raman selection rule (rotational) :: ΔJ = 0, ±2 ; needs anisotropic polarisability
++ Einstein A/B ratio :: A/B = 8πhν³/c³: spontaneous emission wins at high ν
++ Fine structure constant :: α = e²/4πε₀ħc ≈ 1/137
++ Quantum defect :: E = −13.6 eV/(n − δₗ)²
++ NMR :: ν = γB/2π ; 42.58 MHz per tesla for protons
++ ESR :: hν = gμ_B B ; about 28 GHz per tesla for g = 2
++ Natural width :: Δν = 1/2πτ
++ Doppler width :: Δν_D = ν₀ √(8kT ln 2/Mc²)
++ Franck–Condon factor :: q = |∫ ψ_{v′}* ψ_{v″} dR|²
++ Mode spacing :: Δν = c/2L
++ Divergence of a Gaussian beam :: θ = λ/πw₀

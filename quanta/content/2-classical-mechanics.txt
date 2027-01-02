@@ -1,0 +1,383 @@
+% Classical Mechanics
+Rotation, Lagrangians and Hamiltonians, central forces, small oscillations and special relativity.
+
+@ newtonian-and-rotational-dynamics | Newtonian and Rotational Dynamics
+> Newton’s second law says that force changes momentum. For a body that turns there is a matching law: torque changes angular momentum. Almost every mechanics problem is one of these two laws plus a constraint, such as “the string doesn’t stretch” or “the wheel doesn’t slip”.
+> Before writing forces, ask what is conserved. No external force: momentum. No external torque about some point: angular momentum about that point. Only conservative forces doing work: energy. A conserved quantity turns a differential equation into a line of algebra.
+> The moment of inertia measures how far the mass is from the axis. That is why a hoop rolls more slowly than a ball: a larger share of its energy goes into turning.
+- Work–energy theorem: W_net = ΔKE. Conservative force ⇔ ∇×F = 0 ⇔ F = −∇V.
+- Moment of inertia: solid sphere 2/5 MR², hollow sphere 2/3 MR², disc ½MR², rod (centre) ML²/12, rod (end) ML²/3.
+- Parallel axis: I = I_cm + Md². Perpendicular axis (laminar): I_z = I_x + I_y.
+- Rolling without slipping: v = ωR; KE = ½mv²(1 + k²/R²) where I = mk².
+= Angular momentum and torque :: L = r × p ; τ = dL/dt :: central force ⇒ L conserved
+= Rolling on incline :: a = g sinθ / (1 + I/mR²) :: sphere beats disc beats hoop
+= Escape velocity :: v_esc = √(2GM/R) :: 11.2 km/s for Earth
+# Draw every force on each body
+# Look for conserved quantities
+# Write the force and torque equations
+# Add the constraint
+# Check a limiting case
+! A bullet of mass m and speed v sticks to the end of a rod of mass M and length L, hinged at its other end and at rest. Find the angular speed just after.
+~ The hinge can push, so momentum isn’t conserved. Angular momentum about the hinge is.
+~ Before: mvL. After: (mL² + ML²/3)ω.
+~ So ω = 3mv/[(M + 3m)L]. If M is zero this gives v/L, as it should.
+? B11 A solid sphere and a hollow sphere of the same mass and radius roll down the same incline. Which reaches the bottom first?
+x hollow sphere
+* solid sphere
+x both together
+x depends on incline angle
+. a = g sinθ/(1+I/mR²); solid (2/5) has smaller I than hollow (2/3) → larger a.
+
+@ rigid-bodies | Rigid Bodies and the Inertia Tensor
+> For a general body, angular momentum and angular velocity need not point the same way. The link between them is the inertia tensor, a symmetric 3×3 matrix. Since it is symmetric, there are always three perpendicular axes along which it is diagonal. Spin a body about one of these principal axes and L is parallel to ω.
+> In axes fixed to the body the equations of motion are Euler’s equations. They explain a neat trick: a book thrown while spinning about its longest or shortest axis turns steadily, but about the middle one it tumbles. Rotation about the axis of intermediate inertia is unstable.
+> A spinning top precesses because gravity’s torque is sideways to its angular momentum. The torque turns L instead of tipping it over, and a faster spin precesses more slowly.
+- Iₓₓ sums m(y² + z²) and Iₓ_y is −Σ mxy. The sum of any two principal moments is at least the third.
+- A symmetric top free of torque wobbles: ω moves round the symmetry axis at a rate $(I_3 − I_1)ω_3/I_1$.
+- Three Euler angles fix the orientation of a rigid body, which has 6 degrees of freedom in all.
+- For a cube, all three principal moments about the centre are equal, so any axis through the centre has the same I.
+= Angular momentum :: Lᵢ = I_{ij} ωⱼ ; T = ½ ω·L
+= Euler’s equations :: I₁ω̇₁ = (I₂ − I₃)ω₂ω₃ + τ₁ :: and cyclic permutations
+= Precession of a heavy top :: Ω = Mgh/(I₃ω₃) :: for a fast spin; h is the distance to the centre of mass
+# Place axes along the symmetry
+# Work out the products of inertia, or see that they vanish
+# Diagonalise if they don’t
+# Use Euler’s equations in the body axes
+! Four equal masses m sit at the corners of a square of side $a$ in the xy plane, joined by light rods. Find the principal moments about the centre.
+~ Each mass is at distance a/2 from the x and y axes: Iₓ = I_y = 4m(a/2)² = ma².
+~ By the perpendicular axis theorem, I_z = Iₓ + I_y = 2ma².
+~ Two moments are equal, so any axis in the plane through the centre has the same moment, including a diagonal.
+? B47 A rigid body has principal moments 1, 2 and 3 in some unit. Free rotation is unstable about the axis with moment
+x 1
+* 2
+x 3
+x 1 and 3
+. Small wobbles grow only about the axis of intermediate moment.
+? C58 A uniform cube has moment of inertia I about an axis through its centre parallel to an edge. About its body diagonal the moment is
+* I
+x √3 I
+x I/3
+x 3I/2
+. By symmetry the inertia tensor is I times the unit matrix, so it is the same in every direction.
+
+@ collisions-and-scattering | Collisions and Scattering
+> In the centre of mass frame a two-body collision is simple: the particles come in with equal and opposite momenta and leave with equal and opposite momenta. In an elastic collision the speeds don’t change at all. Only the direction does. Work there, then add the velocity of the centre of mass to return to the lab.
+> When you can’t control how closely particles pass, you measure the cross-section: the target area that leads to a given deflection. Particles with impact parameters between b and b + db arrive through a ring of area 2πb db and leave in a cone of angles. Comparing the two gives dσ/dΩ.
+> For a 1/r² force this gives Rutherford’s formula, with its steep rise at small angles. It was the large-angle events that showed the nucleus exists.
+& rutherford
+- Equal masses, one at rest, elastic: the two leave at 90° to each other.
+- A heavy particle can’t be turned by more than sin⁻¹(m₂/m₁) by a lighter one at rest.
+- For a hard sphere of radius R, dσ/dΩ = R²/4 in every direction and the total is πR².
+- The total Rutherford cross-section is infinite, because the Coulomb force never quite ends.
+= Energy available in the centre of mass :: E_cm = ½μv² ; μ = m₁m₂/(m₁ + m₂)
+= Cross-section from the orbit :: dσ/dΩ = (b/sin θ) |db/dθ|
+= Rutherford impact parameter :: b = (k/2E) cot(θ/2) ; k = Z₁Z₂e²/4πε₀
+= Rutherford formula :: dσ/dΩ = (k/4E)² / sin⁴(θ/2)
+= Lab and centre of mass angles :: tan θ_lab = sin θ/(cos θ + m₁/m₂)
+# Find the velocity of the centre of mass
+# Move to that frame and turn the momenta
+# Use the orbit to link b and θ
+# Work out b|db/dθ|/sin θ
+# Go back to the lab if asked
+! Find dσ/dΩ for a small ball bouncing off a fixed hard sphere of radius R.
+~ At impact parameter b the ball hits where sin α = b/R, with α measured from the normal.
+~ It is turned through θ = π − 2α, so b = R cos(θ/2).
+~ Then |db/dθ| = (R/2) sin(θ/2), and dσ/dΩ = R² cos(θ/2) sin(θ/2)/(2 sin θ) = R²/4.
+? B48 In Rutherford scattering, the ratio of the rates at 60° and at 180°, per unit solid angle, is
+x 4
+x 8
+* 16
+x 2
+. 1/sin⁴(30°) = 16, and 1/sin⁴(90°) = 1.
+? C59 A neutron hits a stationary nucleus of mass number A head on and elastically. The largest fraction of its energy it can lose is
+x 1/A
+* 4A/(A + 1)²
+x (A − 1)²/(A + 1)²
+x 2/(A + 1)
+. The speed after is (A − 1)/(A + 1) of the original, and 1 minus its square is 4A/(A + 1)². This is why light nuclei make good moderators.
+
+@ non-inertial-frames | Rotating Frames
+> Newton’s laws hold in frames that don’t accelerate. If you insist on using one that does, you must add extra forces to make the sums come out right. They aren’t pushes from any object. They come from the motion of your axes.
+> In a rotating frame there are two that matter. The centrifugal force points away from the axis and acts even on a body at rest. The Coriolis force acts only on moving bodies, and always sideways to their motion. In the northern hemisphere it pushes them to the right.
+> The demonstration shows the same throw twice. Seen from outside, the ball goes straight. Seen from the turning disc, it curves.
+& coriolis
+- The Coriolis force does no work, because it is perpendicular to the velocity.
+- A falling stone lands slightly to the east in both hemispheres.
+- Foucault’s pendulum turns at a rate Ω sin λ at latitude λ: once a day at the poles, not at all on the equator.
+- Winds flow round a low pressure centre anticlockwise in the north.
+= Force in a rotating frame :: ma = F − 2mΩ×v − mΩ×(Ω×r) − mΩ̇×r
+= Coriolis and centrifugal :: F_C = −2mΩ×v ; F_cf = mΩ²ρ outward
+= Eastward drift of a falling body :: d = (1/3)Ωg t³ cos λ :: latitude λ
+# Decide whether the rotating frame really helps
+# Fix the direction of Ω
+# Write the centrifugal term as an addition to gravity
+# Find the Coriolis term from Ω × v
+! A stone is dropped from 80 m at the equator. How far east does it land? Take g = 10 m/s² and Ω = 7.3×10⁻⁵ rad/s.
+~ The fall takes t = √(2h/g) = 4 s.
+~ The drift is (1/3)Ωgt³ = (1/3)(7.3×10⁻⁵)(10)(64).
+~ That is about 1.6 cm.
+? B49 A train moves due north in the northern hemisphere. The Coriolis force presses it against
+x the western rail
+* the eastern rail
+x both rails equally
+x neither rail
+. In the northern hemisphere the force is to the right of the motion, which is east.
+? C60 The plane of a Foucault pendulum at latitude 30° turns once in
+x 12 hours
+x 24 hours
+* 48 hours
+x 41.6 hours
+. The rate is Ω sin 30° = Ω/2, so one turn takes two days.
+
+@ lagrangian-and-hamiltonian-formalism | Lagrangian and Hamiltonian Formalism
+> Newton’s method needs every force, including the ones from rods and surfaces that you don’t care about. Lagrange’s method doesn’t. Choose any coordinates that respect the constraints, write the kinetic and potential energy, and one recipe gives the equations of motion. The constraint forces never appear.
+> Behind the recipe is a remarkable fact: of all paths between two points, nature takes one for which the action ∫L dt is stationary.
+> The Hamiltonian uses momenta in place of velocities. It turns one second-order equation into two first-order ones and gives a picture of motion as flow in phase space. It is also the door to quantum mechanics, where Poisson brackets become commutators.
+- L = T − V; Euler–Lagrange: d/dt(∂L/∂q̇) − ∂L/∂q = 0.
+- Cyclic coordinate (q absent from L) ⇒ conjugate momentum p = ∂L/∂q̇ is conserved.
+- H = Σ pq̇ − L. If L has no explicit time dependence, H is conserved; if also T is quadratic in q̇, then H = T + V = E.
+- Poisson brackets: {q,p} = 1; dA/dt = {A,H} + ∂A/∂t. {A,H} = 0 ⇒ A conserved.
+- Canonical transformation preserves Poisson brackets; generating functions link old & new variables.
+= Euler–Lagrange :: d/dt(∂L/∂q̇ᵢ) = ∂L/∂qᵢ
+= Hamilton's equations :: q̇ = ∂H/∂p ; ṗ = −∂H/∂q
+= Fundamental Poisson brackets :: {qᵢ,pⱼ} = δᵢⱼ ; {qᵢ,qⱼ} = {pᵢ,pⱼ} = 0 :: {Lₓ,L_y} = L_z
+= Charged particle Lagrangian :: L = ½mv² − qφ + q v·A :: p = mv + qA (canonical ≠ kinetic!)
+# Count the degrees of freedom and choose coordinates
+# Write T and V in those coordinates
+# Form L = T − V and look for missing coordinates
+# Apply Euler–Lagrange to the rest
+# For H, replace velocities by momenta
+! A bead slides without friction on a vertical circular hoop of radius R that turns about its vertical diameter at Ω. Where can it rest?
+~ With θ from the bottom: L = ½mR²(θ̇² + Ω² sin²θ) + mgR cos θ.
+~ The equation is θ̈ = Ω² sin θ cos θ − (g/R) sin θ.
+~ Rest needs sin θ = 0 or cos θ = g/(RΩ²). The second exists only if Ω² > g/R, and then the bottom is no longer stable.
+? B07 If a coordinate q is cyclic (absent from the Lagrangian), then
+x its velocity q̇ is conserved
+* its conjugate momentum is conserved
+x the energy is zero
+x the Hamiltonian vanishes
+. ∂L/∂q = 0 ⇒ d/dt(∂L/∂q̇) = 0 ⇒ p_q conserved (Noether).
+? B09 The Poisson bracket {Lₓ, L_y} equals
+x 0
+* L_z
+x −L_z
+x iħL_z
+. Angular momentum components: {Lᵢ,Lⱼ} = εᵢⱼₖLₖ (no iħ classically).
+
+@ symmetry-and-canonical-transformations | Noether’s Theorem and Canonical Transformations
+> Every continuous symmetry of the action gives a conserved quantity. If the physics doesn’t care where you are, momentum is conserved. If it doesn’t care which way you face, angular momentum is. If it doesn’t care what time it is, energy is. This is Noether’s theorem, and it turns “spot the symmetry” into a method for solving problems.
+> In Hamilton’s picture you may change q and p together, as long as the form of the equations survives. Such changes are called canonical, and the test is short: the new pair must have a Poisson bracket of 1.
+> Hamilton–Jacobi theory looks for the best change of all, one in which the new Hamiltonian is zero and nothing moves. The function that does it obeys one partial differential equation, and its surfaces behave like the wavefronts of a wave. Schrödinger started from there.
+- If A and B are conserved, so is {A, B}. This is Poisson’s theorem.
+- A generating function $F_2(q, P)$ gives p = ∂F₂/∂q and Q = ∂F₂/∂P.
+- Canonical changes keep areas in phase space.
+- Action variables J = ∮p dq don’t change when the system is altered slowly. For an oscillator, E/ω is fixed.
+= Noether’s conserved quantity :: Q = Σ (∂L/∂q̇ᵢ) δqᵢ
+= Test for a canonical change :: {Q, P} = 1
+= Hamilton–Jacobi equation :: H(q, ∂S/∂q) + ∂S/∂t = 0
+= Action variable :: J = ∮ p dq ; ν = ∂H/∂J
+# Look for changes that leave L the same
+# Write the conserved quantity for each
+# To test a transformation, work out {Q, P}
+# For Hamilton–Jacobi, put p = ∂S/∂q and separate
+! For which values of $a$ and $b$ is Q = qᵃ cos(bp), P = qᵃ sin(bp) canonical?
+~ ∂Q/∂q = aq^{a−1} cos bp and ∂P/∂p = bqᵃ cos bp. ∂Q/∂p = −bqᵃ sin bp and ∂P/∂q = aq^{a−1} sin bp.
+~ So {Q, P} = ab q^{2a−1}(cos² bp + sin² bp) = ab q^{2a−1}.
+~ This is 1 when a = 1/2 and b = 2.
+? B50 The Lagrangian L = ½m(ẋ² + ẏ²) − V(x − y) is unchanged when x and y are shifted together. The conserved quantity is
+x ẋ − ẏ
+* m(ẋ + ẏ)
+x xẏ − yẋ
+x V
+. Shifting both by the same ε gives δx = δy = 1, so Q = pₓ + p_y.
+? C61 Which transformation is canonical?
+x Q = p, P = q
+* Q = p, P = −q
+x Q = 2q, P = 2p
+x Q = q², P = p
+. {p, −q} = −{p, q} = +1. The first choice gives −1, the third gives 4 and the fourth gives 2q.
+? C62 The length of a pendulum is shortened slowly. For small swings, the quantity that stays constant is
+x the energy E
+* E/ω
+x the amplitude in angle
+x Eω
+. The action of an oscillator is 2πE/ω, and it is an adiabatic invariant.
+
+@ central-forces-and-orbits | Central Forces and Orbits
+> A force that always points to one centre has no torque about it, so angular momentum is conserved. Two things follow at once: the motion stays in a plane, and the line to the centre sweeps out equal areas in equal times.
+> The rest is motion in one dimension. Move the angular part of the kinetic energy into the potential and you have a particle in V_eff(r). Its minimum is a circular orbit, a small disturbance oscillates about it, and the energy line shows the nearest and farthest points.
+> Only the inverse-square force and the spring force bring every bound orbit back to its starting point. A tiny extra force makes the ellipse turn slowly, which is how general relativity first showed itself in Mercury’s orbit.
+& orbit
+- Reduce two-body to one body of reduced mass μ = m₁m₂/(m₁+m₂) moving in V(r).
+- Effective potential V_eff = V(r) + L²/2μr²; circular orbit at minimum of V_eff.
+- Kepler: bound orbits are ellipses; E < 0 bound, E = 0 parabola, E > 0 hyperbola. T² ∝ a³.
+- Closed orbits only for V ∝ r² and V ∝ −1/r (Bertrand's theorem).
+- Stable circular orbit for F ∝ −rⁿ requires n > −3.
+= Effective potential :: V_eff(r) = V(r) + L²/(2μr²)
+= Kepler energy :: E = −GMm/2a :: a = semi-major axis
+= Orbit equation :: d²u/dθ² + u = −μF(1/u)/(L²u²),  u = 1/r
+= Virial theorem :: 2⟨T⟩ = n⟨V⟩ for V ∝ rⁿ :: gravity: 2⟨T⟩ = −⟨V⟩, E = −⟨T⟩
+# Use L to remove the angle
+# Draw V_eff and mark the energy
+# Circular orbit: V_eff′ = 0
+# Small radial oscillation: ω² = V_eff″/μ
+# For shapes, use u = 1/r
+! A satellite in a circular orbit of radius r fires its engine and its speed rises by a factor of √2, in the same direction. What happens?
+~ On a circle the kinetic energy is GMm/2r and the total is −GMm/2r.
+~ The new kinetic energy is twice as large: GMm/r. The total is now zero.
+~ It leaves on a parabola. √2 times the circular speed is the escape speed.
+? B08 A particle moves in a central force field F ∝ −rⁿ r̂. Circular orbits are stable for
+* n > −3
+x n < −3
+x all n
+x only n = 2
+. Stability of V_eff minimum requires n > −3 (inverse-square n=−2 qualifies).
+? B12 For a bound Kepler orbit, the total energy E and semi-major axis a are related by
+x E = −GMm/a
+* E = −GMm/2a
+x E = GMm/2a
+x E = 0
+. Virial theorem: E = ⟨V⟩/2 = −GMm/2a.
+? C09 The Hamiltonian H = p²/2m + λx⁴ has, by the virial theorem, ⟨T⟩ related to total energy E by
+x ⟨T⟩ = E/2
+x ⟨T⟩ = E/3
+* ⟨T⟩ = 2E/3
+x ⟨T⟩ = E
+. 2⟨T⟩ = n⟨V⟩ with n=4 → ⟨T⟩ = 2⟨V⟩; E = ⟨T⟩+⟨V⟩ = (3/2)⟨T⟩ → ⟨T⟩ = 2E/3.
+
+@ small-oscillations-and-normal-modes | Small Oscillations and Normal Modes
+> Near a stable equilibrium every potential looks like a parabola, so everything oscillates like a spring. All you need is the curvature of V at the minimum and the mass that moves.
+> Couple several oscillators and the motion looks complicated, but it is always a sum of simple patterns called normal modes. In a mode every part moves at the same frequency and passes through zero together. Symmetry often gives you the modes by inspection.
+> For two equal pendulums joined by a spring, one mode is “together” and the spring never stretches. The other is “opposite” and the spring works hardest. Start one pendulum alone and you excite both modes, so energy passes back and forth.
+& pendulums
+- Expand V about minimum: ω = √(V″(x₀)/m).
+- N coupled oscillators → N normal modes; solve det(V − ω²T) = 0.
+- Two identical coupled pendula: symmetric mode ω₁ = √(g/l), antisymmetric ω₂ = √(g/l + 2k/m).
+- Damped oscillator: underdamped ω′ = √(ω₀² − γ²); quality factor Q = ω₀/2γ.
+- Driven oscillator: amplitude resonance at ω = √(ω₀² − 2γ²); velocity/power resonance exactly at ω₀.
+= Damped oscillator :: x(t) = A e^{−γt} cos(ω′t + φ) :: γ = b/2m
+= Resonance amplitude :: A(ω) = F₀/m / √[(ω₀²−ω²)² + 4γ²ω²]
+= Q factor :: Q = ω₀/Δω = ω₀/2γ :: energy decays as e^{−ω₀t/Q}
+# Find the equilibrium
+# Expand T and V to second order
+# Write the matrices T and V
+# Solve det(V − ω²T) = 0
+# Put each ω² back to find the pattern
+! Three equal masses m lie on a line joined by two equal springs k, free to slide. Find the mode frequencies.
+~ All three moving together: no stretch, so ω = 0.
+~ Ends moving oppositely, middle at rest: each end is on one spring, so ω² = k/m.
+~ Ends together by x, middle by −2x to keep the centre of mass still: the force on an end is −3kx, so ω² = 3k/m.
+? C06 Two equal masses m joined by a spring k slide freely on a line. The oscillation frequency of the relative motion is
+x √(k/m)
+* √(2k/m)
+x √(k/2m)
+x 2√(k/m)
+. Reduced mass μ = m/2 → ω = √(k/μ) = √(2k/m).
+? C07 A particle of mass m moves in V(x) = −V₀ sech²(x/a). Near the minimum, the angular frequency of small oscillations is
+* √(2V₀/ma²)
+x √(V₀/ma²)
+x √(V₀/2ma²)
+x 2√(V₀/ma²)
+. V ≈ −V₀(1 − x²/a²) → V″(0) = 2V₀/a² → ω = √(2V₀/ma²).
+
+@ phase-space-and-stability | Phase Space and Stability
+> Plot position along one axis and momentum along the other. One point now holds the whole state of a system, and its motion is a curve. Curves never cross, because each state has only one future. This picture tells you how a system behaves even when you can’t solve it.
+> Look first for fixed points, where nothing changes. Close to one, replace the equations by their linear part. The eigenvalues of that matrix tell you everything: negative real parts pull in, positive ones push out, and imaginary parts make the flow spiral.
+> Without friction, a patch of states keeps its area as it moves, although its shape can stretch without limit. That is Liouville’s theorem. With friction, areas shrink on to attractors.
+& phase
+- Both eigenvalues real with the same sign: a node. Opposite signs: a saddle, always unstable.
+- Complex eigenvalues: a spiral. Purely imaginary: a centre, which occurs in conservative systems.
+- A limit cycle is an isolated closed orbit that neighbours approach, as in the van der Pol oscillator.
+- A pendulum has centres at the bottom and saddles at the top. The curve through the saddles separates swinging from going over.
+- Chaos needs at least 3 dimensions in a continuous system: nearby paths part as e^{λt}.
+= Linear flow :: d(δx)/dt = J δx ; J_{ij} = ∂fᵢ/∂xⱼ
+= Eigenvalues from trace and determinant :: λ = ½[τ ± √(τ² − 4Δ)] :: stable if τ < 0 and Δ > 0
+= Liouville’s theorem :: ∂ρ/∂t + {ρ, H} = 0
+# Write the system as first-order equations
+# Set every rate to zero to find the fixed points
+# Work out the Jacobian at each one
+# Classify from its trace and determinant
+# Join up the picture
+! Classify the fixed points of ẋ = x(1 − x).
+~ The fixed points are x = 0 and x = 1.
+~ The slope of the right side is 1 − 2x: +1 at x = 0 and −1 at x = 1.
+~ So 0 is unstable and 1 is stable. Anything that starts above zero ends at 1.
+? B51 For ẋ = y, ẏ = −x − y the origin is
+x a saddle
+x a centre
+* a stable spiral
+x an unstable node
+. The trace is −1 and the determinant is 1. The eigenvalues are (−1 ± i√3)/2, so the flow spirals in.
+? C63 The phase space curves of a particle bouncing elastically between two walls are
+x ellipses
+* rectangles
+x parabolas
+x hyperbolas
+. The momentum stays at ±p between the walls and flips at each one.
+
+@ special-relativity | Special Relativity
+> Two statements are enough: the laws of physics are the same for all steady observers, and all of them measure the same speed of light. Time and length must then give way. Each observer finds the other’s moving clock slow and moving ruler short, and both are right, because they disagree about which events happen at the same time.
+> What everyone agrees on is the interval c²Δt² − Δx². On the diagram, a moving observer’s axes close in on the light line like a pair of scissors.
+> For particles, use four-momentum. The combination E² − p²c² is the same in every frame and equals m²c⁴ for a single particle. Work it out once in the easiest frame and use it in any other.
+& spacetime
+- Time dilation Δt = γΔτ; length contraction L = L₀/γ. Moving clocks run slow, moving rods shrink along motion.
+- Velocity addition: u′ = (u − v)/(1 − uv/c²): never exceeds c.
+- Invariant: E² − (pc)² = (mc²)². Photon: E = pc.
+- Relativistic Doppler: ν = ν₀√[(1+β)/(1−β)] for approach.
+- Kinetic energy T = (γ−1)mc²; for v≪c reduces to ½mv².
+= Lorentz factor :: γ = 1/√(1−v²/c²)
+= Energy–momentum :: E = γmc² ; p = γmv ; E² = p²c² + m²c⁴
+= Velocity addition :: u′ = (u+v)/(1+uv/c²)
+= Invariant interval :: s² = c²t² − x² :: same in all inertial frames
+# List the events and who measures what
+# Proper time belongs to the clock present at both events
+# For collisions, write total four-momentum before and after
+# Square it in the easiest frame
+! What is the least energy of a proton that hits a proton at rest and makes an extra proton–antiproton pair?
+~ After the collision there are at least four particles of mass m. In the centre of mass frame, at threshold, all are at rest: the invariant is (4mc²)².
+~ In the lab: (E + mc²)² − p²c² = 2m²c⁴ + 2Emc².
+~ So E = 7mc², and the kinetic energy is 6mc² ≈ 5.6 GeV.
+? B10 A muon (lifetime 2.2 μs in its rest frame) travels at v = 0.99c. Its lifetime in the lab frame is about
+x 2.2 μs
+* 15.6 μs
+x 0.31 μs
+x 22 μs
+. γ ≈ 7.09 → 7.09 × 2.2 ≈ 15.6 μs.
+? B13 The rest energy of an electron is 0.511 MeV. Its total energy when accelerated to γ = 3 is
+x 1.02 MeV
+* 1.53 MeV
+x 0.17 MeV
+x 2.05 MeV
+. E = γmc² = 3 × 0.511 = 1.533 MeV.
+? C08 A relativistic particle has kinetic energy equal to its rest energy. Its speed is
+x c/2
+* (√3/2)c
+x 0.75c
+x (2/3)c
+. T = (γ−1)mc² = mc² → γ = 2 → v = c√(1−1/4) = (√3/2)c ≈ 0.866c.
+? C10 A photon of energy E scatters off a stationary electron. In Compton scattering at 90°, the wavelength shift is
+* h/m_e c
+x 2h/m_e c
+x h/2m_e c
+x zero
+. Δλ = (h/m_e c)(1−cos90°) = h/m_e c = 2.43 pm (one Compton wavelength).
+
+@ cards
++ Euler–Lagrange equation :: d/dt(∂L/∂q̇) − ∂L/∂q = 0
++ Hamilton's equations :: q̇ = ∂H/∂p ,  ṗ = −∂H/∂q
++ Moment of inertia: solid sphere / disc / rod (centre) :: 2/5 MR² ; 1/2 MR² ; ML²/12
++ Effective potential (central force) :: V_eff = V(r) + L²/2μr²
++ Kepler orbit energy :: E = −GMm/2a (bound ellipse, a = semi-major axis)
++ Virial theorem for V ∝ rⁿ :: 2⟨T⟩ = n⟨V⟩ ; gravity: E = −⟨T⟩
++ Q factor of damped oscillator :: Q = ω₀/2γ = ω₀/Δω
++ Lorentz factor & energy :: γ = 1/√(1−β²) ;  E = γmc² ;  E² = p²c² + m²c⁴
++ Relativistic velocity addition :: u′ = (u+v)/(1+uv/c²)
++ Reduced mass :: μ = m₁m₂/(m₁+m₂)
++ Euler’s equations :: I₁ω̇₁ = (I₂ − I₃)ω₂ω₃ + τ₁
++ Precession of a heavy top :: Ω = Mgh/(I₃ω₃)
++ Rutherford impact parameter :: b = (k/2E) cot(θ/2) ; k = Z₁Z₂e²/4πε₀
++ Rutherford formula :: dσ/dΩ = (k/4E)² / sin⁴(θ/2)
++ Force in a rotating frame :: ma = F − 2mΩ×v − mΩ×(Ω×r) − mΩ̇×r
++ Test for a canonical change :: {Q, P} = 1
++ Hamilton–Jacobi equation :: H(q, ∂S/∂q) + ∂S/∂t = 0
++ Liouville’s theorem :: ∂ρ/∂t + {ρ, H} = 0

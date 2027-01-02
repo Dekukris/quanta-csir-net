@@ -1,0 +1,413 @@
+% Thermodynamics and Statistical Physics
+The laws, potentials and Maxwell relations, kinetic theory, partition functions and quantum statistics.
+
+@ laws-and-thermodynamic-potentials | Laws and Thermodynamic Potentials
+> Energy is conserved, and heat is one way of moving it: that is the first law. Entropy of an isolated system never falls: that is the second. From these two, and no knowledge of atoms, comes the best possible efficiency of any engine.
+> Why so many potentials? Because you don’t always control the same things. In a sealed insulated box, entropy rises to its maximum. In contact with a heat bath at fixed volume, F = U − TS falls to its minimum. On an open bench at fixed T and P, it is G. Pick the potential whose natural variables are the ones you hold fixed.
+> Entropy change depends only on the start and the end. So for a messy irreversible process, invent a smooth reversible path between the same two states and integrate along that.
+& carnot
+- First law: dU = δQ − δW. Second law: dS ≥ δQ/T (equality for reversible).
+- Carnot efficiency η = 1 − T_c/T_h is the maximum between two reservoirs: engine-independent.
+- Potentials: U(S,V), H = U+PV (S,P), F = U−TS (T,V), G = H−TS (T,P). Spontaneity at constant T,P: ΔG < 0.
+- Legendre transforms connect them; each is minimised at equilibrium under its natural variables.
+- Third law: S → 0 as T → 0 (perfect crystal); heat capacities vanish at T = 0.
+= Carnot efficiency / COP :: η = 1 − T_c/T_h ; COP_fridge = T_c/(T_h−T_c) :: temperatures in kelvin!
+= Fundamental relations :: dU = TdS − PdV ; dG = −SdT + VdP
+= Adiabatic ideal gas :: PV^γ = const ; TV^{γ−1} = const :: γ = 5/3 mono, 7/5 diatomic
+= Entropy of ideal gas :: ΔS = nCᵥln(T₂/T₁) + nR ln(V₂/V₁) :: mixing two different gases: 2nR ln2
+# Note what is held fixed
+# Write the first law for each step
+# For entropy, use a reversible path
+# Use the potential that matches the fixed variables
+! Two equal blocks of heat capacity C at T₁ and T₂ are used to run an engine until they reach the same temperature. What is the most work you can get?
+~ For the most work, the total entropy change is zero: C ln(T/T₁) + C ln(T/T₂) = 0.
+~ So the final temperature is T = √(T₁T₂).
+~ The work is C(T₁ + T₂ − 2√(T₁T₂)). Letting them simply touch gives (T₁ + T₂)/2 and no work.
+? B27 A Carnot engine operates between 500 K and 300 K. Its maximum efficiency is
+x 60%
+* 40%
+x 33%
+x 25%
+. η = 1 − 300/500 = 0.4.
+? C25 One mole of ideal gas expands isothermally and reversibly to twice its volume. The entropy change of the gas is
+* R ln2
+x 2R ln2
+x 0
+x −R ln2
+. ΔS = nR ln(V₂/V₁) = R ln2.
+
+@ maxwell-relations-and-response-functions | Maxwell Relations and Response Functions
+> Some quantities can’t be measured directly. There is no entropy meter. Maxwell relations trade them for ones you can measure: how entropy changes with volume equals how pressure changes with temperature.
+> They come from a simple fact of calculus, that the order of two partial derivatives doesn’t matter. Apply it to each potential and you have four relations. You can rebuild any of them from the differential of the potential in ten seconds, so there is no need to learn them by heart.
+> The quantities you measure are the responses: heat capacity, expansion and compressibility. They must be positive in the right places, or the substance would be unstable.
+- Read Maxwell relations off the potentials: e.g. from dF: (∂S/∂V)_T = (∂P/∂T)_V.
+- Cₚ − Cᵥ = TVα²/κ_T (= nR for ideal gas); Cₚ > Cᵥ always.
+- Joule–Thomson: cooling below inversion temperature; ideal gas shows no JT effect.
+- Clausius–Clapeyron governs phase boundaries: dP/dT = L/TΔV.
+= Maxwell relation (from F) :: (∂S/∂V)_T = (∂P/∂T)_V :: others from U, H, G analogously
+= Clausius–Clapeyron :: dP/dT = L / (T ΔV) :: ice: ΔV<0 ⇒ slope negative
+= Cp − Cv :: Cₚ − Cᵥ = TVα²/κ_T :: = nR ideal gas
+# Write dU, dH, dF or dG, whichever has the right variables
+# Cross-differentiate
+# Replace derivatives of S by Cᵥ/T or Cₚ/T
+# Use the triple product rule to swap variables
+! How does the internal energy of a van der Waals gas depend on volume?
+~ (∂U/∂V)_T = T(∂S/∂V)_T − P = T(∂P/∂T)_V − P.
+~ With P = RT/(V − b) − a/V², the first part is RT/(V − b).
+~ The result is a/V². Attraction makes the energy rise as the gas expands. For an ideal gas it is zero.
+? B37 The melting point of ice falls when the pressure rises. By the Clausius–Clapeyron equation this is because, on melting,
+x the entropy falls
+* the volume falls
+x the latent heat is negative
+x the temperature rises
+. dP/dT = L/(TΔV). L is positive, so a negative slope needs ΔV < 0: water takes less room than ice.
+
+@ phase-equilibria-and-chemical-potential | Chemical Potential and Phase Equilibria
+> The chemical potential tells you how much the free energy changes when you add one particle. Particles move from high μ to low μ, just as heat moves from high T to low T. Two phases can live side by side only where their μ are equal.
+> On a pressure–temperature map, that condition draws a line. Cross it and the substance changes phase. The slope of the line follows from the entropy and volume changes. Three phases can meet only at a point.
+> The van der Waals equation shows how a gas turns into a liquid. Below the critical temperature its isotherm has a hump, and part of it would mean pressure rising with volume, which is unstable. Nature replaces that part by a flat line at the vapour pressure.
+- For a pure substance, μ is the Gibbs energy per particle.
+- The ideal gas has $μ = kT ln(nλ_T^3)$, which is negative when the gas is dilute.
+- Maxwell’s equal-area rule fixes the height of the flat line.
+- At the critical point both ∂P/∂V and ∂²P/∂V² are zero.
+= Equilibrium of two phases :: T₁ = T₂ ; P₁ = P₂ ; μ₁ = μ₂
+= Gibbs–Duhem :: S dT − V dP + N dμ = 0
+= Phase rule :: F = C − P + 2 :: C components, P phases
+= Van der Waals critical point :: V_c = 3b ; P_c = a/27b² ; RT_c = 8a/27b
+= Vapour pressure, constant L :: P = P₀ e^{−L/RT}
+# Write equal chemical potentials
+# Change T a little and use Gibbs–Duhem for each phase
+# The slope dP/dT follows
+# Use ideal gas for the vapour and drop the liquid’s volume
+! The vapour pressure of a liquid is P = A e^{−B/T}. What is its latent heat per mole?
+~ Clausius–Clapeyron with ideal vapour: dP/dT = LP/RT².
+~ From the formula, dP/dT = PB/T².
+~ So L = BR.
+? B62 The number of degrees of freedom at the triple point of water is
+* 0
+x 1
+x 2
+x 3
+. F = 1 − 3 + 2 = 0. Both the temperature and the pressure are fixed by nature.
+? C76 For a van der Waals gas the value of P_c V_c/RT_c is
+x 1
+x 1/3
+* 3/8
+x 8/27
+. (a/27b²)(3b)/(8a/27b) = 3/8. Real gases are usually nearer 0.3.
+
+@ kinetic-theory | Kinetic Theory
+> A gas is a crowd of molecules flying about and bouncing. Pressure is the drumming of their blows on the wall, and temperature is a measure of their average kinetic energy. Nothing else is needed for the ideal gas law.
+> They don’t all move at one speed. Collisions share energy at random and settle into the Maxwell distribution: few very slow, few very fast. The demonstration starts every molecule at the same speed, and you can watch the distribution form.
+> Between blows a molecule travels a mean free path. Viscosity, heat flow and diffusion all come from molecules carrying momentum, energy or themselves over that distance.
+& gas
+- Maxwell speeds: v_p = √(2kT/m) < v̄ = √(8kT/πm) < v_rms = √(3kT/m), in the ratio √2 : √(8/π) : √3.
+- Equipartition: ½kT per quadratic degree of freedom. Diatomic at room T: 5/2 kT (3 trans + 2 rot).
+- Mean free path λ = 1/(√2 nσ); independent of T at constant volume.
+- Effusion rate ∝ 1/√m (Graham's law).
+= Maxwell speed distribution :: f(v) ∝ v² e^{−mv²/2kT}
+= Characteristic speeds :: v_p=√(2kT/m), v̄=√(8kT/πm), v_rms=√(3kT/m)
+= Mean free path :: λ = kT/(√2 π d² P)
+# For averages, integrate over the distribution
+# For energy, count quadratic terms and use ½kT each
+# For rates at a wall, use ¼n v̄
+# For transport, multiply the flux by the mean free path
+! Gas leaks into a vacuum through a tiny hole. What is the average kinetic energy of the molecules that escape?
+~ Fast molecules reach the hole more often, so weight the distribution by v: the weight is v³e^{−mv²/2kT}.
+~ The average of ½mv² with that weight is 2kT.
+~ That is more than the 3/2 kT inside, so the gas left behind cools.
+? B29 The ratio v_rms : v̄ : v_p for a Maxwell–Boltzmann gas is
+* √3 : √(8/π) : √2
+x √2 : √3 : 1
+x 1 : 2 : 3
+x √3 : √2 : 1
+. v_rms=√(3kT/m) > v̄=√(8kT/πm) > v_p=√(2kT/m).
+
+@ ensembles-and-partition-functions | Ensembles and Partition Functions
+> A gas has far too many microscopic states to follow. But if all states of an isolated system are equally likely, you only need to count them. Entropy is the logarithm of that count.
+> Put a small system in contact with a large bath. When the system takes more energy, the bath has less, and far fewer states. So states of higher energy are less likely by the Boltzmann factor e^{−E/kT}.
+> Add these factors over all states and you have the partition function. It is just a sum, but every thermal property can be drawn from it by taking logarithms and derivatives. Independent parts multiply, so their free energies add.
+- Microcanonical (E fixed): S = k ln Ω. Canonical (T fixed): Z = Σ e^{−βE}. Grand canonical: μ also exchanged.
+- Everything from Z: F = −kT ln Z, U = −∂ln Z/∂β, S = ∂(kT ln Z)/∂T, P = kT ∂ln Z/∂V.
+- Two-level system (0, ε): Z = 1 + e^{−βε}; C shows Schottky anomaly peak.
+- N distinguishable systems: Z_N = Z₁ᴺ; indistinguishable (classical): Z₁ᴺ/N! (fixes Gibbs paradox).
+- Quantum SHO: Z = 1/(2sinh(βħω/2)); U → kT at high T (classical limit).
+= Boltzmann entropy :: S = k ln Ω
+= Canonical partition function :: Z = Σᵢ e^{−Eᵢ/kT} ; F = −kT ln Z
+= Two-level mean energy :: ⟨E⟩ = ε/(e^{βε} + 1) :: → ε/2 as T→∞
+= Classical ideal gas Z :: Z₁ = V/λ³_T,  λ_T = h/√(2πmkT) :: thermal de Broglie wavelength
+# List the states and their energies
+# Sum e^{−βE}, counting degeneracy
+# Identical particles in a gas: divide by N!
+# F = −kT ln Z
+# Differentiate for U, S, P and C
+! A molecule has a ground state and three states at energy ε. At what temperature are the two levels equally filled?
+~ The chance of being in the upper level is 3e^{−ε/kT} times that of the ground state.
+~ Equal filling needs 3e^{−ε/kT} = 1, so T = ε/(k ln 3).
+~ At higher temperatures most molecules are excited, although each single upper state is still less likely than the ground state.
+? B28 For a two-level system with energies 0 and ε in equilibrium at temperature T, the mean energy in the T → ∞ limit approaches
+x ε
+* ε/2
+x 0
+x kT
+. Both levels equally occupied: ⟨E⟩ → ε/2.
+? C26 The partition function of a system is Z = (1 + e^{−βε})ᴺ. Its mean energy is
+* Nε e^{−βε}/(1+e^{−βε})
+x Nε/2
+x Nε(1+e^{βε})
+x Nε e^{βε}
+. U = −∂ln Z/∂β = Nε/(e^{βε}+1): N independent two-level systems.
+? C30 N distinguishable spins-½ in field B have energies ±μB. The entropy at T → ∞ tends to
+x 0
+* Nk ln2
+x Nk
+x 2Nk ln2
+. All 2ᴺ states equally likely: S = k ln 2ᴺ = Nk ln2.
+
+@ quantum-statistics | Quantum Statistics
+> When particles are close enough for their waves to overlap, it matters that they are identical. Count states instead of particles and ask how many sit in each. Fermions: none or one. Bosons: any number.
+> At low temperature fermions fill the lowest states up to the Fermi energy. Only those within about kT of the top can move, so a metal’s electrons hold far less heat than classical theory says. Their pressure stays even at absolute zero.
+> Bosons crowd together instead. Photons are bosons that can be made and destroyed freely, so μ = 0, and counting them gives Planck’s law. It was the first sign of the quantum.
+& occupation
+- Fermi–Dirac: n(ε) = 1/(e^{β(ε−μ)}+1); at T=0 a sharp step at ε_F.
+- Bose–Einstein: n(ε) = 1/(e^{β(ε−μ)}−1); μ ≤ ε_min; condensation below T_c in 3D.
+- Electron gas: E_F = (ħ²/2m)(3π²n)^{2/3}; ⟨E⟩ = 3E_F/5 at T=0; C_el ∝ T.
+- Photons: μ = 0; u ∝ T⁴ (Stefan–Boltzmann); peak λ_max T = const (Wien).
+- Phonons (Debye): C ∝ T³ at low T, → 3Nk (Dulong–Petit) at high T.
+- Classical limit: both → Maxwell–Boltzmann when e^{β(ε−μ)} ≫ 1.
+= FD / BE distributions :: n(ε) = 1/[e^{(ε−μ)/kT} ± 1] :: + fermions, − bosons
+= Fermi energy :: E_F = (ħ²/2m)(3π²n)^{2/3} :: T_F ~ 10⁴–10⁵ K in metals
+= Stefan–Boltzmann / Wien :: u = aT⁴, P = σT⁴ ; λ_max T = 2.898×10⁻³ m·K
+= BEC critical temperature :: T_c ∝ n^{2/3}/m :: n λ_T³ ≈ 2.612 at onset
+# Bosons or fermions?
+# Find the density of states g(ε)
+# Write N = ∫ g n dε to fix μ
+# Write U = ∫ ε g n dε
+# Low temperature: use the step for fermions, μ = 0 for the condensate
+! In two dimensions, how does the heat capacity of a photon gas depend on temperature?
+~ The density of states for ε = ħck in two dimensions goes as ε.
+~ U = ∫ ε · ε dε/(e^{βε} − 1), which goes as T³.
+~ So C goes as T². In d dimensions U goes as T^{d+1}.
+? B30 At low temperatures, the electronic contribution to the specific heat of a metal varies as
+x T³
+x T²
+* T
+x e^{−Δ/kT}
+. C_el = γT: only electrons within kT of E_F participate.
+? C27 A photon gas has energy density u ∝ T⁴. Its pressure is
+x u
+x u/2
+* u/3
+x 2u/3
+. Radiation: P = u/3 (vs P = 2u/3 for non-relativistic gas).
+? C28 For an electron gas at T = 0 with Fermi energy E_F, the average energy per electron is
+x E_F
+x E_F/2
+* 3E_F/5
+x 2E_F/3
+. ⟨E⟩ = ∫E g(E)dE/∫g(E)dE with g ∝ √E → 3E_F/5.
+? C29 If the temperature of a blackbody is doubled, the total radiated power increases by a factor of
+x 2
+x 4
+x 8
+* 16
+. P ∝ T⁴ → 2⁴ = 16.
+
+@ bose-einstein-condensation | Bose–Einstein Condensation and Blackbody Radiation
+> Cool a gas of bosons and the chemical potential rises towards the lowest level. At some temperature it gets there and can go no higher. The excited states can then hold only so many particles. The rest have nowhere to go but the ground state, and they gather there in huge numbers. This is a phase change caused by counting alone, without any force.
+> It happens when the thermal wavelength is about as long as the gap between particles. In two dimensions, with no trap, the excited states can hold any number, so there is no condensation.
+> Photons never condense this way, because cooling a cavity removes photons. Their spectrum follows Planck’s law: Rayleigh–Jeans at low frequency, and an exponential cutoff at high frequency that saves us from infinite energy.
+- Below T_c the pressure depends only on temperature, not on density.
+- C rises as T^{3/2} up to T_c and has a cusp there.
+- The peaks of Planck’s law per unit wavelength and per unit frequency are at different places.
+- Whether a gas with ε ∝ kˢ in d dimensions condenses depends on d/s: it must be more than 1.
+= Critical temperature :: kT_c = (2πħ²/m)(n/2.612)^{2/3}
+= Condensed fraction :: N₀/N = 1 − (T/T_c)^{3/2}
+= Planck’s law :: u(ν) = (8πhν³/c³)/(e^{hν/kT} − 1)
+= Total energy and Wien :: u = (π²/15)(kT)⁴/(ħc)³ ; hν_max = 2.82 kT
+# Find the density of states
+# Set μ = 0 and count the excited states
+# If the integral is finite, condensation can occur
+# Set it equal to N to get T_c
+! At what temperature is half of an ideal Bose gas condensed?
+~ 1 − (T/T_c)^{3/2} = 1/2.
+~ T = T_c (1/2)^{2/3}.
+~ That is 0.63 T_c.
+? B63 The chemical potential of an ideal Bose gas below its condensation temperature is
+x positive
+* equal to the lowest single-particle energy
+x equal to kT
+x equal to the Fermi energy
+. It has reached its upper limit, usually taken as zero.
+? C77 For free bosons with ε ∝ k², Bose–Einstein condensation at T > 0 occurs in
+x one dimension and above
+x two dimensions and above
+* three dimensions but not two
+x no dimension
+. The condition is d/s > 1, with s = 2.
+
+@ phase-transitions-and-the-ising-model | Phase Transitions and the Ising Model
+> In some phase changes the system jumps: ice melts, latent heat flows, and both phases sit together. Those are first order. In others it changes smoothly but with a sharp corner: a magnet loses its magnetism little by little and has none left at the Curie point. Those are continuous, or second order.
+> The Ising model is the simplest magnet. Each site has an arrow, up or down, and neighbours prefer to agree. Heat shakes them. Move the slider: when hot you see noise, when cold large patches of one colour, and near the critical temperature patches of every size at once.
+> One dimension is too weak to hold order: a single break costs little and ruins everything beyond it. In two dimensions order survives. The strange thing is that near the critical point quite different systems behave in the same way, with the same exponents.
+& ising
+- Order parameter: zero in the disordered phase, and not zero in the ordered one. For a magnet it is M.
+- First order: the first derivatives of G jump. Second order: they are continuous, and C or χ jumps or diverges.
+- Mean-field exponents: β = 1/2, γ = 1, δ = 3. For the 2D Ising model: β = 1/8, γ = 7/4, δ = 15.
+- Mean-field theory overestimates T_c and becomes exact above four dimensions.
+= Ising energy :: E = −J Σ sᵢsⱼ − h Σ sᵢ :: first sum over neighbouring pairs
+= Mean field :: m = tanh[(qJm + h)/kT] ; kT_c = qJ :: q neighbours
+= One dimension, zero field :: Z = (2 cosh βJ)ᴺ :: for a long chain; correlation ⟨s₀sᵣ⟩ = (tanh βJ)ʳ
+= Two dimensions, square lattice :: kT_c = 2J/ln(1 + √2) ≈ 2.269 J
+= Landau :: F = a(T − T_c)m² + bm⁴
+# Choose the order parameter
+# Write the free energy, by Landau or mean field
+# Minimise it
+# Expand near T_c to get the exponents
+! Find how m grows below T_c from the Landau free energy F = a(T − T_c)m² + bm⁴.
+~ Set dF/dm = 2a(T − T_c)m + 4bm³ = 0.
+~ Above T_c, only m = 0. Below it, m² = a(T_c − T)/2b.
+~ So m goes as (T_c − T)^{1/2}: the mean-field exponent is β = 1/2.
+? B64 The one-dimensional Ising model with interactions between neighbours has
+* no phase transition at T > 0
+x a first-order transition
+x a transition at kT = 2J
+x a transition at kT = 2.27J
+. Breaks in the chain always cost a finite energy, and there are many places to put them.
+? C78 Four Ising spins sit on a ring with E = −J Σ sᵢsᵢ₊₁. The degeneracy of the ground state for J < 0 is
+x 1
+* 2
+x 4
+x 6
+. Neighbours want to be opposite. On a ring of four that works: up, down, up, down, and its reverse.
+? C79 Three Ising spins sit on a triangle with antiferromagnetic coupling. The ground state has degeneracy
+x 2
+x 3
+* 6
+x 8
+. All three pairs can’t be opposite. Every state except the two with all spins equal has the lowest energy, and 8 − 2 = 6. This is called frustration.
+
+@ magnetism-of-independent-spins | Diamagnetism, Paramagnetism and Ferromagnetism
+> Put N tiny magnets in a field. The field tries to line them up, heat stirs them, and the balance depends only on the ratio μB/kT. In weak fields the magnetisation grows in step with B and falls as 1/T. That is Curie’s law. In strong fields they are all aligned and there is no more to gain.
+> Every atom also has a weak diamagnetism: the field speeds up or slows down the electrons’ orbits so as to oppose it. It doesn’t depend on temperature, and you notice it only when there are no permanent moments.
+> In a ferromagnet each moment feels the others as an extra, very strong, internal field. That was Weiss’s idea, and it gives spontaneous magnetisation below a critical temperature.
+- Classical physics gives no magnetism at all in equilibrium: the Bohr–van Leeuwen theorem.
+- Conduction electrons: Pauli paramagnetism, nearly independent of T, and Landau diamagnetism, which is −1/3 of it for free electrons.
+- Magnetic cooling: line up spins at constant T, then remove the field at constant entropy. B/T stays fixed, so T falls.
+= Spin ½ :: M = Nμ tanh(μB/kT)
+= Any J :: M = N g μ_B J B_J(x) ; x = gμ_B J B/kT :: B_J is the Brillouin function
+= Curie’s law :: χ = μ₀N g² μ_B² J(J+1)/3kT :: N per unit volume
+= Langevin diamagnetism :: χ = −μ₀NZe²⟨r²⟩/6m
+# Write the energy of one moment in the field
+# Sum to get Z₁
+# M = NkT ∂(ln Z₁)/∂B
+# Expand for weak fields to get χ
+! For N spins with moments ±μ in a field B, find the entropy at high and low temperature.
+~ Z₁ = 2 cosh(μB/kT).
+~ At high T, both states are equally likely: S = Nk ln 2.
+~ At low T only one state is filled, and S → 0. Since S depends only on B/T, lowering B at constant S lowers T.
+? B65 A paramagnetic salt obeying Curie’s law is cooled from 300 K to 3 K. Its susceptibility
+x falls by 100
+* rises by 100
+x rises by 10
+x doesn’t change
+. χ goes as 1/T.
+? C80 Spins in equilibrium at 1 K in a field of 2 T are isolated, and the field is slowly cut to 0.02 T. Their temperature becomes
+x 0.1 K
+* 0.01 K
+x 1 K
+x 100 K
+. Constant entropy means constant B/T, so T falls by the same factor of 100.
+
+@ diffusion-and-random-walks | Diffusion, Random Walks and Brownian Motion
+> Take steps at random, left or right. On average you get nowhere, but your typical distance grows as the square root of the number of steps. To go ten times as far takes a hundred times as long. That is why smell crosses a room in minutes but not a city.
+> Look at a whole crowd of walkers and the density obeys the diffusion equation. A sharp spot becomes a spreading bell curve.
+> A grain of pollen in water is kicked about by molecules. The same kicks also cause the drag that slows it. Einstein saw that the two must be linked, and used the link to measure the size of molecules. A rule that ties random motion to friction is called a fluctuation–dissipation relation.
+& walkers
+- After N steps of length a: ⟨x⟩ = 0 and ⟨x²⟩ = Na² for equal chances.
+- With chance p to the right: ⟨x⟩ = Na(2p − 1), and the variance is 4Na²p(1 − p).
+- A random walker returns to the start for certain in one and two dimensions, but not in three.
+- At very short times a Brownian particle moves in a straight line: ⟨x²⟩ goes as t², and only later as t.
+- Detailed balance: in equilibrium each process runs as often as its reverse.
+= Diffusion equation :: ∂n/∂t = D∇²n ; J = −D∇n
+= Mean square distance :: ⟨r²⟩ = 2dDt :: d dimensions
+= Einstein relation :: D = μkT ; D = kT/6πηa :: sphere of radius $a$; μ is mobility
+= Langevin equation :: m dv/dt = −γv + ξ(t) ; ⟨ξ(t)ξ(t′)⟩ = 2γkT δ(t − t′)
+= Detailed balance :: pᵢ w_{i→j} = pⱼ w_{j→i}
+# Find the mean and variance of one step
+# Multiply each by the number of steps
+# Use a bell curve for many steps
+# Link D to friction by Einstein’s relation
+! A walker takes 4 steps of length $a$, left or right with equal chance. What is the chance of ending at the start, and what is ⟨x²⟩?
+~ Ending at the start needs 2 steps each way: 6 ways out of 16, or 3/8.
+~ ⟨x²⟩ = 4a².
+~ Check: positions ±4a with chance 1/16 each, ±2a with 4/16 each. 2(16/16) + 2(4 · 4/16) = 2 + 2 = 4.
+? B66 Ink spreads 1 cm in an hour by diffusion. To spread 3 cm it needs about
+x 3 hours
+* 9 hours
+x 6 hours
+x 27 hours
+. The time goes as the square of the distance.
+? C81 A Brownian sphere of radius $a$ in a liquid is replaced by one of radius $2a$. Its mean square displacement in a given time
+x doubles
+* halves
+x falls to a quarter
+x doesn’t change
+. D = kT/6πηa goes as 1/a.
+
+@ non-equilibrium-processes | Transport and Irreversible Processes
+> Equilibrium is the end of the story. To describe how a system gets there, follow the distribution of particles in position and velocity. It changes because particles move, because forces push them, and because they collide. Balancing the three gives the Boltzmann equation.
+> Collisions are the hard part. The simplest useful guess says that they pull the distribution back towards equilibrium in a time τ. From this one number come conductivity, viscosity and heat flow.
+> If you know only the chances of jumping between states, a master equation gives the rest: what flows in minus what flows out.
+- Entropy is produced whenever a current flows down a gradient.
+- Close to equilibrium, currents are proportional to the gradients that drive them. Onsager: the cross coefficients are equal.
+- Ohm’s law, Fick’s law and Fourier’s law are all of this kind.
+- Boltzmann’s H-theorem shows that collisions only ever raise the entropy.
+= Boltzmann, relaxation time :: ∂f/∂t + v·∇f + (F/m)·∇_{v}f = −(f − f₀)/τ
+= Master equation :: dpᵢ/dt = Σⱼ (w_{j→i} pⱼ − w_{i→j} pᵢ)
+= Transport in a dilute gas :: D ≈ ⅓ v̄λ ; η ≈ ⅓ nm v̄λ
+= Onsager :: Jᵢ = Σⱼ Lᵢⱼ Xⱼ ; Lᵢⱼ = Lⱼᵢ
+# Write what flows in and what flows out
+# Set the change to zero for a steady state
+# For a small push, write f = f₀ + a small part
+# Work out the current from that part
+! A system jumps from state 1 to 2 at rate $a$ and back at rate $b$. It starts in state 1. Find p₂(t).
+~ dp₂/dt = a p₁ − b p₂ = a − (a + b)p₂.
+~ The steady value is a/(a + b).
+~ p₂ = [a/(a + b)](1 − e^{−(a+b)t}). It settles at the sum of the two rates, not at a alone.
+? B67 The viscosity of a dilute gas at a fixed temperature, when its pressure is doubled,
+x doubles
+x halves
+* stays the same
+x rises by √2
+. η goes as nλ, and λ goes as 1/n. Maxwell was surprised enough by this to test it himself.
+? C82 Two levels separated by ε have upward rate w↑ and downward rate w↓ in contact with a bath at T. In equilibrium w↑/w↓ equals
+x 1
+* e^{−ε/kT}
+x e^{ε/kT}
+x ε/kT
+. Detailed balance with Boltzmann populations.
+
+@ cards
++ Carnot efficiency :: η = 1 − T_c/T_h (kelvin!)
++ Thermodynamic potentials :: H = U+PV ; F = U−TS ; G = H−TS
++ Partition function → everything :: F = −kT ln Z ; U = −∂ln Z/∂β ; P = kT ∂ln Z/∂V
++ Maxwell speeds v_p : v̄ : v_rms :: √(2kT/m) : √(8kT/πm) : √(3kT/m)
++ FD & BE distributions :: n(ε) = 1/[e^{(ε−μ)/kT} ± 1] (+F, −B)
++ Fermi energy (3D) :: E_F = (ħ²/2m)(3π²n)^{2/3} ; ⟨E⟩ = 3E_F/5
++ Stefan–Boltzmann & Wien :: P = σT⁴ ;  λ_max T = 2.898×10⁻³ m·K
++ Adiabatic relations (ideal gas) :: PV^γ = const ; TV^{γ−1} = const
++ Clausius–Clapeyron :: dP/dT = L/TΔV
++ Photon gas pressure :: P = u/3 ; non-relativistic gas: P = 2u/3
++ Gibbs–Duhem :: S dT − V dP + N dμ = 0
++ Phase rule :: F = C − P + 2
++ Van der Waals critical point :: V_c = 3b ; P_c = a/27b² ; RT_c = 8a/27b
++ Condensed fraction :: N₀/N = 1 − (T/T_c)^{3/2}
++ Planck’s law :: u(ν) = (8πhν³/c³)/(e^{hν/kT} − 1)
++ Two dimensions, square lattice :: kT_c = 2J/ln(1 + √2) ≈ 2.269 J
++ Curie’s law :: χ = μ₀N g² μ_B² J(J+1)/3kT
++ Langevin diamagnetism :: χ = −μ₀NZe²⟨r²⟩/6m
++ Mean square distance :: ⟨r²⟩ = 2dDt
++ Einstein relation :: D = μkT ; D = kT/6πηa
++ Boltzmann, relaxation time :: ∂f/∂t + v·∇f + (F/m)·∇_{v}f = −(f − f₀)/τ
++ Master equation :: dpᵢ/dt = Σⱼ (w_{j→i} pⱼ − w_{i→j} pᵢ)

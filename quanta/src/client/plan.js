@@ -13,7 +13,7 @@ const time = (h) => { const m = Math.max(5, Math.round((h * 60) / 5) * 5), H = M
 function make() {
   const hours = Math.min(14, Math.max(1, Number($('hours').value) || 4)), weak = boxes.filter((b) => b.checked).map((b) => Number(b.value)), date = $('date').value;
   save('plan', { hours, weak, date });
-  const done = load('done', []), score = {};
+  const done = load('topics', []), score = {};
   for (const r of load('results', []).slice(-3)) for (const u in r.units) { score[u] ??= [0, 0]; score[u][0] += r.units[u][0]; score[u][1] += r.units[u][1]; }
   const weight = units.map((u, i) => {
     if (!i) return 0;

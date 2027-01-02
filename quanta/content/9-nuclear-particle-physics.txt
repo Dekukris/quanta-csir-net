@@ -1,0 +1,325 @@
+% Nuclear and Particle Physics
+Nuclear size and binding, radioactive decay, models and reactions, quarks and conservation laws.
+
+@ nuclear-properties | Nuclear Properties
+> A nucleus is a tiny drop of protons and neutrons, 100,000 times smaller than the atom. Its volume grows in step with the number of nucleons, so its density is always the same. That tells you the force has a short range: each nucleon feels only its neighbours, as molecules do in a liquid.
+> Take the drop apart and you must supply energy. Divide by $A$ and the result is nearly flat, about 8 MeV. It is lower for small nuclei, which are mostly surface, and for big ones, where the protons’ repulsion adds up over the whole drop.
+> Electron scattering shows the charge: constant inside, falling to zero over a skin about 2.4 fm thick.
+- Radius R = r₀A^{1/3}, r₀ ≈ 1.2 fm ⇒ nuclear density is constant (~2×10¹⁷ kg/m³) for all nuclei.
+- Binding energy per nucleon peaks at about 8.8 MeV near ⁵⁶Fe: fusion pays below, fission pays above.
+- Binding energy B = [Zm_p + Nm_n − M]c²; 1 u = 931.5 MeV/c².
+- Even–even nuclei most stable (pairing); only 4 stable odd–odd nuclei exist.
+- Deuteron: B = 2.22 MeV, only bound np state, J^P = 1⁺, no excited states, small quadrupole moment (tensor force).
+- Magic numbers 2, 8, 20, 28, 50, 82, 126: shell closures (spin–orbit needed to get them right).
+= Nuclear radius :: R = r₀ A^{1/3},  r₀ ≈ 1.2 fm :: volume ∝ A
+= Binding energy :: B = [Z m_p + N m_n − M_nucleus] c² :: 1 u = 931.5 MeV
+= SEMF terms :: B = a_v A − a_s A^{2/3} − a_c Z²/A^{1/3} − a_a(N−Z)²/A ± δ :: volume, surface, Coulomb, asymmetry, pairing
+# Size: R = 1.2 A^{1/3} fm
+# Binding: add the masses of the parts and subtract the whole
+# Use atomic masses, so that the electrons cancel
+# For trends, use the five terms of the mass formula
+! For a given A, which Z gives the most stable nucleus?
+~ Only two terms depend on Z: the Coulomb term a_c Z²/A^{1/3} and the asymmetry term a_a(A − 2Z)²/A.
+~ Setting the derivative to zero gives Z = (A/2)/[1 + (a_c/4a_a)A^{2/3}].
+~ With a_c = 0.71 and a_a = 23 MeV, A = 200 gives Z ≈ 79. Mercury-200 has 80.
+? C44 The ratio of nuclear radii of ²⁰⁸Pb and ²⁶Al is approximately
+x 8
+* 2
+x 4
+x 1.5
+. R ∝ A^{1/3}: (208/26)^{1/3} = 8^{1/3} = 2.
+? C48 A nucleon is confined to a nucleus of radius 5 fm. Using ħc ≈ 197 MeV·fm and m_N c² ≈ 939 MeV, its minimum momentum times c (pc ~ ħc/R) is roughly
+x 4 MeV
+* 40 MeV
+x 400 MeV
+x 0.4 MeV
+. pc ≈ ħc/R = 197/5 ≈ 39 MeV: the standard uncertainty-principle estimate.
+
+@ nuclear-force-and-deuteron | Nuclear Force and the Deuteron
+> Something must hold the protons together against their repulsion. It is about 100 times stronger than the electric force at 1 fm and has vanished by 3 fm. Yukawa explained the short range: the force is carried by a particle with mass, and a heavy messenger can’t go far. The pion was found later with about the mass he predicted.
+> The force doesn’t care about charge. Swap protons for neutrons in a nucleus and, apart from electric effects, the levels stay the same. This is described by isospin: proton and neutron are two states of one particle.
+> The deuteron is the only bound pair. It is barely bound, at 2.22 MeV, with no excited states. Its spin is 1, so the force depends on spin. And it isn’t quite round, so part of the force depends on direction, like the force between two magnets.
+- At less than about 0.5 fm the force turns repulsive, which keeps the density constant.
+- There is no bound pair of protons or of neutrons. The singlet state of proton and neutron just fails to bind.
+- The deuteron is 96% S state and 4% D state.
+- Charge symmetry: pp equals nn. Charge independence: pp, nn and pn are all equal in the same state.
+= Range of the force :: R = ħ/mc ; 1.4 fm for the pion
+= Yukawa potential :: V = −g² e^{−r/R}/r
+= Least depth of a square well that binds :: V₀ = π²ħ²/8MR² with M = m/2 :: 23 MeV for R = 2.1 fm; the deuteron’s binding needs about 35 MeV
+= Size of the deuteron :: 1/κ = ħ/√(2ME_b) ≈ 4.3 fm
+# Write the two-body problem with the reduced mass
+# Combine spin, space and isospin so that the total changes sign
+# Match at the edge of the well
+! The force between nucleons has a range of about 1.4 fm. Estimate the mass of its carrier.
+~ mc² = ħc/R.
+~ 197 MeV fm/1.4 fm = 140 MeV.
+~ The pion has 140 MeV when charged and 135 MeV when neutral.
+? B82 The deuteron has spin 1, positive parity and isospin
+* 0
+x 1/2
+x 1
+x 2
+. Its space part is even and its spin part is symmetric, so the isospin part must be antisymmetric, which is T = 0.
+? C97 Evidence that the nuclear force isn’t purely central comes from the deuteron’s
+x binding energy
+x spin
+* electric quadrupole moment
+x charge
+. A central force would give a pure S state, which is round and has no quadrupole moment.
+
+@ radioactive-decay | Radioactive Decay
+> Nuclei don’t age. In each second a nucleus has a fixed chance of decaying, however long it has lasted. From that alone follows the exponential law. Watch the demonstration: no one can say which dot goes next, but the curve is smooth when there are many.
+> In alpha decay, a cluster already formed in the nucleus tunnels out through the electric barrier. Tunnelling depends so strongly on energy that going from 4 to 9 MeV cuts the half-life from billions of years to microseconds.
+> In beta decay a neutron turns into a proton, or the reverse, and a new electron and neutrino are made on the spot. In gamma decay an excited nucleus settles down, and the photon carries away at least one unit of angular momentum.
+& decay
+- N = N₀e^{−λt}; t₁/₂ = ln2/λ; mean life τ = 1/λ = t₁/₂/ln2.
+- Activity A = λN, in becquerel (1 Ci = 3.7×10¹⁰ Bq).
+- α decay: quantum tunnelling through Coulomb barrier (Gamow); Geiger–Nuttall: shorter t₁/₂ ↔ higher E_α.
+- β decay: 3-body ⇒ continuous e spectrum; neutrino postulated to save energy & angular momentum conservation.
+- β⁻: n → p + e⁻ + ν̄; β⁺: p → n + e⁺ + ν (bound protons only); EC competes with β⁺.
+- γ decay: EM transitions between nuclear levels; internal conversion competes.
+- Secular equilibrium (t₁/₂ parent ≫ daughter): activities equal.
+= Decay law :: N = N₀ e^{−λt} ; t₁/₂ = ln2/λ = 0.693/λ :: τ = 1.44 t₁/₂
+= Activity :: A = λN = A₀e^{−λt} :: 1 Ci = 3.7×10¹⁰ Bq
+= Carbon dating :: t = (t₁/₂/ln2) · ln(A₀/A) :: ¹⁴C: t₁/₂ = 5730 yr
+# Find λ from the half-life
+# Write dN/dt for each member of a chain
+# Long-lived parent: activities become equal
+# For energy, use the mass difference
+! Uranium-238 has a half-life of 4.5×10⁹ years. A rock has equal numbers of ²³⁸U and ²⁰⁶Pb atoms, all the lead from uranium. How old is it?
+~ Each lead atom was once a uranium atom, so half the uranium is left.
+~ That takes one half-life.
+~ The rock is 4.5 billion years old, about the age of the Earth.
+? C43 A radioactive source's activity drops to 1/8 of its initial value in 30 days. Its half-life is
+x 3.75 days
+* 10 days
+x 15 days
+x 7.5 days
+. 1/8 = (1/2)³ → 3 half-lives in 30 days → t₁/₂ = 10 days.
+? C47 In β⁻ decay, the continuous energy spectrum of electrons is explained by
+x nuclear recoil
+* emission of a third particle (antineutrino)
+x varying nuclear levels
+x electron capture
+. Three-body kinematics shares energy continuously: Pauli's neutrino hypothesis.
+
+@ beta-and-gamma-selection-rules | Selection Rules for Beta and Gamma Decay
+> Why does one nucleus decay in a second and another in a million years, with the same energy? Often because of angular momentum. In beta decay the electron and neutrino find it hard to carry any orbital angular momentum, since their waves are long and the nucleus is small. If the nucleus needs them to, the decay is “forbidden”, which only means slow.
+> When they carry none, two cases remain. Their spins may be opposite (Fermi) or parallel (Gamow–Teller), and the nuclear spin can change by 0 or by 1.
+> A gamma ray must carry away at least one unit. The lowest multipole that fits the spins and parities wins, and each step up is slower by several powers of ten. A nucleus with only slow ways out can wait for hours. That is an isomer.
+- Allowed beta decay: no change of parity, ΔJ = 0 or ±1. First forbidden: parity changes, ΔJ up to 2.
+- 0⁺ → 0⁺ is pure Fermi. 0⁺ → 1⁺ is pure Gamow–Teller.
+- Gamma: |J_i − J_f| ≤ L ≤ J_i + J_f, and L = 0 isn’t possible. So 0 → 0 can’t emit one photon.
+- Parity change: (−1)ᴸ for electric and (−1)^{L+1} for magnetic multipoles.
+- The Kurie plot of an allowed decay is a straight line that ends at the full energy. A neutrino mass would bend its tip.
+= Comparative half-life :: ft :: log ft is about 3–4 for superallowed, 4–6 for allowed, 6–10 for first forbidden
+= Gamma rates :: λ(EL) ∝ E^{2L+1} R^{2L}
+= Energy released :: Q_{β⁻} = [M(Z) − M(Z+1)]c² ; Q_{β⁺} = [M(Z) − M(Z−1) − 2mₑ]c² :: atomic masses
+# Write J and parity before and after
+# List the allowed values of L
+# Fix electric or magnetic by parity
+# Keep the lowest L, or E2 mixed with M1
+! Which gamma radiation goes from a 2⁺ state to a 0⁺ ground state?
+~ L must be exactly 2.
+~ Parity doesn’t change. For L = 2, electric has parity (+) and magnetic (−).
+~ So it is pure E2. Most even–even nuclei have just this as their lowest jump.
+? B83 The transition ½⁻ → ½⁺ takes place mainly by
+* E1
+x M1
+x E2
+x M2
+. L can only be 1, and a change of parity with L = 1 means electric.
+? C98 The beta decay ¹⁴O(0⁺) → ¹⁴N*(0⁺) is
+* pure Fermi
+x pure Gamow–Teller
+x first forbidden
+x a mixture of Fermi and Gamow–Teller
+. ΔJ = 0 with 0 → 0 rules out Gamow–Teller, which must carry one unit.
+
+@ nuclear-models-and-reactions | Nuclear Models and Reactions
+> No single picture explains everything about the nucleus. The liquid drop gives the energies and explains fission: stretch a big drop and it may split before surface tension pulls it back. The shell model gives the spins and the magic numbers: each nucleon moves in the average field of the others, with a strong spin–orbit force.
+> Nuclei far from the magic numbers aren’t round. They turn as a whole and show rotational levels. Near the magic numbers they vibrate instead.
+> In the shell model, pairs cancel. So an even–even nucleus has spin 0 and positive parity, without exception. With one odd nucleon, its level gives the spin of the whole.
+- Liquid drop → SEMF → fission energetics; shell model → magic numbers, spins & parities.
+- Shell model ground state: odd nucleon determines J^P; parity = (−1)ˡ.
+- Q-value: Q = (Σm_initial − Σm_final)c²; Q > 0 exothermic; threshold KE = −Q(1 + m_a/m_A) for Q < 0.
+- Fission of ²³⁵U releases ~200 MeV; moderator thermalises neutrons (light nuclei best).
+- Fusion needs high T against Coulomb barrier: D–T → ⁴He + n + 17.6 MeV is the easiest.
+- Cross-section σ in barns (1 b = 10⁻²⁸ m²); rate = σφN.
+= Q-value :: Q = (m_initial − m_final)c² :: +ve: energy released
+= Threshold energy :: E_th = −Q (m_a + m_A)/m_A :: for endothermic reactions
+= D–T fusion :: ²H + ³H → ⁴He + n + 17.6 MeV :: n carries 14.1 MeV
+# Fill levels: 1s₁/₂, 1p₃/₂, 1p₁/₂, 1d₅/₂, 2s₁/₂, 1d₃/₂, 1f₇/₂, …
+# Cancel the pairs
+# Read J and (−1)ˡ from the odd nucleon
+# For energies, use masses or the liquid drop
+# For rotation, compare E₄/E₂ with 10/3
+! A nucleus has levels 0⁺, 2⁺ at 45 keV and 4⁺ at 148 keV. What kind of nucleus is it, and where is the 6⁺ state?
+~ The ratio is 148/45 = 3.3, close to the 10/3 of a rotor.
+~ E = (ħ²/2I)J(J + 1), and 45 keV = 6(ħ²/2I) gives ħ²/2I = 7.5 keV.
+~ The 6⁺ state should be near 42 × 7.5 = 315 keV. A real nucleus stretches a little, so it is found slightly lower.
+? B40 In the shell model, the ground-state spin and parity of ¹⁷O are
+x 1/2⁻
+x 3/2⁺
+* 5/2⁺
+x 5/2⁻
+. Eight protons and eight neutrons close their shells. The ninth neutron sits in 1d₅/₂, so J = 5/2, and l = 2 gives even parity.
+
+@ nuclear-reactions | Reaction Mechanisms, Fission and Fusion
+> When a particle hits a nucleus, one of two things happens. It may be swallowed. Its energy spreads among all the nucleons, the nucleus forgets how it was made, and much later something boils off. This is a compound nucleus. Or it may strike a glancing blow and pick up or drop a single nucleon on the way past. This is a direct reaction, a million times faster.
+> You can tell them apart. Compound reactions show sharp resonances and send products forward and backward equally. Direct ones change smoothly with energy and throw products forward.
+> Fission feeds on itself, because each split releases more than two neutrons. Fusion needs heat instead: nuclei must come close enough to tunnel through their repulsion.
+- Times: about 10⁻²² s for direct reactions and 10⁻¹⁶ to 10⁻¹⁸ s for compound ones.
+- Slow neutrons are captured at a rate that goes as 1/v.
+- ²³⁵U splits with slow neutrons, ²³⁸U needs more than about 1 MeV. The pairing energy makes the difference.
+- A reactor is critical when each fission leads to exactly one more. Delayed neutrons, under 1%, make it possible to control.
+- Stripping (d,p) tells you the l of the level filled, from the angle of its first peak.
+= Breit–Wigner :: σ = (π/k²) g Γ_aΓ_b/[(E − E_R)² + Γ²/4] :: g = (2J+1)/[(2s₁+1)(2s₂+1)]
+= Width and lifetime :: Γτ = ħ
+= Fissility :: Z²/A ; spontaneous fission is instant above about 50
+= Fusion rate :: falls as e^{−2πη} ; η = Z₁Z₂e²/4πε₀ħv
+# Write the reaction and balance A and Z
+# Work out Q from the masses
+# If Q < 0, find the threshold
+# Resonance or smooth? Decide the mechanism
+! A resonance in neutron capture is 0.1 eV wide. How long does the compound nucleus live?
+~ τ = ħ/Γ.
+~ 6.6×10⁻¹⁶ eV s/0.1 eV = 6.6×10⁻¹⁵ s.
+~ A 20 MeV neutron crosses a nucleus in about 10⁻²² s, so this state lasts for a very long time on the nuclear scale.
+? B84 The fraction of slow neutrons absorbed by a thin foil goes as 1/v. If their energy rises from 0.025 eV to 0.1 eV, the absorption
+x doubles
+* halves
+x falls by 4
+x doesn’t change
+. Four times the energy is twice the speed.
+? C99 The Q-value of ⁷Li(p,n)⁷Be is −1.64 MeV. The threshold energy of the proton in the lab is about
+x 1.64 MeV
+* 1.87 MeV
+x 1.44 MeV
+x 3.28 MeV
+. E_th = 1.64 × (1 + 1/7) = 1.87 MeV. Some energy must go into moving the centre of mass.
+
+@ particle-physics-and-conservation-laws | Particle Physics and Conservation Laws
+> Everything you can touch is made of up quarks, down quarks and electrons. Quarks never appear alone. They come in threes, as baryons, or as a quark and an antiquark, as mesons. Three forces act between particles, each with its own carriers, its own strength and its own set of things it conserves.
+> So treat a reaction as bookkeeping. Check charge, baryon number and lepton number first: every force respects these. If one fails, the reaction is impossible. Then check strangeness, isospin and parity. If these fail, only the weak force can do it, and it will be slow.
+> A lifetime tells you the force at a glance. A photon among the products points to electromagnetism, and a neutrino to the weak force.
+- Quarks: u(+2/3), d(−1/3), s, c, b, t. Proton = uud, neutron = udd, π⁺ = ud̄, K⁺ = us̄, Λ = uds.
+- Hadrons = baryons (qqq) + mesons (qq̄). Leptons: e, μ, τ + neutrinos: no strong interaction.
+- Conserved in every decay you will be asked about: charge, baryon number, lepton number (each flavour), energy and momentum.
+- Strangeness: conserved in strong & EM, violated (ΔS = ±1) in weak: strange particles produced strongly (fast, in pairs), decay weakly (slow).
+- Parity violated in weak interactions (Wu experiment); CP violated in kaon/B systems.
+- Mediators: gluon (strong), γ (EM), W±/Z (weak), graviton (hypothetical). W± changes quark flavour.
+- Typical lifetimes: strong about 10⁻²³ s, EM about 10⁻¹⁶ to 10⁻²⁰ s, weak about 10⁻¹³ s and longer (10⁻¹⁰ s for Λ, 10⁻⁸ s for π⁺). The lifetime points to the force.
+= Gell-Mann–Nishijima :: Q = I₃ + Y/2,  Y = B + S :: charge from isospin & hypercharge
+= Quark content :: p = uud, n = udd, π⁺ = ud̄, K⁰ = ds̄, Ω⁻ = sss
+= Natural units :: ħc = 197.3 MeV·fm :: workhorse for estimates
+# Write the quarks or quantum numbers on both sides
+# Check charge, baryon number, lepton number
+# Check that there is enough energy
+# Check strangeness and isospin to find the force
+! Which force, if any, causes each: (a) π⁰ → γγ, (b) Σ⁺ → p + π⁰, (c) Δ⁺⁺ → p + π⁺, (d) p → e⁺ + π⁰?
+~ (a) Photons: electromagnetic, about 10⁻¹⁶ s. (b) Strangeness changes by 1: weak, about 10⁻¹⁰ s.
+~ (c) Everything is conserved: strong, about 10⁻²⁴ s.
+~ (d) Baryon number and lepton number change: never seen. The limit on the proton’s life is over 10³⁴ years.
+? B35 The quark content of the proton is
+x udd
+* uud
+x uds
+x uuu
+. Proton = uud (charge 2/3+2/3−1/3 = +1).
+? C45 The decay Λ → p + π⁻ proceeds via the
+x strong interaction
+x electromagnetic interaction
+* weak interaction
+x gravitational interaction
+. Strangeness changes (ΔS = 1): only the weak force violates strangeness; lifetime ~10⁻¹⁰ s confirms.
+? C46 The reaction p + p → p + p + n is forbidden because it violates
+x charge conservation
+* baryon number conservation
+x lepton number conservation
+x strangeness
+. Baryon number goes from 2 to 3, so it is violated. Charge is fine: +2 on both sides.
+
+@ quark-model-and-symmetries | Quark Model, Isospin and C, P, T
+> Arrange the light particles by charge and strangeness and they fall into neat groups of eight and ten. In 1962 one place in the group of ten was empty. Gell-Mann predicted the missing particle, its charge, strangeness and mass. It was found two years later: the Ω⁻. The patterns are those of three quarks and the group SU(3).
+> But Δ⁺⁺ is three up quarks with all spins parallel, which the exclusion principle forbids. The answer was a new property, colour, with three values. Every particle we see is colourless.
+> Three mirrors test the laws: swap left and right (P), swap particle and antiparticle (C), run time backwards (T). The strong and electromagnetic forces pass all three. The weak force fails P and C as badly as it can, and fails CP slightly. All three together always hold.
+- Strong decays conserve isospin. Ratios of rates follow from Clebsch–Gordan coefficients.
+- Parity of a meson: (−1)^{L+1}. Charge parity of a neutral one: (−1)^{L+S}.
+- π⁰ has C = +1 and so decays into two photons, never three.
+- Parity violation was shown by Wu in 1957: electrons from aligned ⁶⁰Co came out mostly against the spin.
+- Neutral kaons mix, and their long-lived form sometimes decays into two pions, which breaks CP.
+= Charge :: Q = I₃ + (B + S)/2 :: add C, B′ and T for heavy quarks
+= Combining quarks :: 3 ⊗ 3̄ = 8 ⊕ 1 ; 3 ⊗ 3 ⊗ 3 = 10 ⊕ 8 ⊕ 8 ⊕ 1
+= Magnetic moments :: μ_n/μ_p = −2/3 :: measured: −0.685
+= Evidence for colour :: R = σ(e⁺e⁻ → hadrons)/σ(e⁺e⁻ → μ⁺μ⁻) = 3 Σ e_q²
+# Write the quark content
+# Find I, I₃, S, B
+# Use Clebsch–Gordan for strong ratios
+# Apply P and C to both sides
+! Find the ratio of the rates of Δ⁺ → pπ⁰ and Δ⁺ → nπ⁺.
+~ Δ⁺ has I = 3/2, I₃ = 1/2. Write it in terms of a pion (I = 1) and a nucleon (I = ½).
+~ |3/2, 1/2⟩ = √(2/3)|π⁰p⟩ + √(1/3)|π⁺n⟩.
+~ The ratio is 2 : 1.
+? B85 The quark content uds can describe
+x the proton
+* the Λ
+x the Ω⁻
+x the K⁺
+. It has charge 0 and strangeness −1. The Σ⁰ has the same quarks with isospin 1.
+? C100 Below the charm threshold, with u, d and s quarks in three colours, the ratio R is
+x 2/3
+* 2
+x 10/3
+x 11/3
+. 3 × (4/9 + 1/9 + 1/9) = 2. Without colour it would be 2/3, and measurement rules that out.
+
+@ relativistic-kinematics | Relativistic Kinematics
+> In particle physics energy turns into mass, so ordinary collision rules fail. One tool replaces them: the total four-momentum is conserved, and its square is the same in every frame. Work it out where it is easy and use it where it is hard.
+> Two particles from one decay always share the energy in the same way, so they have a sharp energy. Three can share it in many ways, and each has a spread. This is how Pauli knew that beta decay makes a third particle.
+> Hitting a target at rest wastes most of the beam’s energy in moving the debris along. Two beams head on waste none. That is why the largest machines are colliders.
+- Invariant mass: add the energies and momenta of the products. A bump at one value shows a short-lived parent.
+- At threshold all products are at rest in the centre of mass frame.
+- A single photon can’t turn into a pair in empty space. It needs a nucleus to take up momentum.
+= Invariant :: s = (E₁ + E₂)² − (p₁ + p₂)²c²
+= Fixed target ; collider :: s = m₁²c⁴ + m₂²c⁴ + 2E₁m₂c² ; √s = 2E
+= Two-body decay at rest :: E₁ = (M² + m₁² − m₂²)c²/2M
+= Threshold on a fixed target :: K = [(Σm_f)² − (m₁ + m₂)²]c²/2m₂
+# Write four-momenta before and after
+# Move the unwanted particle to the other side
+# Square both sides
+# Evaluate each product in its easiest frame
+! A charged pion at rest decays into a muon and a neutrino. Find the kinetic energy of the muon (m_π = 139.6 and m_μ = 105.7 MeV/c²).
+~ E_μ = (139.6² + 105.7²)/(2 × 139.6) = 109.8 MeV.
+~ Subtract the rest energy: K = 4.1 MeV.
+~ The neutrino takes the rest, 29.8 MeV. Every muon has the same energy, because there are only two products.
+? B86 Two protons of energy 100 GeV each collide head on. The energy available in the centre of mass is
+x 100 GeV
+x 14 GeV
+* 200 GeV
+x 141 GeV
+. The total momentum is zero, so all of it is available. On a fixed target a 100 GeV proton gives only about 14 GeV.
+? C101 A particle decays into two photons of energies 2 GeV and 3 GeV with an angle of 60° between them. Its mass is
+x 5 GeV/c²
+* 2.45 GeV/c²
+x 3.5 GeV/c²
+x 1 GeV/c²
+. M²c⁴ = 2E₁E₂(1 − cos θ) = 2 × 6 × ½ = 6, so M = √6.
+
+@ cards
++ Nuclear radius :: R = r₀A^{1/3}, r₀ ≈ 1.2 fm: density constant
++ Decay law & half-life :: N = N₀e^{−λt} ; t₁/₂ = ln2/λ ; τ = 1/λ
++ Mass–energy conversion :: 1 u = 931.5 MeV/c² ; ħc = 197.3 MeV·fm
++ Magic numbers :: 2, 8, 20, 28, 50, 82, 126 (shell closures)
++ Quark content: p, n, π⁺, K⁺ :: uud, udd, ud̄, us̄
++ Interaction lifetimes :: strong ~10⁻²³ s · EM ~10⁻¹⁶ s or less · weak ~10⁻¹³ s or more
++ D–T fusion reaction :: ²H + ³H → ⁴He + n + 17.6 MeV
++ Binding energy peak :: ~8.8 MeV per nucleon near ⁵⁶Fe: fusion below, fission above
++ Range of the force :: R = ħ/mc ; 1.4 fm for the pion
++ Energy released :: Q_{β⁻} = [M(Z) − M(Z+1)]c² ; Q_{β⁺} = [M(Z) − M(Z−1) − 2mₑ]c²
++ Breit–Wigner :: σ = (π/k²) g Γ_aΓ_b/[(E − E_R)² + Γ²/4]
++ Charge :: Q = I₃ + (B + S)/2
++ Evidence for colour :: R = σ(e⁺e⁻ → hadrons)/σ(e⁺e⁻ → μ⁺μ⁻) = 3 Σ e_q²
++ Fixed target ; collider :: s = m₁²c⁴ + m₂²c⁴ + 2E₁m₂c² ; √s = 2E
++ Two-body decay at rest :: E₁ = (M² + m₁² − m₂²)c²/2M
++ Threshold on a fixed target :: K = [(Σm_f)² − (m₁ + m₂)²]c²/2m₂

@@ -3,10 +3,31 @@
 The study site at `quanta.zeromoonlabs.in`. CSIR-NET Physical Sciences comes first; each exam gets its own folder of pages.
 
 - `node build.mjs` builds the site into `dist/`. It needs only Node.
-- `content/` holds the notes, formulas, questions and cards as plain text. `src/math.mjs` sets the formulas.
-- `src/plots.mjs` draws each graph from its real function.
-- `src/client/` is the browser code. Progress stays in the browser under keys starting with `quanta.`.
-- `node test.mjs` checks the content and every link, after a build.
+- `content/` holds everything a reader sees in a topic, one text file per unit, plus `links.txt` for free material elsewhere.
+- `src/math.mjs` sets the formulas. `src/plots.mjs` draws each graph from its real function.
+- `src/client/demos.js` holds the moving demonstrations and `stage.js` runs them.
+- The rest of `src/client/` is the browser code. Progress stays in the browser under keys starting with `quanta.`.
+- `node test.mjs` checks the content and every link inside the site, after a build.
+
+## Writing a topic
+
+Each line starts with a mark and a space. Topics appear in the order they are written.
+
+| Mark | Meaning |
+| --- | --- |
+| `@` | New topic: `slug \| Name`. Don't change a slug later, because links and saved progress use it. |
+| `>` | A paragraph of explanation |
+| `&` | The demonstration to show, by its name in `demos.js` |
+| `-` | A key idea |
+| `=` | A formula: `name :: formula :: note` |
+| `#` | A step of the method |
+| `!` and `~` | A solved example and its steps |
+| `?` | A question: an id such as `B41`, then the question. The letter is the exam part. |
+| `*` and `x` | The right option and the wrong ones, in the order shown |
+| `.` | Why the answer is right |
+| `+` | A flash card, after `@ cards`: `front :: back` |
+
+Maths inside a sentence is found automatically. Write `$…$` round any that is missed.
 
 Cloudflare Pages: root directory `quanta`, build command `node build.mjs`, output directory `dist`.
 

@@ -3,16 +3,25 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cards, links, questions, units } from './src/content.mjs';
+import { demos } from './src/client/demos.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), dist = join(here, 'dist');
-const read = (n) => JSON.parse(readFileSync(join(here, 'content', `${n}.json`), 'utf8'));
-const units = read('theory'), questions = read('questions');
+
 assert.equal(new Set(questions.map((q) => q.id)).size, questions.length, 'question ids repeat');
 for (const q of questions) {
-  assert.ok(units[q.unit]?.topics[q.topic], `${q.id}: no such topic`);
+  assert.equal(q.options.length, 4, `${q.id}: needs four options`);
   assert.equal(new Set(q.options).size, 4, `${q.id}: needs four different options`);
   assert.ok(q.options[q.answer] && q.why, `${q.id}: needs an answer and a reason`);
 }
+const slugs = new Set(units.map((u) => String(u.n)).concat('all', units.flatMap((u) => u.topics.map((t) => t.slug))));
+for (const u of units) for (const t of u.topics) {
+  for (const k of ['lead', 'points', 'formulas', 'steps', 'examples', 'questions']) assert.ok(t[k].length, `${t.slug}: no ${k}`);
+  assert.ok(!t.demo || demos[t.demo], `${t.slug}: no demo called ${t.demo}`);
+}
+assert.equal(new Set(units.flatMap((u) => u.topics.map((t) => t.slug))).size, units.reduce((n, u) => n + u.topics.length, 0), 'topic slugs repeat');
+assert.equal(new Set(cards.map((c) => c.front)).size, cards.length, 'two cards have the same front');
+for (const l of links) { assert.ok(/^https?:\/\//.test(l.url), `${l.title}: bad address`); for (const w of l.where) assert.ok(slugs.has(w), `${l.title}: no unit or topic ${w}`); }
 for (const [part, n] of [['A', 20], ['B', 25], ['C', 30]]) assert.ok(questions.filter((q) => q.part === part).length >= n, `part ${part} is too short for a paper`);
 const files = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith('.html'));
 const html = new Map(files.map((f) => [f, readFileSync(join(dist, f), 'utf8')]));

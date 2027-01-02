@@ -3,7 +3,7 @@ import { load, save } from './store.js';
 const all = (s, from = document) => [...from.querySelectorAll(s)];
 
 function paint() {
-  const done = load('done', []);
+  const done = load('topics', []);
   for (const a of all('[data-topic]')) { const yes = done.includes(a.dataset.topic); a.classList.toggle('done', yes); if (yes) a.title = 'Done'; else a.removeAttribute('title'); }
   for (const s of all('[data-unit][data-of]')) { const n = done.filter((id) => id.split('.')[0] === s.dataset.unit).length; if (n) s.textContent = `${n} of ${s.dataset.of} topics done`; }
   for (const b of all('[data-done]')) { const yes = done.includes(b.dataset.done); b.setAttribute('aria-pressed', yes); b.textContent = yes ? 'Done. Undo?' : 'Mark as done'; b.classList.toggle('quiet', yes); }
@@ -12,7 +12,7 @@ paint();
 addEventListener('pageshow', paint);
 for (const b of all('[data-done]')) {
   b.parentElement.hidden = false;
-  b.addEventListener('click', () => { const done = load('done', []), id = b.dataset.done; save('done', done.includes(id) ? done.filter((x) => x !== id) : [...done, id]); paint(); });
+  b.addEventListener('click', () => { const done = load('topics', []), id = b.dataset.done; save('topics', done.includes(id) ? done.filter((x) => x !== id) : [...done, id]); paint(); });
 }
 
 // Options become buttons, and the answer opens once one is chosen.

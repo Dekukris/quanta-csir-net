@@ -1,0 +1,36 @@
+# where (unit number, topic slug or "all") | kind | title | who | address
+all | Official | CSIR-NET question papers | CSIR HRDG | https://www.csirhrdg.res.in/Home/Index/1/Default/3456/81
+all | Official | Syllabus and scheme | CSIR HRDG | https://csirhrdg.res.in/Home/Index/1/InPage/39/26
+1 | Notes | Mathematical physics lectures | V. Balakrishnan, NPTEL | https://archive.nptel.ac.in/content/storage2/courses/115106086/download/mathphys_nptel.pdf
+1,differential-equations-and-special-functions,partial-differential-equations,fourier-series | Notes | Differential equations | Paul Dawkins, Lamar University | https://tutorial.math.lamar.edu/classes/de/de.aspx
+vector-calculus | Notes | Calculus, from first steps to Stokes’ theorem | Paul Dawkins, Lamar University | https://tutorial.math.lamar.edu/
+1,2,3,4,5,8 | Notes | Lecture notes for most physics courses | David Tong, Cambridge | https://www.damtp.cam.ac.uk/user/tong/teaching.html
+2 | Videos | Classical physics | V. Balakrishnan, NPTEL | https://nptel.ac.in/courses/122106027
+2 | Course | Classical Mechanics III | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-09-classical-mechanics-iii-fall-2014/
+small-oscillations-and-normal-modes,maxwells-equations-and-em-waves,interference-diffraction-and-coherence | Course | Vibrations and Waves | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/
+2,3,4 | Textbook | The Feynman Lectures on Physics | Caltech | https://www.feynmanlectures.caltech.edu/
+newtonian-and-rotational-dynamics,2 | Textbook | University Physics, volume 1 | OpenStax | https://openstax.org/books/university-physics-volume-1/pages/preface
+3,laws-and-thermodynamic-potentials,kinetic-theory | Textbook | University Physics, volume 2 | OpenStax | https://openstax.org/books/university-physics-volume-2/pages/preface
+waves-and-particles,special-relativity,7 | Textbook | University Physics, volume 3 | OpenStax | https://openstax.org/books/university-physics-volume-3/pages/preface
+4 | Videos | Quantum physics | V. Balakrishnan, NPTEL | https://nptel.ac.in/courses/122106034
+4 | Course | Quantum Physics I | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/
+formalism-and-operators,angular-momentum-spin-and-hydrogen,identical-particles | Course | Quantum Physics II | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-05-quantum-physics-ii-fall-2013/
+approximation-methods,time-dependent-perturbation,scattering-theory | Course | Quantum Physics III | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-06-quantum-physics-iii-spring-2018/
+one-dimensional-potentials | Simulation | Quantum tunneling and wave packets | PhET, University of Colorado | https://phet.colorado.edu/en/simulations/quantum-tunneling
+one-dimensional-potentials,free-electrons-and-band-theory | Simulation | Quantum bound states | PhET, University of Colorado | https://phet.colorado.edu/en/simulations/bound-states
+2,3,4,5 | Simulation | All physics simulations | PhET, University of Colorado | https://phet.colorado.edu/en/simulations/filter
+5 | Videos | Introduction to statistical mechanics | G. S. Setlur, NPTEL | https://nptel.ac.in/courses/115103113
+5 | Course | Statistical Physics I | MIT OpenCourseWare | https://ocw.mit.edu/courses/8-044-statistical-physics-i-spring-2013/
+diffusion-and-random-walks,non-equilibrium-processes | Notes | Stochastic processes | V. Balakrishnan, NPTEL | https://archive.nptel.ac.in/content/storage2/courses/115106089/STOCHASTIC_PROCESSES_NPTEL.pdf
+6 | Videos | Analog electronic circuits | S. Chatterjee, NPTEL | https://nptel.ac.in/courses/108102112
+6,operational-amplifiers | Textbook | Operational amplifiers | All About Circuits | https://www.allaboutcircuits.com/textbook/semiconductors/chpt-8/introduction-operational-amplifiers/
+7 | Outline | Atomic and molecular physics, course outline | NPTEL | https://archive.nptel.ac.in/content/syllabus_pdf/115101003.pdf
+7,hydrogen-fine-structure-and-corrections,helium-and-alkali-atoms | Data | Atomic Spectra Database | NIST | https://www.nist.gov/pml/atomic-spectra-database
+7 | Reference | Atomic spectra, by concept | HyperPhysics, Georgia State | http://hyperphysics.phy-astr.gsu.edu/hbase/quantum/atspect.html
+rotational-and-vibrational-spectra,electronic-spectra-and-franck-condon,raman-spectroscopy-and-lasers,7 | Textbook | Molecular spectroscopy | LibreTexts | https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Physical_Chemistry_(LibreTexts)/13:_Molecular_Spectroscopy
+8 | Videos | The Oxford Solid State Basics, 21 lectures | S. H. Simon, Oxford | https://podcasts.ox.ac.uk/series/oxford-solid-state-basics
+8 | Videos | Solid state physics | NPTEL | https://nptel.ac.in/courses/115104109
+9 | Videos | Nuclear and particle physics | P. Poulose, NPTEL | https://nptel.ac.in/courses/115103101
+9,particle-physics-and-conservation-laws,relativistic-kinematics | Data | Review of Particle Physics, 2026 | Particle Data Group | https://pdg.lbl.gov/2026/reviews/contents_sports.html
+quark-model-and-symmetries | Notes | The quark model | Particle Data Group | https://pdg.lbl.gov/2026/reviews/rpp2026-rev-quark-model.pdf
+9 | Reference | Hadrons, by concept | HyperPhysics, Georgia State | http://hyperphysics.phy-astr.gsu.edu/hbase/Particles/hadron.html
